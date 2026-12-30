@@ -157,7 +157,7 @@ partial class Program
             Check(w.events.Count <= 360 && Math.Min(w.food, Math.Min(w.wood, w.stone)) >= 0, "stocks");
         }
         int built = w.houses.Count(p => p.progress == 4);
-        Check(built > 0 && w.people.All(p => !p.dead) && seen.Count == 14 && w.people.Any(p => p.bonds.Count > 0), "economy " + n);
+        Check(built > 0 && w.people.All(p => !p.dead) && Enumerable.Range(0,14).All(i => seen.Contains((ActionKind)i)) && w.people.Any(p => p.bonds.Count > 0), "economy " + n);
         Console.WriteLine($"PASS 10 days, residents={n}, dead=0, actions={seen.Count}, built={built}, food={w.food}, wood={w.wood}, stone={w.stone}, work={w.people.Sum(p => p.work)}, nicknames={w.people.Count(p => p.nick.Length > 0)}, tick wall time={time.ElapsedMilliseconds}ms");
     }
     static void Replay()

@@ -68,7 +68,8 @@ namespace Genesis
         {
             if (p.home == home) return;
             p.home = home;
-            if (p.goal == ActionKind.Sleep) Release(p);
+            if (p.goal == ActionKind.Sleep || p.Age(w.Day)<6) Release(p);
+            if (p.Age(w.Day)<6) p.at=w.HouseById(home).Door;
             w.Record(text, "Relocated", p, null, why);
         }
         void Adopt(Person child)
@@ -182,6 +183,7 @@ namespace Genesis
                 look = (w.Roll(10) == 0 ? w.Roll(100) : m.look / 100) * 100 + (w.Roll(10) == 0 ? w.Roll(100) : f.look % 100),
                 trait = w.Roll(8) == 0 ? (Trait)w.Roll(5) : (w.Roll(2) == 0 ? m.trait : f.trait),
                 clan = w.Roll(2) == 0 ? m.clan : f.clan, origin = m.origin,
+                aptitude = w.Roll(12) == 0 ? (Job)w.Roll(5) : (w.Roll(2) == 0 ? m.job : f.job),
                 job = Job.Child
             };
             c.first = (names as IChildNames)?.Given(w, c) ?? m.first + " " + c.id;
@@ -212,12 +214,15 @@ namespace Genesis
                 if (age < 16)
                 {
                     if (p.guardianId == 0) Adopt(p);
+                    else if (age < 6 && w.Citizen(p.guardianId)?.home != p.home)
+                        MoveIn(p, w.Citizen(p.guardianId).home, text["GuardianHome"]);
                     continue;
                 }
                 if (p.job == Job.Child)
                 {
                     p.guardianId = 0;
-                    p.job = Job.Farmer;
+                    p.job = BestTrade(p);
+                    p.lastSwitch = w.Day;
                     w.Record(text, "Grown", p, null, text[p.job]);
                 }
                 Partner(p);

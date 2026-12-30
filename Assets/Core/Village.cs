@@ -17,7 +17,7 @@ namespace Genesis
     }
     public enum ActionKind
     {
-        Decide, Drink, Eat, Sleep, Rest, Chop, Mine, Plant, Harvest, Deliver, Build, Chat, Help, Tend
+        Decide, Drink, Eat, Sleep, Rest, Chop, Mine, Plant, Harvest, Deliver, Build, Chat, Help, Tend, Care, Learn
     }
     public enum Species
     {

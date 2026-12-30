@@ -26,20 +26,18 @@ namespace Genesis
             foreach (var e in w.changes)
                 edits[e.at] = e;
             nav = new Navigation(w, atlas, edits);
-            foreach (var p in w.people)
-                if (Exclusive(p.goal))
-                    busy.Add(p.target);
+            RestoreTasks();
             well = w.Find(Structure.Well);
             depot = w.Find(Structure.Depot);
             fire = w.Find(Structure.Hearth);
         }
         public static bool Exclusive(ActionKind a) => a == ActionKind.Mine || a == ActionKind.Chop ||
-            a == ActionKind.Harvest || a == ActionKind.Plant || a == ActionKind.Build || a == ActionKind.Tend || a == ActionKind.Help;
+            a == ActionKind.Harvest || a == ActionKind.Plant || a == ActionKind.Build || a == ActionKind.Tend || a == ActionKind.Help || a == ActionKind.Care;
 
         public void Tick()
         {
             w.minute++;
-            if (w.minute % 1440 == 0) Families();
+            if (w.minute % 1440 == 0) { Families(); Staff(); }
             if (w.minute % 1440 == 360)
             {
                 // Morning fuel and wear on stone tools keep the workshops active.
@@ -110,6 +108,10 @@ namespace Genesis
                         continue;
                     }
                 }
+                if (Emergency(p) || p.path.Count > 0 && !nav.Step(p.at, p.path[p.path.Count - 1]))
+                {
+                    Release(p); w.interrupted++;
+                }
                 if (p.goal == ActionKind.Decide)
                     Choose(p);
                 else if (p.path.Count > 0)
@@ -127,11 +129,14 @@ namespace Genesis
         }
         void Release(Person p)
         {
+            if (Meal(p.goal)) meals--;
             if (Exclusive(p.goal))
                 busy.Remove(p.target);
             p.goal = ActionKind.Decide;
             p.path.Clear();
             p.subject = 0;
+            p.remaining = 0;
+            p.decisionReason = text["Decide"];
         }
         // Each person chooses a place around the square, so the crowd can spread.
         Cell Square(Person p)
@@ -160,17 +165,18 @@ namespace Genesis
             bool night = w.Hour >= 22 || w.Hour < 5;
             Offer(ActionKind.Rest, 95 + p.fatigue / 6, Square(p), 25);
             if (p.thirst > 440)
-                Offer(ActionKind.Drink, p.thirst + (p.thirst > 790 ? 980 : 0), well.Door, 8);
-            if (p.hunger > 350 && w.food > 0)
-                Offer(ActionKind.Eat, p.hunger + 85 + (p.hunger > 650 ? 900 : 0), depot.Door, 13);
+                Offer(ActionKind.Drink, p.thirst + (p.thirst > 790 ? 4000 : 0), well.Door, 8);
+            if (p.hunger > 350 && w.food > meals)
+                Offer(ActionKind.Eat, p.hunger + 85 + (p.hunger > 650 ? 3000 : 0), depot.Door, 13);
             if (p.fatigue > 790 || night && p.fatigue > 250)
                 Offer(ActionKind.Sleep, p.fatigue + (night ? 410 : 0), home.Door, night ? 190 : 100);
+            if (p.sickUntil > w.minute) Offer(ActionKind.Sleep, 2500, home.Door, 60);
             if (p.wood + p.stone + p.food > 0)
                 Offer(ActionKind.Deliver, 1380, depot.Door, 6);
             else if (p.Adult(w.Day))
             {
                 int work = (p.trait == Trait.Diligent ? 105 : 0) + (night ? -145 : 0) + w.Roll(70);
-                int Profession(Job job) => work + (p.job == job ? 130 : 0);
+                int Profession(Job job) => work + p.Skill(job) + (p.job == job ? 130 : 0);
                 Offer(ActionKind.Chat, p.social / 2 + (p.trait == Trait.Sociable ? 148 : 0), Square(p), 32);
                 foreach (var h in w.houses)
                 {
@@ -200,26 +206,36 @@ namespace Genesis
                             Offer(ActionKind.Tend, Profession(Job.Shepherd) + 227, a.at, 48, a.id);
                 foreach (var other in w.people)
                 {
+                    if (!other.dead && other.Age(w.Day)<6 && w.food > meals &&
+                        (other.thirst > 620 || other.hunger > 390) && (p.id == other.guardianId || other.thirst>920))
+                        Offer(ActionKind.Care, 1700 + (other.guardianId == p.id ? 200 : 0), other.at, 12, other.id);
                     if (p.id == other.id || other.dead || other.path.Count > 0 || other.remaining < 14)
                         continue;
                     if (other.health < 80 || other.thirst > 800 || other.hunger > 600 || other.fatigue > 940)
                         Offer(ActionKind.Help, (p.trait == Trait.Gentle ? 580 : 290), other.at, 8, other.id);
                 }
             }
+            if (!p.Adult(w.Day)) Childhood(p);
             if (!nav.Route(p, p.target))
             {
 
                 p.goal = ActionKind.Rest;
                 p.target = p.at;
-                p.remaining = 6;
+                p.remaining = 6; p.subject = 0;
             }
             if (Exclusive(p.goal))
                 busy.Add(p.target);
+            if (Meal(p.goal)) meals++;
+            var trade = Trade(p.goal);
+            if (trade != Job.Child) p.remaining = Math.Max(5, p.remaining * (120 - p.Skill(trade)/2) / 100);
+            if (p.Age(w.Day)>=6) Explain(p);
         }
         void Meet(Person p, Person other)
         {
             if (other == null || other.dead || other.at.Distance(p.at) > 4)
                 return;
+            bool dispute = p.Age(w.Day)>=16 && other.Adult(w.Day) && p.trait != other.trait &&
+                (p.mood<60 || other.mood<60) && w.Roll(12) == 0;
             Bond Add(Person a, Person b)
             {
                 var bond = a.bonds.Find(j => j.id == b.id);
@@ -228,22 +244,30 @@ namespace Genesis
                     bond = new Bond { id = b.id };
                     a.bonds.Add(bond);
                 }
-                bond.affinity = Math.Min(100, bond.affinity + 10);
+                bond.affinity = Math.Max(-100, Math.Min(100, bond.affinity + (dispute ? -20 : 10)));
                 a.social = 0;
                 return bond;
             }
             int level = Add(p, other).affinity;
             Add(other, p);
+            if (dispute && level <= -20)
+            {
+                if (level == -20) { w.Record(text, "Feud", p, other); w.feuds++; }
+                p.mood = Math.Max(0,p.mood-10);
+            }
             if (level == 10 || level == 50)
                 w.Record(text, level == 10 ? "Meet" : "Friend", p, other);
         }
         void Finish(Person p)
         {
+            int beforeWork = p.work;
             House h = null;
             if (p.subject > 0)
                 h = w.HouseById(p.subject);
             switch (p.goal)
             {
+                case ActionKind.Care: Care(p); break;
+                case ActionKind.Learn: Lesson(p); break;
                 case ActionKind.Drink:
                     p.thirst = 0;
                     break;
@@ -259,6 +283,7 @@ namespace Genesis
                     break;
                 case ActionKind.Sleep:
                     p.fatigue = 0;
+                    p.sickUntil = 0;
                     break;
                 case ActionKind.Chop:
                 case ActionKind.Mine:
@@ -337,7 +362,7 @@ namespace Genesis
                         break;
                     other.fatigue = Math.Max(0, other.fatigue - 260);
                     other.health = Math.Min(100, other.health + 10);
-                    p.helps++;
+                    p.helps++; p.reputation+=2;
                     Meet(p, other);
                     w.Record(text, "Aid", p, other);
                     break;
@@ -346,6 +371,11 @@ namespace Genesis
                     p.sheep++;
                     p.work++;
                     break;
+            }
+            if (p.work > beforeWork)
+            {
+                var job = Trade(p.goal);
+                p.Practice(job, job == p.aptitude ? 2 : 1);
             }
             string nick = p.nick.Length == 0 ? names.Epithet(p) : p.nick;
             if (nick != p.nick || p.title.Length == 0 && p.work >= 48 && p.nick.Length > 0)

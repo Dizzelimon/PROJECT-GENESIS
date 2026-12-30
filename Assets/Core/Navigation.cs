@@ -51,6 +51,18 @@ namespace Genesis
             list.Insert(idx < 0 ? list.Count : idx, c);
         }
         public bool Free(Cell p) => Math.Abs(p.x - center.x) < Mid && Math.Abs(p.z - center.z) < Mid && !blocked[Index(p)];
+        public bool Step(Cell a, Cell b) => Free(a) && Free(b) && a.Distance(b) == 1 &&
+            Math.Abs(height[Index(a)] - height[Index(b)]) <= 2;
+        public bool Valid(Person p)
+        {
+            Cell prev = p.at;
+            for (int i = p.path.Count-1; i >= 0; i--)
+            {
+                if (!Step(prev, p.path[i])) return false;
+                prev = p.path[i];
+            }
+            return Free(prev) && prev.Equals(p.target);
+        }
         public bool Route(Person p, Cell target)
         {
             p.path.Clear();
