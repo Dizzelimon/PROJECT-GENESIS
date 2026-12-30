@@ -7,8 +7,10 @@ namespace Genesis
     {
         public float x, y, z;
         public int rgb;
-        public Vertex(float x, float y, float z, int color)
+        public byte surface;
+        public Vertex(float x, float y, float z, int color, byte surface = 0)
         {
+            this.surface = surface;
             this.x = x;
             this.y = y;
             this.z = z;
@@ -19,6 +21,9 @@ namespace Genesis
     // Four consecutive vertices describe an outward-facing quad.
     public sealed class Voxels
     {
+        // Stored in the otherwise unused vertex alpha channel.
+        public const byte Soil = 1, Leaves = 2, Blade = 3, Pane = 4, Flame = 5, Evergreen = 6, Crop = 7, Dry = 8;
+        public byte surface;
         public List<Vertex> points = new List<Vertex>(4096);
         public static int Dye(int rgb, float k)
         {
@@ -26,19 +31,19 @@ namespace Genesis
         }
         public void Top(float x, float y, float z, float w, float d, int c)
         {
-            points.Add(new Vertex(x, y, z, c));
-            points.Add(new Vertex(x, y, z + d, c));
-            points.Add(new Vertex(x + w, y, z + d, c));
-            points.Add(new Vertex(x + w, y, z, c));
+            points.Add(new Vertex(x, y, z, c, surface));
+            points.Add(new Vertex(x, y, z + d, c, surface));
+            points.Add(new Vertex(x + w, y, z + d, c, surface));
+            points.Add(new Vertex(x + w, y, z, c, surface));
         }
         public void Wall(float x, float z, float X, float Z, float low, float high, int color)
         {
             if (high <= low)
                 return;
-            points.Add(new Vertex(x, low, z, color));
-            points.Add(new Vertex(x, high, z, color));
-            points.Add(new Vertex(X, high, Z, color));
-            points.Add(new Vertex(X, low, Z, color));
+            points.Add(new Vertex(x, low, z, color, surface));
+            points.Add(new Vertex(x, high, z, color, surface));
+            points.Add(new Vertex(X, high, Z, color, surface));
+            points.Add(new Vertex(X, low, Z, color, surface));
         }
         public void Box(float x, float y, float z, float w, float h, float d, int c, bool bottom = true)
         {
@@ -55,10 +60,12 @@ namespace Genesis
 
     public sealed class LandMesh
     {
+        public readonly int[] chart = new int[Atlas.Size * Atlas.Size];
         public readonly List<Animal> wildlife = new List<Animal>();
         public Voxels ground = new Voxels(), water = new Voxels();
         static readonly int[] colors ={0x658893,0x68a699,0x629f97,0xe9ce95,0x778944,0xe7b776,0xcbac53,0x448453,
             0xb9b95c,0x96b958,0x76a64c,0x689456,0x78966c,0xa8a982,0x998e82,0xe5f2f5};
+        public static int Palette(Habitat biome) => (uint)biome < colors.Length ? colors[(int)biome] : 0x85995e;
         public LandMesh(Patch p, bool far)
         {
             for (int z = 0; z < Atlas.Size; z++)
@@ -66,11 +73,30 @@ namespace Genesis
                 {
                     var t = p[x, z];
                     float y = t.y * Atlas.Rise;
-                    int col = Voxels.Dye(t.cover == Cover.Road ? 0xc39462 : colors[(int)t.biome], .93f + t.tint % 15 * .01f);
+                    int col = Voxels.Dye(t.cover == Cover.Road ? 0xc39462 : Palette(t.biome), .93f + t.tint % 15 * .01f);
+                    chart[z * Atlas.Size + x] = t.Tree ? 0x37603b : col;
+                    ground.surface = t.biome == Habitat.Dune || t.biome == Habitat.Jungle ||
+                        t.biome == Habitat.Savannah || t.biome == Habitat.Beach ? Voxels.Dry : Voxels.Soil;
                     ground.Top(x, y, z, 1, 1, col);
+                    if (!far && t.cover == Cover.Road)
+                    {
+                        bool alongX = p[x - 1, z].cover == Cover.Road && p[x + 1, z].cover == Cover.Road;
+                        for (int i = 0; i < 2; i++)
+                        {
+                            float lane = .21f + .5f * i;
+                            ground.Top(x + (alongX ? 0 : lane), y + .009f, z + (alongX ? lane : 0),
+                                alongX ? 1 : .072f, alongX ? .072f : 1, Voxels.Dye(col, .85f));
+                        }
+                    }
                     float wy = t.water * Atlas.Rise - .09f;
                     if (t.Wet)
-                        water.Top(x, wy, z, 1, 1, colors[(int)t.biome]);
+                    {
+                        // One level of depth per 16 units. Shore edges use the low four bits.
+                        int edges = (p[x - 1, z].Wet ? 0 : 1) + (p[x + 1, z].Wet ? 0 : 2)
+                            + (p[x, z - 1].Wet ? 0 : 4) + (p[x, z + 1].Wet ? 0 : 8);
+                        water.surface = (byte)(Math.Min(15, t.water - t.y) * 16 + edges);
+                        water.Top(x, wy, z, 1, 1, Palette(t.biome));
+                    }
                     void Side(Tile n, int a, int b, int c, int d)
                     {
                         float low = n.y * Atlas.Rise;
@@ -96,6 +122,7 @@ namespace Genesis
                         int dir = p[x + 1, z].y == t.y && !p[x + 1, z].Wet && !p[x + 1, z].Tree ? 1 : 0;
                         wildlife.Add(new Animal { at = spot, range = spot.Offset(dir, 0), species = kind, id = (int)(t.tint % 10000) });
                     }
+                    ground.surface = 0;
                     if (!t.Wet)
                         Plant(ground, t, x + .5f, y, z + .5f, far);
                 }
@@ -112,6 +139,8 @@ namespace Genesis
                 int leaf = Voxels.Dye(t.cover == Cover.Fir ? 0x287059 : t.cover == Cover.Birch ? 0xaac849 :
                     t.cover == Cover.Palm ? 0x379455 : t.cover == Cover.Acacia ? 0x989d36 : k == 0 ? 0xd09038 : 0x53933c, .9f + k * .05f);
                 m.Box(x, y, z, .31f, h + .2f, .31f, t.cover == Cover.Birch ? 0xe3d6b7 : 0x805137, false);
+                m.surface = t.cover == Cover.Fir || t.cover == Cover.Palm || t.cover == Cover.Acacia
+                    ? Voxels.Evergreen : Voxels.Leaves;
                 if (t.cover == Cover.Fir)
                 {
                     for (int i = 0; i < 4; i++)
@@ -149,6 +178,7 @@ namespace Genesis
             }
             else if (!far)
             {
+                m.surface = Voxels.Blade;
                 switch (t.cover)
                 {
                     case Cover.Shrub:

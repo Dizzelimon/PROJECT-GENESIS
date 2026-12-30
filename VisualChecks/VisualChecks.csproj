@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <LangVersion>9</LangVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Assets/Core/**/*.cs" />
+    <Compile Include="../Assets/View/PresentationBridge.cs" />
+    <Compile Include="../Assets/View/GenesisGame.Integration.cs" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,200 @@
+using UnityEngine;
+using UnityEngine.Profiling;
+using System;
+using System.IO;
+using System.Collections;
+
+namespace Genesis
+{
+    public sealed partial class GenesisGame
+    {
+        readonly float[] times = new float[240], sorted = new float[240];
+        int sample, used;
+        float median, slow;
+        void Sample(float dt)
+        {
+            times[sample] = dt * 1000;
+            sample = (sample + 1) % times.Length;
+            used = Math.Min(used + 1, times.Length);
+            if (elapsed + dt < .6f) return;
+            Array.Copy(times, sorted, used);
+            Array.Sort(sorted, 0, used);
+            median = sorted[used / 2];
+            slow = sorted[(used - 1) * 95 / 100];
+        }
+        string FrameStats() => string.Format(ru["framing"], median, slow, view.Visible + population.Visible);
+
+        // Render the live URP camera even when Windows hides the unattended player.
+        bool smoking;
+        RenderTexture proof;
+        string folder;
+        void LateUpdate()
+        {
+            if (proof) (view?.eye ?? backdrop).Render();
+        }
+        IEnumerator Capture(string name, float settle = .65f)
+        {
+            yield return new WaitForSecondsRealtime(settle);
+            yield return new WaitForEndOfFrame();
+            Debug.Log($"Capture {name} rendered={Time.renderedFrameCount} frame={Time.frameCount}");
+            var active = RenderTexture.active;
+            if (proof) RenderTexture.active = proof;
+            var image = new Texture2D(FrameWidth, FrameHeight, TextureFormat.RGB24, false);
+            image.ReadPixels(new Rect(0, 0, image.width, image.height), 0, 0);
+            RenderTexture.active = active;
+            File.WriteAllBytes(Path.Combine(folder, name + ".png"), image.EncodeToPNG());
+            Destroy(image);
+        }
+        IEnumerator Smoke()
+        {
+            Application.runInBackground = true;
+            folder = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Proof"));
+            Directory.CreateDirectory(folder);
+            smoking = true;
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-genesisOffscreen") >= 0)
+            {
+                bool qhd = Array.IndexOf(Environment.GetCommandLineArgs(), "-genesisQHD") >= 0;
+                proof = new RenderTexture(qhd ? 2560 : Screen.width, qhd ? 1440 : Screen.height, 24, RenderTextureFormat.ARGB32);
+                proof.Create();
+                backdrop.targetTexture = proof;
+            }
+            quality = 2;
+            radius = 5;
+            uiScale = 1;
+            if (!proof) yield return Capture("Menu", 1.4f);
+            Open(Village.Found(7841));
+            float until = Time.realtimeSinceStartup + 100;
+            speed = 1;
+            while (view.grid.Count < 121 && Time.realtimeSinceStartup < until) yield return null;
+            if (view.grid.Count < 121) { Application.Quit(3); yield break; }
+            yield return Capture("Village", 4);
+            var report = $"GPU={SystemInfo.graphicsDeviceName} {FrameWidth}x{FrameHeight} high x1 fps={fps:F1} p50={median:F2} p95={slow:F2}";
+            speed = 20;
+            Person farmer = null;
+            while (farmer == null && Time.realtimeSinceStartup < until)
+            {
+                farmer = W.people.Find(p => p.job == Job.Farmer && p.goal == ActionKind.Harvest && p.path.Count == 0);
+                yield return null;
+            }
+            if (farmer == null) { Application.Quit(5); yield break; }
+            paused = true;
+            speed = 1;
+            int id = farmer.id;
+            Select(id);
+            Follow(id);
+            W.camera.pitch = 29;
+            W.camera.yaw = -78;
+            W.camera.zoom = 4;
+            int minute = W.minute;
+            if (!proof) yield return Capture("Profile", 1.1f);
+            ToggleOverlay(true);
+            inscription = true;
+            yield return Capture("Citizen", proof ? 1.2f : .45f);
+            var at = population.Anchor(id, farmer.at) + Vector3.up * .86f;
+            int picked = population.Pick(view.eye.WorldToScreenPoint(at));
+            Debug.Log($"Selection #{id} ray hit #{picked}");
+            if (picked != id) { Application.Quit(11); yield break; }
+            inscription = false;
+            yield return Capture("Farmer");
+            if (minute != W.minute || W.camera.follow != id || farmer.goal != ActionKind.Harvest)
+            { Application.Quit(6); yield break; }
+            var file = Path.Combine(folder, "smoke.genesis");
+            Save.Write(file, W);
+            Open(Save.Load(file));
+            paused = true;
+            if (W.minute != minute || W.Citizen(id) == null || W.camera.follow != id)
+            { Application.Quit(4); yield break; }
+            farmer = W.Citizen(id);
+            paused = false;
+            while (!(farmer.goal == ActionKind.Deliver && farmer.path.Count > 0 && farmer.grain > 0) && Time.realtimeSinceStartup < until)
+                yield return null;
+            if (farmer.grain <= 0) { Application.Quit(12); yield break; }
+            W.camera.yaw = 135;
+            W.camera.zoom = 5;
+            hidden = true;
+            yield return Capture("Carrying", .48f);
+            while (farmer.goal == ActionKind.Deliver && farmer.path.Count > 0 && Time.realtimeSinceStartup < until)
+                yield return null;
+            if (!farmer.at.Equals(W.Find(Structure.Depot).Door)) { Application.Quit(13); yield break; }
+            W.camera.yaw = -45;
+            yield return Capture("Depot", .36f);
+            while (farmer.grain > 0 && Time.realtimeSinceStartup < until) yield return null;
+            if (farmer.grain > 0) { Application.Quit(14); yield break; }
+            var home = W.HouseById(farmer.home);
+            Select(home.id);
+            Focus(home.at);
+            yield return new WaitForSecondsRealtime(.6f);
+            hidden = false;
+            Visit(farmer.id, true);
+            if (!proof)
+            {
+                yield return Capture("Family");
+                Select(0);
+                journal = true;
+                yield return Capture("Journal");
+                journal = false;
+                roster = true;
+                yield return Capture("Roster");
+            }
+            var entry = W.events[W.events.Count - 1];
+            Visit(entry.a);
+            Focus(entry.place);
+            yield return new WaitForSecondsRealtime(.7f);
+            if (Math.Abs(W.camera.x - entry.place.x - .5) > 1 || Math.Abs(W.camera.z - entry.place.z - .5) > 1)
+            { Application.Quit(15); yield break; }
+            hidden = false;
+            Home();
+            W.camera.yaw = 28;
+            W.camera.zoom = 36;
+            speed = 20;
+            paused = false;
+            while (W.Hour < 21 && Time.realtimeSinceStartup < until) yield return null;
+            report += $" x20 fps={fps:F1} p50={median:F2} p95={slow:F2}";
+            paused = true;
+            hidden = true;
+            if (W.Hour < 21) { Application.Quit(7); yield break; }
+            yield return Capture("Night");
+            var c = W.camera;
+            Remember();
+            c.x = -2600478.325;
+            c.z = 8800060;
+            yield return new WaitForSecondsRealtime(1.5f);
+            if (view.origin.Distance(W.center) < 1000 || view.grid.Count < 1)
+            { Application.Quit(8); yield break; }
+            ReturnToMark();
+            yield return new WaitForSecondsRealtime(1.5f);
+            if (view.origin.Distance(W.center) > 5 || !view.grid.Contains(Atlas.Chunk(W.center)))
+            { Application.Quit(9); yield break; }
+            foreach (int seed in new[] { 3559, -721 })
+            {
+                var oldSolid = view.solid;
+                var oldWater = view.water;
+                Open(Village.Found(seed));
+                string path = Path.Combine(folder, seed + ".genesis");
+                Save.Write(path, W);
+                Open(Save.Load(path));
+                yield return new WaitForSecondsRealtime(.8f);
+                if (W.seed != seed || view.grid.Count < 1 || oldSolid || oldWater)
+                { Application.Quit(10); yield break; }
+                if (seed == 3559)
+                {
+                    int before = view.grid.Count;
+                    var map = view.Chart(radius, out _, out int extent);
+                    if (view.grid.Count != before || map.width != extent) { Application.Quit(16); yield break; }
+                    metrics = true;
+                    foreach (int i in new[] { 1, 2, 3, 4 })
+                    {
+                        SetPreview(i);
+                        yield return Capture("Preview-" + weather[i], 1.8f);
+                    }
+                    SetPreview(-1);
+                    metrics = false;
+                    if (preview != -1) { Application.Quit(17); yield break; }
+                }
+            }
+            File.WriteAllText(Path.Combine(folder, "result.txt"),
+                $"PASS seed=7841 minute={minute} id={id} chunks={view.grid.Count} memory={Profiler.GetTotalAllocatedMemoryLong()} " + report);
+            Application.Quit(0);
+        }
+    }
+}

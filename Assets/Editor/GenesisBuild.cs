@@ -53,16 +53,26 @@ namespace Genesis.Editor
             QualitySettings.renderPipeline = pipeline;
             PlayerSettings.companyName = "Dizzelimon";
             PlayerSettings.productName = "Project Genesis";
-            PlayerSettings.bundleVersion = "0.1.0";
+            PlayerSettings.bundleVersion = "0.2.0";
             PlayerSettings.colorSpace = ColorSpace.Linear;
             PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow;
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Standalone, ScriptingImplementation.Mono2x);
             PlayerSettings.SetManagedStrippingLevel(NamedBuildTarget.Standalone, ManagedStrippingLevel.Disabled);
             if (!File.Exists(Scene))
             {
-                var created = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
-                EditorSceneManager.SaveScene(created, Scene);
-                EditorSceneManager.CloseScene(created, true);
+                var current = EditorSceneManager.GetActiveScene();
+                bool untitled = string.IsNullOrEmpty(current.path);
+                if (untitled && current.isDirty && !Application.isBatchMode)
+                {
+                    Debug.LogWarning("Save the current scene and run Genesis / Prepare scene and URP.");
+                    return;
+                }
+                var mode = untitled ? NewSceneMode.Single : NewSceneMode.Additive;
+                var created = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, mode);
+                if (!EditorSceneManager.SaveScene(created, Scene))
+                    throw new BuildFailedException("Could not save " + Scene);
+                if (!untitled)
+                    EditorSceneManager.CloseScene(created, true);
             }
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(Scene, true) };
             AssetDatabase.SaveAssets();
