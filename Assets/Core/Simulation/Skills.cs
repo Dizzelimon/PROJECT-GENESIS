@@ -60,9 +60,19 @@ namespace Genesis
                 if (p.dead || !nav.Valid(p) || (Meal(p.goal) && meals >= w.food)
                     || (Exclusive(p.goal) && !busy.Add(p.target)))
                 {
+                    p.hasTool = false;
                     p.goal = ActionKind.Decide;
                     p.subject = p.remaining = 0;
                     p.path.Clear();
+                    continue;
+                }
+                Claim(p,1);
+                if (!ReservationsValid)
+                {
+                    Claim(p,-1);
+                    p.hasTool=false;
+                    if (Exclusive(p.goal)) busy.Remove(p.target);
+                    p.goal=ActionKind.Decide; p.subject=0; p.path.Clear();
                     continue;
                 }
                 if (Meal(p.goal)) meals++;
@@ -75,10 +85,13 @@ namespace Genesis
         {
             switch(a)
             {
+                case ActionKind.Forge:
                 case ActionKind.Mine: return Job.Mason;
                 case ActionKind.Chop: return Job.Woodcutter;
                 case ActionKind.Build: return Job.Builder;
                 case ActionKind.Tend: return Job.Shepherd;
+                case ActionKind.Mill:
+                case ActionKind.Bake:
                 case ActionKind.Harvest:
                 case ActionKind.Plant: return Job.Farmer;
                 default: return Job.Child;
@@ -144,7 +157,7 @@ namespace Genesis
         {
             var c = w.Citizen(p.subject);
             if (c == null || c.dead || c.at.Distance(p.at)>2 || w.food <= 0) return;
-            w.food--; c.hunger = c.thirst = 0;
+            w.food--; w.ledger.eaten++; c.hunger = c.thirst = 0;
             c.health = Math.Min(100,c.health+4);
             c.caredFor++; p.reputation++; w.careVisits++;
             if (c.caredFor == 1) w.Record(text, "FirstCare", p, c);

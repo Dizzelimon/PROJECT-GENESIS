@@ -154,6 +154,7 @@ partial class Program
                 Check(!Life.Exclusive(p.goal) || taken.Add(p.target), "double reservation");
                 Check(p.memories.Count <= 32, "memories");
             }
+            Check(sim.ReservationsValid && w.ledger.Balanced(w), "materials and claims " + i);
             Check(w.events.Count <= 360 && Math.Min(w.food, Math.Min(w.wood, w.stone)) >= 0, "stocks");
         }
         int built = w.houses.Count(p => p.progress == 4);

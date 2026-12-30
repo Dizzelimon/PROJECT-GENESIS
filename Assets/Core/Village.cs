@@ -17,7 +17,7 @@ namespace Genesis
     }
     public enum ActionKind
     {
-        Decide, Drink, Eat, Sleep, Rest, Chop, Mine, Plant, Harvest, Deliver, Build, Chat, Help, Tend, Care, Learn
+        Decide, Drink, Eat, Sleep, Rest, Chop, Mine, Plant, Harvest, Deliver, Build, Chat, Help, Tend, Care, Learn, Mill, Bake, Forge
     }
     public enum Species
     {
@@ -28,6 +28,7 @@ namespace Genesis
     {
         public int id, style, growth, progress;
         public Structure kind;
+        public Structure planned = Structure.Home;
         public Cell at;
         public Cell Door => at.Offset(0, -2);
     }
@@ -201,8 +202,7 @@ namespace Genesis
                 homes.Add(Add(Structure.Home));
             for (int i = 0; i < Math.Max(3, (count + 13) / 14); i++)
                 Add(Structure.Field).growth = 60 + w.Roll(220);
-            for (int i = 0; i < 3; i++)
-                Add(Structure.Site);
+
             w.changes.AddRange(clear.Values);
             for (int i = 0; i < count; i++)
             {

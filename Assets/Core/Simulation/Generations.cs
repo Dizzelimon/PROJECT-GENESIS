@@ -116,6 +116,7 @@ namespace Genesis
                 w.Record(text, "Legacy", heir, p);
             }
             p.heirlooms = 0;
+            w.grain += p.grain; p.grain = 0;
             w.wood += p.wood; w.food += p.food; w.stone += p.stone;
             p.wood = p.food = p.stone = 0;
             p.home = 0;

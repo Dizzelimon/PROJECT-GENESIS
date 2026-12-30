@@ -5,18 +5,26 @@ namespace Genesis
     // Bounded four-neighbour flood search. Preallocated storage per active region.
     sealed class Navigation
     {
-        const int W = 71, Mid = 35;
-        readonly int[] back = new int[W * W], queue = new int[W * W];
-        readonly bool[] blocked = new bool[W * W];
-        readonly int[] height = new int[W * W];
+        readonly int W, Mid;
+        int[] offsets;
+        readonly int[] back, queue;
+        readonly bool[] blocked;
+        readonly int[] height;
         readonly Cell center;
-        static readonly int[] offsets = { 1, -1, W, -W };
+
         public readonly List<Cell> trees = new List<Cell>(), rocks = new List<Cell>();
         int Index(Cell p) => p.x - center.x + Mid + (p.z - center.z + Mid) * W;
         Cell At(int i) => center.Offset(i % W - Mid, i / W - Mid);
         public Navigation(World w, Atlas map, Dictionary<Cell, Edit> edits)
         {
             center = w.center;
+            Mid = 35;
+            foreach (var h in w.houses)
+                Mid = Math.Max(Mid, 10 + Math.Max(Math.Abs(h.at.x-center.x),Math.Abs(h.at.z-center.z)));
+            W = 2*Mid+1;
+            back = new int[W*W]; queue = new int[W*W]; height = new int[W*W];
+            blocked = new bool[W*W]; reachable = new bool[W*W];
+            offsets = new [] { 1,-1,W,-W };
             for (int i = 0; i < blocked.Length; i++)
             {
                 var p = At(i);
@@ -42,8 +50,8 @@ namespace Genesis
             for (int i = 0; i < back.Length; i++)
                 reachable[i] = back[i] != 0;
         }
-        readonly bool[] reachable = new bool[W * W];
-        public bool Reachable(Cell p) => reachable[Index(p)];
+        readonly bool[] reachable;
+        public bool Reachable(Cell p) => Free(p) && reachable[Index(p)];
         public void Restore(Tile t, Cell c)
         {
             var list = t.Tree ? trees : rocks;
