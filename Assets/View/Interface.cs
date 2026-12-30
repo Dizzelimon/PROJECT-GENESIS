@@ -230,11 +230,16 @@ namespace Genesis
         void Portrait(Person p)
         {
             Color C(int rgb) => new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 255);
-            int k = p.look % 12;
+            int k = Models.Look(p);
             Panel(15, 17, 60, 67, new Color(.18f, .3f, .32f));
             Panel(23, 65, 44, 19, C(Models.Coat(k)));
             Panel(28, 32, 34, 32, C(Models.Skin(k)));
-            Panel(25, 26, 40, 12, C(Models.Hair(k)));
+            Panel(25, 26, 40, 12, C(Models.Locks(k, Models.Stage(frame.ageYears[p.id]))));
+            if (Models.Cap(p.job))
+            {
+                Panel(19, 26, 52, 5, C(Models.Hat(p.job)));
+                Panel(28, 19, 34, 8, C(Models.Hat(p.job)));
+            }
             Panel(34, 46, 5, 5, Ink);
             Panel(52, 46, 5, 5, Ink);
         }

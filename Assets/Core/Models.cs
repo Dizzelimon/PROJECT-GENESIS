@@ -85,43 +85,33 @@ namespace Genesis
         }
 
         public static int Growth(House h) => h.growth <= 0 ? 0 : 1 + System.Math.Min(12, h.growth / 25);
-        public static int Coat(int k) => new[] { 0xa64838, 0x368a84, 0x536cb0, 0xd39838, 0x78538a, 0x63763f }[k % 6];
+        static readonly int[] coats = { 0xb44d38, 0x318881, 0x536cb0, 0xd39838, 0x78538a, 0x63763f };
+        public static int Coat(int k) => coats[k % coats.Length];
         public static int Skin(int k) => k % 3 == 0 ? 0xb6704d : 0xf4bf8b;
         public static int Hair(int k) => k % 4 == 0 ? 0xc68443 : k % 4 == 1 ? 0x59372a : 0x382a29;
         public static Voxels Actor(int k, int step, Species? animal = null)
         {
             var m = new Voxels();
+            void Add(Part part, float x, float y, float z)
+            {
+                foreach (var v in Piece(part, k, Job.Farmer, animal ?? Species.Sheep, 1).points)
+                    m.points.Add(new Vertex(v.x + x, v.y + y, v.z + z, v.rgb));
+            }
             if (animal.HasValue)
             {
-                bool wool = animal == Species.Sheep;
-                int fur = wool ? 0xffefd0 : animal == Species.Fox ? 0xd3692b : animal == Species.Boar ? 0x594034 : 0xa66940;
-                m.Box(0, .27f, 0, .54f, .49f, .84f, fur);
-                m.Box(0, .49f, .47f, .37f, .37f, .39f, wool ? 0x5c4a41 : fur);
-                for (int i = -1; i <= 1; i += 2)
-                {
-                    m.Box(i * .15f, .69f, .667f, .053f, .055f, .03f, 0x271e21);
-                    m.Box(i * .18f, .81f, .46f, .11f, animal == Species.Hare ? .31f : .13f, .11f, fur);
-                    for (int j = -1; j <= 1; j += 2)
-                        m.Box(i * .17f, 0, j * .27f, .12f, .3f, .14f, 0x4d352b);
-                }
+                Add(Part.Fur, 0, 0, 0);
+                Add(Part.Muzzle, 0, .56f, .34f);
+                for (int j = -1; j <= 1; j += 2)
+                    for (int i = -1; i <= 1; i += 2)
+                        Add(Part.Hoof, i * .17f, .3f, j * .27f);
                 return m;
             }
-            int coat = Coat(k), skin = Skin(k), hair = Hair(k);
+            Add(Part.Body, 0, 0, 0);
             for (int i = -1; i <= 1; i += 2)
             {
-                m.Box(i * .099f, 0, i * step * .089f, .164f, .42f, .19f, 0x493537);
-                m.Box(i * .25f, .49f, -i * step * .073f, .136f, .32f, .17f, coat);
-                m.Box(i * .25f, .4f, -i * step * .073f, .13f, .14f, .15f, skin);
-                m.Box(i * .097f, 1.03f, .204f, .054f, .065f, .033f, 0x2d2330);
+                Add(Part.Boot, i * .1f, .42f, i * step * .09f);
+                Add(Part.Sleeve, i * .26f, .79f, -i * step * .07f);
             }
-            m.Box(0, .36f, 0, .39f, .54f, .29f, coat);
-            m.Box(0, .48f, 0, .41f, .065f, .31f, 0x654328);
-            m.Box(0, .83f, 0, .416f, .08f, .32f, 0xf5daab);
-            m.Box(0, .91f, 0, .39f, .34f, .39f, skin);
-            m.Box(0, 1.22f, 0, .44f, .15f, .44f, hair);
-            m.Box(0, 1.04f, -.164f, .435f, .21f, .14f, hair);
-            if (k % 3 == 1)
-                m.Box(0, 1.27f, 0, .6f, .064f, .61f, 0xe5b963);
             return m;
         }
     }

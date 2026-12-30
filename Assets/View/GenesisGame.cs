@@ -181,7 +181,7 @@ namespace Genesis
             }
             RefreshPresentation();
             view.Frame(W.minute, radius, dt);
-            population.Frame(dt, radius);
+            population.Frame(menu || paused ? 0 : dt, radius, frame, speed);
             elapsed += dt;
             frames++;
             if (elapsed >= .6f)
