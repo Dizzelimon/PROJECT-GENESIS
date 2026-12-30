@@ -22,7 +22,11 @@ namespace Genesis
         void Initialize(World w);
         string Epithet(Person p);
     }
-    public sealed class Names : IIdentitySource
+    public interface IChildNames
+    {
+        string Given(World w, Person child);
+    }
+    public sealed class Names : IIdentitySource, IChildNames
     {
         readonly Words text;
         readonly string[] rows;
@@ -64,6 +68,21 @@ namespace Genesis
             w.name = towns[w.Roll(towns.Length)];
             w.events.Sort((a, b) => a.when.CompareTo(b.when));
         }
+        public string Given(World w, Person child)
+        {
+            var row = (Array.Find(rows, r => r.StartsWith(child.origin + "|", StringComparison.Ordinal)) ?? rows[0]).Split('|');
+            string Part(int i)
+            {
+                var parts = row[i].Split(' ');
+                return parts[w.Roll(parts.Length)];
+            }
+            for (int i = 0; i < 12; i++)
+            {
+                string name = i < 3 ? Part(child.female ? 2 : 1) : Part(4) + Part(child.female ? 6 : 5);
+                if (!w.people.Exists(p => p.clan == child.clan && p.first == name)) return name;
+            }
+            return Part(child.female ? 2 : 1) + " " + child.id;
+        }
         public string Epithet(Person p) => p.helps >= 4 ? text["KindName"] : p.sheep >= 14 ? text["SheepName"] : p.harvests >= 8 ? text["CropName"] : "";
     }
     [Serializable]
@@ -84,9 +103,12 @@ namespace Genesis
         {
             if (book.Count >= cap)
             {
+                bool Vital(string k) => k == "Birth" || k == "Named" || k == "Death" || k == "Died" ||
+                    k == "Parent" || k == "Guardian" || k == "Union" || k == "Grown" || k == "Legacy";
                 int first = book.FindIndex(v => v.kind == "Meet" || v.kind == "Aid");
                 if (first < 0)
-                    first = book.FindIndex(v => v.kind != "Birth" && v.kind != "Named" && v.kind != "Death");
+                    first = book.FindIndex(v => !Vital(v.kind));
+                if (first < 0 && !Vital(e.kind)) return;
                 book.RemoveAt(Math.Max(0, first));
             }
             book.Add(e);

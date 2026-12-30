@@ -14,6 +14,6 @@ namespace Genesis
     public partial class Person
     {
         public int yearLength = 12;
-        public int Age(int day) => Math.Max(0, Atlas.Floor(day - birth, yearLength));
+        public int Age(int day) => Math.Max(0, Atlas.Floor((deathDay >= 0 ? Math.Min(day, deathDay) : day) - birth, yearLength));
     }
 }

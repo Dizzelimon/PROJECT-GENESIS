@@ -32,6 +32,8 @@ partial class Program
         }
         CalendarTest();
         if (args.Length == 1 && args[0] == "calendar") return;
+        FamilyTest();
+        if (args.Length == 1 && args[0] == "family") return;
         Terrain();
         var primary = Start(7841);
         Travel(primary);

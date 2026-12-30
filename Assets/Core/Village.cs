@@ -9,7 +9,7 @@ namespace Genesis
     }
     public enum Job
     {
-        Farmer, Mason, Woodcutter, Builder, Shepherd
+        Farmer, Mason, Woodcutter, Builder, Shepherd, Child
     }
     public enum Trait
     {
@@ -210,6 +210,7 @@ namespace Genesis
                 var p = new Person
                 {
                     id = w.nextId++,
+                    heirlooms = 1,
                     home = home.id,
                     birth = -w.daysPerYear * (16 + w.Roll(42)) - w.Roll(w.daysPerYear),
                     yearLength = w.daysPerYear,

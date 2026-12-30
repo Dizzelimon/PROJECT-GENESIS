@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 namespace Genesis
 {
-    public sealed class Life : IRegionSimulation
+    public sealed partial class Life : IRegionSimulation
     {
         public readonly World w;
         public readonly Atlas atlas;
@@ -39,6 +39,7 @@ namespace Genesis
         public void Tick()
         {
             w.minute++;
+            if (w.minute % 1440 == 0) Families();
             if (w.minute % 1440 == 360)
             {
                 // Morning fuel and wear on stone tools keep the workshops active.
@@ -105,9 +106,7 @@ namespace Genesis
                         p.health = Math.Min(100, p.health + 1);
                     if (p.health <= 0)
                     {
-                        p.dead = true;
-                        Release(p);
-                        w.Record(text, "Death", p);
+                        Die(p, p.thirst > 1900 ? "Dehydrated" : "Starved");
                         continue;
                     }
                 }
@@ -168,7 +167,7 @@ namespace Genesis
                 Offer(ActionKind.Sleep, p.fatigue + (night ? 410 : 0), home.Door, night ? 190 : 100);
             if (p.wood + p.stone + p.food > 0)
                 Offer(ActionKind.Deliver, 1380, depot.Door, 6);
-            else
+            else if (p.Adult(w.Day))
             {
                 int work = (p.trait == Trait.Diligent ? 105 : 0) + (night ? -145 : 0) + w.Roll(70);
                 int Profession(Job job) => work + (p.job == job ? 130 : 0);
