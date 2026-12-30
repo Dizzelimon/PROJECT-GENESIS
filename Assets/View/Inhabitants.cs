@@ -12,6 +12,21 @@ namespace Genesis
         {
             public (Structure, int, int, int) key;
             public GameObject facade, goods;
+            public readonly List<Bounds> solids = new List<Bounds>();
+            public void Collect(Voxels m)
+            {
+                solids.Clear();
+                // Facades use axis-aligned quads. Retain only their bounds for ray picking.
+                for (int i = 0; i < m.points.Count; i += 4)
+                {
+                    var v = m.points[i];
+                    var b = new Bounds(new Vector3(v.x, v.y, v.z), Vector3.zero);
+                    var end = m.points[i + 2];
+                    b.Encapsulate(new Vector3(end.x, end.y, end.z));
+                    b.Expand(.002f);
+                    solids.Add(b);
+                }
+            }
             public (int, int, int) stock;
         }
         readonly Dictionary<int, Lot> lots = new Dictionary<int, Lot>();
@@ -33,6 +48,7 @@ namespace Genesis
                     lot.stock = default;
                     var m = new Voxels();
                     Models.Building(m, h, 0, 0, 0, w.seed);
+                    lot.Collect(m);
                     lot.facade = view.Draw("Building", m, view.solid, pos, town.transform);
                     lot.key = key;
                 }
@@ -267,8 +283,19 @@ namespace Genesis
             foreach (var a in w.animals)
                 if (positions.TryGetValue(a.id, out var at))
                     Test(a.id, at, 1, 1);
-            foreach (var h in w.houses)
-                Test(h.id, Position(h.at), h.kind == Structure.Field ? .6f : h.kind == Structure.Hearth ? 1 : 3.3f, 3.55f);
+            if (town && town.activeSelf)
+                foreach (var h in w.houses)
+                {
+                    if (!lots.TryGetValue(h.id, out var lot)) continue;
+                    var local = new Ray(ray.origin - lot.facade.transform.position, ray.direction);
+                    if (!lot.facade.GetComponent<MeshFilter>().sharedMesh.bounds.IntersectRay(local)) continue;
+                    foreach (var wall in lot.solids)
+                        if (wall.IntersectRay(local, out float d) && d < best)
+                        {
+                            best = d;
+                            hit = h.id;
+                        }
+                }
             wildSelection = null;
             foreach (var a in locals)
             {
@@ -277,6 +304,12 @@ namespace Genesis
                 if (best < old)
                     wildSelection = a;
             }
+            if (hit != 0)
+                for (float d = .2f; d < best - .1f; d += .32f)
+                {
+                    var q = ray.GetPoint(d);
+                    if (q.y < Y(view.origin.Offset(Mathf.FloorToInt(q.x), Mathf.FloorToInt(q.z)))) return 0;
+                }
             return hit;
         }
         public void Dispose()

@@ -39,7 +39,7 @@ namespace Genesis
         }
     }
 
-    public sealed class WorldView : IDisposable
+    public sealed partial class WorldView : IDisposable
     {
         readonly Dictionary<Cell, GameObject> chunks = new Dictionary<Cell, GameObject>();
         public readonly Dictionary<Cell, List<Animal>> fauna = new Dictionary<Cell, List<Animal>>();
@@ -79,12 +79,12 @@ namespace Genesis
         public float Height(Cell at) => map.Read(at, edits).y * Atlas.Rise;
         public Vector3 Local(double x, double z, float y) => new Vector3((float)(x - origin.x), y, (float)(z - origin.z));
         Vector3 previousMouse;
-        public void Fly(float dt, float sensitivity, bool blocked)
+        public bool Fly(float dt, float sensitivity, bool blocked)
         {
             Vector3 movement = Input.mousePosition - previousMouse;
             previousMouse = Input.mousePosition;
             if (blocked)
-                return;
+                return false;
             if (Input.GetMouseButton(1) || Input.GetMouseButton(2))
             {
                 lens.yaw += movement.x * sensitivity * .25f;
@@ -100,7 +100,15 @@ namespace Genesis
                 lens.x += dir.x * speed;
                 lens.z += dir.z * speed;
             }
-            lens.zoom = Mathf.Clamp(lens.zoom * Mathf.Exp(-Input.mouseScrollDelta.y * .15f), 3.3f, 98);
+            float before = lens.zoom;
+            lens.zoom = Mathf.Clamp(before * Mathf.Exp(-Input.mouseScrollDelta.y * .15f), 3.3f, 98);
+            if (lens.zoom != before && lens.follow == 0)
+            {
+                Vector3 point = GroundPoint(Input.mousePosition);
+                lens.x += (point.x + (double)origin.x - lens.x) * (1 - lens.zoom / before);
+                lens.z += (point.z + (double)origin.z - lens.z) * (1 - lens.zoom / before);
+            }
+            return x != 0 || z != 0 || lens.zoom != before;
         }
         public void Frame(int minute, int radius, float dt, PresentationFrame frame, float motion, int quality)
         {
@@ -125,6 +133,15 @@ namespace Genesis
             var cp = target - rotation * Vector3.forward * range;
             var floor = map.Read(new Cell(origin.x + Mathf.FloorToInt(cp.x), origin.z + Mathf.FloorToInt(cp.z)), edits);
             cp.y = Mathf.Max(cp.y, Math.Max(floor.water, floor.y) * Atlas.Rise + 1);
+            // Lift the whole sight line over intervening slopes, including at a low pitch.
+            for (float d = 1; d < range; d += 1)
+            {
+                float u = d / range;
+                var q = Vector3.Lerp(target, cp, u);
+                var tile = map.Read(new Cell(origin.x + Mathf.FloorToInt(q.x), origin.z + Mathf.FloorToInt(q.z)), edits);
+                float rise = Mathf.Max(tile.water, tile.y) * Atlas.Rise + .25f - q.y;
+                if (rise > 0) cp.y += rise / u;
+            }
             eye.transform.SetPositionAndRotation(cp, Quaternion.LookRotation(target - cp));
             float phase = (minute % 1440 - 360) * Mathf.PI / 720;
             float day = Mathf.SmoothStep(0, 1, Mathf.Clamp01((Mathf.Sin(phase) + .16f) * 2.1f));
@@ -171,6 +188,8 @@ namespace Genesis
             var go = Draw("Land", data.ground, solid, Corner(key));
             chunks[key] = go;
             fauna[key] = data.wildlife;
+            swatches[key] = data.chart;
+            mapDirty = true;
             if (data.water.points.Count > 0)
                 Draw("Water", data.water, water, Vector3.zero, go.transform);
         }
@@ -185,6 +204,8 @@ namespace Genesis
         void Unload(Cell key)
         {
             fauna.Remove(key);
+            swatches.Remove(key);
+            mapDirty = true;
             if (chunks.TryGetValue(key, out var go))
             {
                 Release(go);
@@ -196,6 +217,7 @@ namespace Genesis
             foreach (var go in chunks.Values)
                 Release(go);
             air.Dispose();
+            if (chart) UnityEngine.Object.Destroy(chart);
             if (eye) UnityEngine.Object.Destroy(eye.gameObject);
             if (sun) UnityEngine.Object.Destroy(sun.gameObject);
             UnityEngine.Object.Destroy(solid);

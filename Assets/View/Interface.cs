@@ -66,9 +66,9 @@ namespace Genesis
             height = Screen.height / k;
             if (menu)
                 Menu();
-            else if (sim != null)
+            else if (sim != null && !hidden)
                 Hud();
-            if (Time.realtimeSinceStartup < toastUntil)
+            if (!hidden && Time.realtimeSinceStartup < toastUntil)
             {
                 Panel(width * .5f - 246, height - 119, 492, 40, Ink);
                 Text(width * .5f - 240, height - 119, 480, 40, toast, button, Gold);
@@ -163,6 +163,7 @@ namespace Genesis
             }
             if (view.grid.Count < 9)
                 Text(width * .5f - 135, height * .5f, 270, 45, ru["loadChunks"], button);
+            MiniMap();
             if (!journal && selected == 0)
                 return;
             if (selected > 0 && !journal)
@@ -175,7 +176,7 @@ namespace Genesis
                     Cell cell = person?.at ?? house?.at ?? animal.at;
                     Vector3 pin = view.eye.WorldToScreenPoint(population.Position(cell) + Vector3.up * (house != null ? 4.7f : 1.75f));
                     if (pin.z > 0)
-                        Text(pin.x / Scale - 18, height - pin.y / Scale - 25, 36, 26, "▼", button, Gold);
+                        Marker(pin.x / Scale, height - pin.y / Scale);
                 }
             }
             float h = height - 158;

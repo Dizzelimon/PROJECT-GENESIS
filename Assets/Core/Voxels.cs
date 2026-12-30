@@ -60,6 +60,7 @@ namespace Genesis
 
     public sealed class LandMesh
     {
+        public readonly int[] chart = new int[Atlas.Size * Atlas.Size];
         public readonly List<Animal> wildlife = new List<Animal>();
         public Voxels ground = new Voxels(), water = new Voxels();
         static readonly int[] colors ={0x658893,0x68a699,0x629f97,0xe9ce95,0x778944,0xe7b776,0xcbac53,0x448453,
@@ -73,6 +74,7 @@ namespace Genesis
                     var t = p[x, z];
                     float y = t.y * Atlas.Rise;
                     int col = Voxels.Dye(t.cover == Cover.Road ? 0xc39462 : Palette(t.biome), .93f + t.tint % 15 * .01f);
+                    chart[z * Atlas.Size + x] = t.Tree ? 0x37603b : col;
                     ground.surface = t.biome == Habitat.Dune || t.biome == Habitat.Jungle ||
                         t.biome == Habitat.Savannah || t.biome == Habitat.Beach ? Voxels.Dry : Voxels.Soil;
                     ground.Top(x, y, z, 1, 1, col);

@@ -60,6 +60,7 @@ namespace Genesis
             speed = 1;
             saveAt = Time.realtimeSinceStartup + 120;
             seed = W.seed.ToString();
+            ResetObserver();
             preview = -1;
             RefreshPresentation(true);
         }
@@ -100,13 +101,9 @@ namespace Genesis
         }
         void Home()
         {
-            W.camera.follow = 0;
-            W.camera.x = W.center.x + .5;
-            W.camera.z = W.center.z + .5;
+            Select(0);
+            Focus(W.center, 46);
             W.camera.pitch = 48;
-            W.camera.zoom = 46;
-            selected = 0;
-            journal = false;
         }
         void Select(int id)
         {
@@ -119,8 +116,9 @@ namespace Genesis
         }
         void Focus(Cell at, float range = 9)
         {
-            W.camera.x = at.x + .5;
-            W.camera.z = at.z + .5;
+            Remember();
+            W.camera.follow = 0;
+            destination = at;
             W.camera.zoom = range;
         }
         void Follow(int id)
@@ -133,8 +131,8 @@ namespace Genesis
             var p = W.Citizen(id);
             if (p == null || p.dead)
                 return;
+            Focus(p.at, 6);
             W.camera.follow = id;
-            Focus(p.at, 7);
         }
         float Scale => Mathf.Min(Screen.width / 1250f, Screen.height / 728f);
         void Update()
@@ -144,14 +142,18 @@ namespace Genesis
             float dt = Time.unscaledDeltaTime;
             if (Input.GetKeyDown(KeyCode.Escape))
             {
-                if (options)
+                if (hidden) ToggleOverlay();
+                else if (options)
                     options = false;
                 else
                     menu = !menu;
             }
             if (!menu)
             {
-                if (Input.GetKeyDown(KeyCode.Space))
+                if (Input.GetKeyDown(KeyCode.F1) || Input.GetKeyDown(KeyCode.F9))
+                    ToggleOverlay(Input.GetKeyDown(KeyCode.F9));
+                if (Input.GetKeyDown(KeyCode.Backspace)) ReturnToMark();
+                if (!photo && Input.GetKeyDown(KeyCode.Space))
                     paused = !paused;
                 if (Input.GetKeyDown(KeyCode.F3))
                     metrics = !metrics;
@@ -172,19 +174,13 @@ namespace Genesis
                 if (Input.GetKeyDown(KeyCode.F))
                     Follow(selected);
                 var m = Input.mousePosition;
-                bool blocked = m.y > Screen.height - 66 * Scale || m.y < 69 * Scale ||
-                    ((journal || selected != 0) && m.x > Screen.width - 361 * Scale);
-                view.Fly(dt, sensitivity, blocked);
+                bool blocked = OverUI(m);
+                if (view.Fly(dt, sensitivity, blocked))
+                    destination = null;
                 if (Input.GetMouseButtonDown(0) && !blocked)
                     Select(population.Pick(m));
                 ticks += clock.Advance(dt, paused ? 0 : speed, sim.Tick);
-                var track = W.camera.follow > 0 ? W.Citizen(W.camera.follow) : null;
-                if (track != null && !track.dead)
-                {
-                    double blend = 1 - Math.Exp(-dt * 12);
-                    W.camera.x += (track.at.x + .5 - W.camera.x) * blend;
-                    W.camera.z += (track.at.z + .5 - W.camera.z) * blend;
-                }
+                Travel(dt);
                 if (Time.realtimeSinceStartup >= saveAt)
                 {
                     Store("auto");
