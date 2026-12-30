@@ -97,8 +97,8 @@ namespace Genesis
                     float top = row + 25 + size;
                     if (Tap(2, top, 83, 30, ru["location"]))
                     {
-                        Focus(e.place);
                         Select(0);
+                        Focus(e.place);
                     }
                     if (W.Citizen(e.a) != null && Tap(90, top, 95, 30, ru["person"] + " " + e.a)) Visit(e.a);
                     if (e.b != 0 && W.Citizen(e.b) != null && Tap(190, top, 98, 30, ru["person"] + " " + e.b)) Visit(e.b);

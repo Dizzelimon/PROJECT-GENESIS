@@ -39,15 +39,20 @@ namespace Genesis
         readonly PresentationFrame frame = new PresentationFrame();
         static readonly string[] weather = { "Clear", "Rain", "Snow", "Fog", "Storm" };
         int preview = -1;
+        void SetPreview(int index)
+        {
+            preview = index;
+            RefreshPresentation(true);
+        }
         int snapshotMinute = -1;
         float refreshAfter;
         partial void EnrichPresentation(PresentationFrame frame);
 
-        void RefreshPresentation(bool force = false)
+        void RefreshPresentation(bool force = false) => ReadPresentation(ObserverTime, force);
+        void ReadPresentation(float now, bool force)
         {
-            float now = UnityEngine.Time.realtimeSinceStartup;
             if (!force && frame.selectedId == selected &&
-                (snapshotMinute == W.minute || speed >= 10 && now < refreshAfter))
+                (snapshotMinute == W.minute || speed >= 10 && now < refreshAfter && !paused))
                 return;
             frame.Read(W, selected);
             EnrichPresentation(frame);

@@ -1,12 +1,11 @@
 using System;
 using System.IO;
 using UnityEngine;
-using UnityEngine.Profiling;
-using System.Collections;
 namespace Genesis
 {
     public sealed partial class GenesisGame : MonoBehaviour
     {
+        float ObserverTime => Time.realtimeSinceStartup;
         Life sim;
         World W => sim.w;
         WorldView view;
@@ -34,6 +33,7 @@ namespace Genesis
             backdrop = gameObject.AddComponent<Camera>();
             backdrop.clearFlags = CameraClearFlags.SolidColor;
             backdrop.backgroundColor = new Color(.043f, .088f, .10f);
+            face = Font.CreateDynamicFontFromOSFont(new[] { "Segoe UI", "Arial" }, 18);
             ru = new Words(Resources.Load<TextAsset>("Russian").text + "\n" + Resources.Load<TextAsset>("Presentation/Observer").text);
             names = new Names(Resources.Load<TextAsset>("Cultures").text, ru);
             radius = Mathf.Clamp(PlayerPrefs.GetInt("radius", 4), 3, 6);
@@ -56,6 +56,7 @@ namespace Genesis
             clock = new Clock();
             sim = next;
             view = new WorldView(W, sim.edits);
+            if (proof) view.eye.targetTexture = proof;
             population = new Inhabitants(sim, view);
             selected = W.camera.follow;
             menu = options = journal = paused = false;
@@ -103,7 +104,11 @@ namespace Genesis
         void OnDestroy()
         {
             DisposeWorld();
+            Font.textureRebuilt -= InvalidateText;
+            if (lettering) Destroy(lettering);
+            if (plaque) Destroy(plaque);
             if (face) Destroy(face);
+            if (proof) { proof.Release(); Destroy(proof); }
         }
         void Home()
         {
@@ -116,6 +121,7 @@ namespace Genesis
             page = 0;
             roster = typing = false;
             selected = id;
+            destination = null;
             RefreshPresentation();
             journal = false;
             scroll = Vector2.zero;
@@ -134,6 +140,7 @@ namespace Genesis
             if (W.camera.follow == id)
             {
                 W.camera.follow = 0;
+                destination = null;
                 return;
             }
             var p = W.Citizen(id);
@@ -143,13 +150,18 @@ namespace Genesis
             W.camera.follow = id;
         }
         float uiScale = 1;
-        float Scale => Mathf.Min(Screen.width / 1250f, Screen.height / 728f) * Mathf.Clamp(uiScale, .85f, 1.12f);
+        int FrameWidth => proof ? proof.width : Screen.width;
+        int FrameHeight => proof ? proof.height : Screen.height;
+        float Scale => Mathf.Min(FrameWidth / 1250f, FrameHeight / 728f) * Mathf.Clamp(uiScale, .85f, 1.12f);
         void Update()
         {
             if (sim == null)
+            {
+                if (Input.GetKeyDown(KeyCode.Escape)) { options = false; confirm = null; }
                 return;
+            }
             float dt = Time.unscaledDeltaTime;
-            if (Input.GetKeyDown(KeyCode.Escape))
+            if (!smoking && Input.GetKeyDown(KeyCode.Escape))
             {
                 if (confirm != null) confirm = null;
                 else if (typing) Select(0);
@@ -161,25 +173,19 @@ namespace Genesis
             }
             if (!menu)
             {
-                if (!typing)
+                if (!smoking && !typing)
                 {
                     if (Input.GetKeyDown(KeyCode.F1) || Input.GetKeyDown(KeyCode.F9))
                         ToggleOverlay(Input.GetKeyDown(KeyCode.F9));
+                    if (photo && Input.GetKeyDown(KeyCode.C)) inscription = !inscription;
                     if (Input.GetKeyDown(KeyCode.Backspace)) ReturnToMark();
                     if (!photo && Input.GetKeyDown(KeyCode.Space))
                         paused = !paused;
                     if (Input.GetKeyDown(KeyCode.F3))
                         metrics = !metrics;
                     if (metrics && Input.GetKeyDown(KeyCode.F8))
-                    {
-                        preview = preview == weather.Length - 1 ? -1 : preview + 1;
-                        RefreshPresentation(true);
-                    }
-                    if (!metrics && preview >= 0)
-                    {
-                        preview = -1;
-                        RefreshPresentation(true);
-                    }
+                        SetPreview(preview == weather.Length - 1 ? -1 : preview + 1);
+                    if (!metrics && preview >= 0) SetPreview(-1);
                     if (Input.GetKeyDown(KeyCode.F5))
                         Store("manual");
                     if (Input.GetKeyDown(KeyCode.H))
@@ -188,14 +194,14 @@ namespace Genesis
                         Follow(selected);
                 }
                 var m = Input.mousePosition;
-                bool blocked = OverUI(m);
+                bool blocked = smoking || OverUI(m);
                 if (view.Fly(dt, sensitivity, blocked || typing))
                     destination = null;
                 if (Input.GetMouseButtonDown(0) && !blocked)
                     Select(population.Pick(m));
                 ticks += clock.Advance(dt, paused ? 0 : speed, sim.Tick);
                 Travel(dt);
-                if (Time.realtimeSinceStartup >= saveAt)
+                if (!smoking && Time.realtimeSinceStartup >= saveAt)
                 {
                     Store("auto");
                     saveAt = Time.realtimeSinceStartup + 120;
@@ -204,6 +210,8 @@ namespace Genesis
             RefreshPresentation();
             view.Frame(W.minute, radius, dt, frame, menu || paused ? 0 : dt, quality);
             population.Frame(menu || paused ? 0 : dt, radius, frame, speed);
+            CaptionFrame();
+            Sample(dt);
             elapsed += dt;
             frames++;
             if (elapsed >= .6f)
@@ -213,51 +221,6 @@ namespace Genesis
                 elapsed = 0;
                 frames = ticks = 0;
             }
-        }
-        // Runs only when the packaged player is invoked by the Windows smoke harness.
-        static void Capture(string path)
-        {
-            var image = new Texture2D(Screen.width, Screen.height, TextureFormat.RGB24, false);
-            image.ReadPixels(new Rect(0, 0, image.width, image.height), 0, 0);
-            File.WriteAllBytes(path, image.EncodeToPNG());
-            Destroy(image);
-        }
-        IEnumerator Smoke()
-        {
-            Application.runInBackground = true;
-            string dest = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Proof"));
-            Directory.CreateDirectory(dest);
-            Open(Village.Found(7841));
-            speed = 5;
-            float until = Time.realtimeSinceStartup + 75;
-            while ((view.grid.Count < 25 || W.minute < 490) && Time.realtimeSinceStartup < until)
-                yield return null;
-            if (view.grid.Count < 25 || W.minute < 490)
-            {
-                Application.Quit(3);
-                yield break;
-            }
-            paused = true;
-            yield return new WaitForEndOfFrame();
-            Capture(Path.Combine(dest, "Village.png"));
-            yield return new WaitForSecondsRealtime(1);
-            string file = Path.Combine(dest, "smoke.genesis");
-            int minute = W.minute, id = W.people[0].id;
-            Save.Write(file, W);
-            Open(Save.Load(file));
-            if (W.minute != minute || W.people[0].id != id)
-            {
-                Application.Quit(4);
-                yield break;
-            }
-            Select(id);
-            Follow(id);
-            yield return new WaitForSecondsRealtime(3);
-            yield return new WaitForEndOfFrame();
-            Capture(Path.Combine(dest, "Citizen.png"));
-            yield return new WaitForSecondsRealtime(2);
-            File.WriteAllText(Path.Combine(dest, "result.txt"), $"PASS seed={W.seed} minute={W.minute} id={id} chunks={view.grid.Count} FPS={fps:F1} memory={Profiler.GetTotalAllocatedMemoryLong()}");
-            Application.Quit(0);
         }
     }
 }

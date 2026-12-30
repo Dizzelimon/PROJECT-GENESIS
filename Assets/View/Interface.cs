@@ -1,7 +1,6 @@
 using UnityEngine;
 using UnityEngine.Profiling;
 using System.IO;
-using System.Collections.Generic;
 
 namespace Genesis
 {
@@ -22,7 +21,6 @@ namespace Genesis
         }
         void Styles()
         {
-            face = Font.CreateDynamicFontFromOSFont(new[] { "Segoe UI", "Arial" }, 18);
             label = Type(16);
             small = Type(14);
             header = Type(21, true);
@@ -73,6 +71,7 @@ namespace Genesis
         }
         string Slot(string slot)
         {
+            if (smoking) return null;
             string path = FileAt(slot);
             if (!File.Exists(path)) path += ".bak";
             return File.Exists(path) ? File.GetLastWriteTime(path).ToString("dd.MM.yyyy   HH:mm") : null;
@@ -80,7 +79,9 @@ namespace Genesis
 
         void OnGUI()
         {
-            if (ru == null)
+            if (ru == null || proof)
+                return;
+            if (smoking && Event.current.type != EventType.Repaint && Event.current.type != EventType.Layout)
                 return;
             if (label == null)
                 Styles();
@@ -286,7 +287,7 @@ namespace Genesis
             GUI.EndGroup();
         }
 
-        string FrameStats() => "";
+
         void Portrait(Person p)
         {
             Color C(int rgb) => new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 255);

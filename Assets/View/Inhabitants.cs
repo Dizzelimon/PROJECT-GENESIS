@@ -4,6 +4,8 @@ namespace Genesis
 {
     public sealed class Inhabitants : System.IDisposable
     {
+        public int Visible { get; private set; }
+        readonly Plane[] planes = new Plane[6];
         readonly Life simulation;
         readonly WorldView view;
         readonly World w;
@@ -68,7 +70,8 @@ namespace Genesis
             public Matrix4x4[] poses = new Matrix4x4[128];
             public int count;
         }
-        readonly Dictionary<int, Batch> batches = new Dictionary<int, Batch>();
+        readonly Dictionary<(Part, int, Job, int, Species), Batch> batches =
+            new Dictionary<(Part, int, Job, int, Species), Batch>();
         readonly Dictionary<int, Vector3> positions = new Dictionary<int, Vector3>();
         Cell lastOrigin;
         float Y(Cell p) => simulation.atlas.Read(p, simulation.edits).y * Atlas.Rise;
@@ -84,6 +87,7 @@ namespace Genesis
                 view.grid.Invalidate(id);
             };
         }
+        readonly HashSet<int> walkingLast = new HashSet<int>();
         readonly Dictionary<int, Quaternion> facing = new Dictionary<int, Quaternion>();
         readonly Dictionary<Cell, int> crowd = new Dictionary<Cell, int>();
         float animationTime;
@@ -93,7 +97,11 @@ namespace Genesis
 
         void Instance(Part part, Matrix4x4 pose, int k = 0, Job job = 0, int stage = 1, Species animal = 0)
         {
-            int key = (int)part + 16 * (k + 12 * (stage + 3 * ((int)job + 16 * (int)animal)));
+            var location = pose.GetColumn(3);
+            foreach (var plane in planes)
+                if (plane.GetDistanceToPoint(location) < -1.6f) return;
+            Visible++;
+            var key = (part, k, job, stage, animal);
             if (!batches.TryGetValue(key, out var b))
                 batches[key] = b = new Batch { mesh = Geometry.Upload(Models.Piece(part, k, job, animal, stage)) };
             if (b.count == 1023)
@@ -121,7 +129,11 @@ namespace Genesis
             {
                 var delta = to - old;
                 bool straight = Mathf.Abs(delta.x) < .3f || Mathf.Abs(delta.z) < .3f;
-                if (dt == 0) to = old;
+                if (dt == 0)
+                {
+                    to = old;
+                    moving = walkingLast.Contains(id);
+                }
                 else if (straight && delta.sqrMagnitude < 2.1f && !fast)
                 {
                     if (dir == Vector3.zero && delta.sqrMagnitude > .09f)
@@ -130,6 +142,8 @@ namespace Genesis
                     to = Vector3.Lerp(old, to, 1 - Mathf.Exp(-dt * 22));
                 }
             }
+            if (moving) walkingLast.Add(id);
+            else walkingLast.Remove(id);
             positions[id] = to;
             var target = dir.sqrMagnitude > .001f ? Quaternion.LookRotation(dir) : Quaternion.Euler(0, id * 47 % 360, 0);
             if (facing.TryGetValue(id, out var prev))
@@ -214,6 +228,8 @@ namespace Genesis
         }
         public void Frame(float dt, int radius, PresentationFrame frame, int speed)
         {
+            Visible = 0;
+            GeometryUtility.CalculateFrustumPlanes(view.eye, planes);
             animationTime += dt;
             fast = speed >= 20;
             bool near = (Position(w.center) - view.eye.transform.position).sqrMagnitude < Mathf.Pow(radius * 24 + 110, 2);
@@ -238,6 +254,11 @@ namespace Genesis
                     lastOrigin = view.origin;
                 }
                 VillageFrame();
+                foreach (var lot in lots.Values)
+                {
+                    if (lot.facade.GetComponent<MeshRenderer>().isVisible) Visible++;
+                    if (lot.goods && lot.goods.GetComponent<MeshRenderer>().isVisible) Visible++;
+                }
                 crowd.Clear();
                 void Count(Cell cell) { crowd.TryGetValue(cell, out int n); crowd[cell] = n + 1; }
                 foreach (var p in w.people) if (!p.dead) Count(p.at);
@@ -255,6 +276,7 @@ namespace Genesis
             {
                 positions.Clear();
                 facing.Clear();
+                walkingLast.Clear();
             }
             foreach (var b in batches.Values)
             {

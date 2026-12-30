@@ -10,7 +10,8 @@ namespace Genesis
         Lens mark;
         void ResetObserver()
         {
-            hidden = photo = false;
+            hidden = photo = inscription = false;
+            plateId = 0;
             destination = null;
             mark = null;
             scroll = Vector2.zero;
@@ -18,8 +19,9 @@ namespace Genesis
         void ToggleOverlay(bool freeze = false)
         {
             if (photo) paused = beforePhoto;
-            hidden = !hidden;
+            hidden = freeze && !photo || !hidden;
             photo = hidden && freeze;
+            inscription = false;
             if (photo)
             {
                 beforePhoto = paused;
@@ -66,7 +68,7 @@ namespace Genesis
         Rect MapArea => new Rect(16, Screen.height / Scale - 239, 162, 162);
         bool OverUI(Vector3 mouse)
         {
-            if (hidden) return false;
+            if (hidden) return photo && inscription && mouse.x / Scale < 470 && mouse.y / Scale < 195;
             float x = mouse.x / Scale, y = (Screen.height - mouse.y) / Scale;
             float w = Screen.width / Scale, h = Screen.height / Scale;
             return y < 66 || y > h - 68 || MapArea.Contains(new Vector2(x, y)) ||
@@ -104,13 +106,20 @@ namespace Genesis
             for (int i = 0; i < 4; i++)
             {
                 var end = Corner(i);
-                var old = GUI.matrix;
-                GUIUtility.RotateAroundPivot(Mathf.Atan2(end.y - prev.y, end.x - prev.x) * Mathf.Rad2Deg, prev);
-                Panel(prev.x, prev.y, Vector2.Distance(prev, end), 1.4f, Light);
-                GUI.matrix = old;
+                // Stay in the map group's local coordinates, including when GUI.matrix is scaled.
+                if (Event.current.type == EventType.Repaint)
+                {
+                    int steps = Mathf.Clamp(Mathf.CeilToInt(Vector2.Distance(prev, end)), 1, 512);
+                    for (int j = 0; j < steps; j++)
+                    {
+                        Vector2 q = Vector2.Lerp(prev, end, j / (float)steps);
+                        if (q.x >= 0 && q.y >= 0 && q.x < w && q.y < w) Panel(q.x, q.y, 1.6f, 1.6f, Light);
+                    }
+                }
                 prev = end;
             }
             var c = Point(W.camera.x, W.camera.z);
+            Panel(c.x - 3, c.y - 3, 7, 7, Ink);
             Panel(c.x - 2, c.y - 2, 5, 5, Gold);
             var e = Event.current;
             if (e.type == EventType.MouseDown && e.button == 0 && new Rect(0, 0, w, w).Contains(e.mousePosition))

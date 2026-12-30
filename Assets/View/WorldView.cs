@@ -9,7 +9,7 @@ namespace Genesis
     {
         public static Mesh Upload(Voxels m)
         {
-            var mesh = new Mesh { indexFormat = IndexFormat.UInt32 };
+            var mesh = new Mesh { indexFormat = m.points.Count < 65535 ? IndexFormat.UInt16 : IndexFormat.UInt32 };
             int n = m.points.Count;
             var v = new Vector3[n];
             var c = new Color32[n];
@@ -41,6 +41,19 @@ namespace Genesis
 
     public sealed partial class WorldView : IDisposable
     {
+        public int Visible
+        {
+            get
+            {
+                int n = 0;
+                foreach (var go in chunks.Values)
+                {
+                    if (go.GetComponent<MeshRenderer>().isVisible) n++;
+                    if (go.transform.childCount > 0 && go.transform.GetChild(0).GetComponent<MeshRenderer>().isVisible) n++;
+                }
+                return n;
+            }
+        }
         readonly Dictionary<Cell, GameObject> chunks = new Dictionary<Cell, GameObject>();
         public readonly Dictionary<Cell, List<Animal>> fauna = new Dictionary<Cell, List<Animal>>();
         public readonly StreamGrid<LandMesh> grid = new StreamGrid<LandMesh>();
@@ -123,6 +136,7 @@ namespace Genesis
                     kv.Value.transform.position = Corner(kv.Key);
             }
             grid.Pump(center, radius, Prepare, Show, Unload);
+            sun.shadows = quality == 0 ? LightShadows.None : quality == 1 ? LightShadows.Hard : LightShadows.Soft;
             float f = 1 - Mathf.Exp(-dt * 12);
             var t = map.Read(pos, edits);
             elevation = Mathf.Lerp(elevation, Math.Max(t.y, t.water) * Atlas.Rise + .72f, f);
@@ -197,7 +211,7 @@ namespace Genesis
         {
             if (!go)
                 return;
-            foreach (var filter in go.GetComponentsInChildren<MeshFilter>())
+            foreach (var filter in go.GetComponentsInChildren<MeshFilter>(true))
                 UnityEngine.Object.Destroy(filter.sharedMesh);
             UnityEngine.Object.Destroy(go);
         }
