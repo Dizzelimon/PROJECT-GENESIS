@@ -47,6 +47,7 @@ namespace Genesis
         public readonly Material solid, water;
         public readonly Camera eye;
         readonly Light sun;
+        readonly Atmosphere air;
         readonly Atlas map;
         readonly Lens lens;
         readonly Dictionary<Cell, Edit> edits;
@@ -71,9 +72,11 @@ namespace Genesis
             sun.shadows = LightShadows.Soft;
             sun.shadowStrength = .78f;
             RenderSettings.sun = sun;
+            air = new Atmosphere(w, this);
             range = lens.zoom;
             elevation = map.Read(new Cell((int)lens.x, (int)lens.z), edits).y * Atlas.Rise;
         }
+        public float Height(Cell at) => map.Read(at, edits).y * Atlas.Rise;
         public Vector3 Local(double x, double z, float y) => new Vector3((float)(x - origin.x), y, (float)(z - origin.z));
         Vector3 previousMouse;
         public void Fly(float dt, float sensitivity, bool blocked)
@@ -99,7 +102,7 @@ namespace Genesis
             }
             lens.zoom = Mathf.Clamp(lens.zoom * Mathf.Exp(-Input.mouseScrollDelta.y * .15f), 3.3f, 98);
         }
-        public void Frame(int minute, int radius, float dt)
+        public void Frame(int minute, int radius, float dt, PresentationFrame frame, float motion, int quality)
         {
             lens.x = Math.Max(-900000000, Math.Min(900000000, lens.x));
             lens.z = Math.Max(-900000000, Math.Min(900000000, lens.z));
@@ -126,9 +129,14 @@ namespace Genesis
             float phase = (minute % 1440 - 360) * Mathf.PI / 720;
             float day = Mathf.SmoothStep(0, 1, Mathf.Clamp01((Mathf.Sin(phase) + .16f) * 2.1f));
             sun.transform.rotation = Quaternion.Euler(16 + Mathf.Abs(Mathf.Sin(phase)) * 48, phase * Mathf.Rad2Deg - 52, 0);
-            sun.intensity = .32f + day * .94f;
+            air.Frame(frame, t, target, motion, quality);
+            float twilight = Mathf.Pow(1 - Mathf.Abs(Mathf.Sin(phase)), 5);
+            sun.intensity = (.44f + day * .82f) * (1 - .41f * air.Cloud);
             sun.color = Color.Lerp(new Color(.49f, .65f, 1), new Color(1, .79f + .18f * day, .6f + .28f * day), day);
             eye.backgroundColor = Color.Lerp(new Color(.105f, .16f, .26f), new Color(.75f, .86f, .91f), day);
+            sun.color = Color.Lerp(sun.color, new Color(1, .53f, .29f), twilight);
+            eye.backgroundColor = Color.Lerp(eye.backgroundColor, new Color(.97f, .58f, .39f), twilight);
+            eye.backgroundColor = Color.Lerp(eye.backgroundColor, new Color(.51f, .59f, .67f) * (.36f + day * .64f), air.Cloud);
             Shader.SetGlobalColor("_Haze", QualitySettings.activeColorSpace == ColorSpace.Linear ? eye.backgroundColor.linear : eye.backgroundColor);
             Shader.SetGlobalVector("_Focus", new Vector4(target.x, target.z, radius * Atlas.Size, day));
         }
@@ -187,8 +195,9 @@ namespace Genesis
         {
             foreach (var go in chunks.Values)
                 Release(go);
-            UnityEngine.Object.Destroy(eye.gameObject);
-            UnityEngine.Object.Destroy(sun.gameObject);
+            air.Dispose();
+            if (eye) UnityEngine.Object.Destroy(eye.gameObject);
+            if (sun) UnityEngine.Object.Destroy(sun.gameObject);
             UnityEngine.Object.Destroy(solid);
             UnityEngine.Object.Destroy(water);
         }

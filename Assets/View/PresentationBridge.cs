@@ -37,6 +37,8 @@ namespace Genesis
     public sealed partial class GenesisGame
     {
         readonly PresentationFrame frame = new PresentationFrame();
+        static readonly string[] weather = { "Clear", "Rain", "Snow", "Fog", "Storm" };
+        int preview = -1;
         int snapshotMinute = -1;
         float refreshAfter;
         partial void EnrichPresentation(PresentationFrame frame);
@@ -49,6 +51,12 @@ namespace Genesis
                 return;
             frame.Read(W, selected);
             EnrichPresentation(frame);
+            if (preview >= 0)
+            {
+                frame.weatherKey = weather[preview];
+                frame.intensity = preview == 0 ? 0 : .9f;
+                frame.season = preview == 2 ? 3 : preview == 3 ? 2 : preview == 1 ? 0 : 1;
+            }
             snapshotMinute = W.minute;
             refreshAfter = now + .1f;
         }

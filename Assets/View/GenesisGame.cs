@@ -16,6 +16,7 @@ namespace Genesis
         Words ru;
         Names names;
         bool menu = true, options, journal, metrics, paused;
+        int quality = 2;
         int speed = 1, selected, radius = 4;
         float sensitivity = 1, saveAt, toastUntil, fps, tps, elapsed;
         int frames, ticks;
@@ -59,6 +60,7 @@ namespace Genesis
             speed = 1;
             saveAt = Time.realtimeSinceStartup + 120;
             seed = W.seed.ToString();
+            preview = -1;
             RefreshPresentation(true);
         }
         void Store(string slot)
@@ -153,6 +155,16 @@ namespace Genesis
                     paused = !paused;
                 if (Input.GetKeyDown(KeyCode.F3))
                     metrics = !metrics;
+                if (metrics && Input.GetKeyDown(KeyCode.F8))
+                {
+                    preview = preview == weather.Length - 1 ? -1 : preview + 1;
+                    RefreshPresentation(true);
+                }
+                if (!metrics && preview >= 0)
+                {
+                    preview = -1;
+                    RefreshPresentation(true);
+                }
                 if (Input.GetKeyDown(KeyCode.F5))
                     Store("manual");
                 if (Input.GetKeyDown(KeyCode.H))
@@ -180,7 +192,7 @@ namespace Genesis
                 }
             }
             RefreshPresentation();
-            view.Frame(W.minute, radius, dt);
+            view.Frame(W.minute, radius, dt, frame, menu || paused ? 0 : dt, quality);
             population.Frame(menu || paused ? 0 : dt, radius, frame, speed);
             elapsed += dt;
             frames++;
@@ -193,6 +205,13 @@ namespace Genesis
             }
         }
         // Runs only when the packaged player is invoked by the Windows smoke harness.
+        static void Capture(string path)
+        {
+            var image = new Texture2D(Screen.width, Screen.height, TextureFormat.RGB24, false);
+            image.ReadPixels(new Rect(0, 0, image.width, image.height), 0, 0);
+            File.WriteAllBytes(path, image.EncodeToPNG());
+            Destroy(image);
+        }
         IEnumerator Smoke()
         {
             Application.runInBackground = true;
@@ -210,7 +229,7 @@ namespace Genesis
             }
             paused = true;
             yield return new WaitForEndOfFrame();
-            ScreenCapture.CaptureScreenshot(Path.Combine(dest, "Village.png"));
+            Capture(Path.Combine(dest, "Village.png"));
             yield return new WaitForSecondsRealtime(1);
             string file = Path.Combine(dest, "smoke.genesis");
             int minute = W.minute, id = W.people[0].id;
@@ -225,7 +244,7 @@ namespace Genesis
             Follow(id);
             yield return new WaitForSecondsRealtime(3);
             yield return new WaitForEndOfFrame();
-            ScreenCapture.CaptureScreenshot(Path.Combine(dest, "Citizen.png"));
+            Capture(Path.Combine(dest, "Citizen.png"));
             yield return new WaitForSecondsRealtime(2);
             File.WriteAllText(Path.Combine(dest, "result.txt"), $"PASS seed={W.seed} minute={W.minute} id={id} chunks={view.grid.Count} FPS={fps:F1} memory={Profiler.GetTotalAllocatedMemoryLong()}");
             Application.Quit(0);

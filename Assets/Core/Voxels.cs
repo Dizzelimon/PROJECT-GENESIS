@@ -73,6 +73,8 @@ namespace Genesis
                     var t = p[x, z];
                     float y = t.y * Atlas.Rise;
                     int col = Voxels.Dye(t.cover == Cover.Road ? 0xc39462 : Palette(t.biome), .93f + t.tint % 15 * .01f);
+                    ground.surface = t.biome == Habitat.Dune || t.biome == Habitat.Jungle ||
+                        t.biome == Habitat.Savannah || t.biome == Habitat.Beach ? Voxels.Dry : Voxels.Soil;
                     ground.Top(x, y, z, 1, 1, col);
                     if (!far && t.cover == Cover.Road)
                     {
@@ -86,7 +88,13 @@ namespace Genesis
                     }
                     float wy = t.water * Atlas.Rise - .09f;
                     if (t.Wet)
+                    {
+                        // One level of depth per 16 units. Shore edges use the low four bits.
+                        int edges = (p[x - 1, z].Wet ? 0 : 1) + (p[x + 1, z].Wet ? 0 : 2)
+                            + (p[x, z - 1].Wet ? 0 : 4) + (p[x, z + 1].Wet ? 0 : 8);
+                        water.surface = (byte)(Math.Min(15, t.water - t.y) * 16 + edges);
                         water.Top(x, wy, z, 1, 1, Palette(t.biome));
+                    }
                     void Side(Tile n, int a, int b, int c, int d)
                     {
                         float low = n.y * Atlas.Rise;
@@ -112,6 +120,7 @@ namespace Genesis
                         int dir = p[x + 1, z].y == t.y && !p[x + 1, z].Wet && !p[x + 1, z].Tree ? 1 : 0;
                         wildlife.Add(new Animal { at = spot, range = spot.Offset(dir, 0), species = kind, id = (int)(t.tint % 10000) });
                     }
+                    ground.surface = 0;
                     if (!t.Wet)
                         Plant(ground, t, x + .5f, y, z + .5f, far);
                 }
@@ -128,6 +137,8 @@ namespace Genesis
                 int leaf = Voxels.Dye(t.cover == Cover.Fir ? 0x287059 : t.cover == Cover.Birch ? 0xaac849 :
                     t.cover == Cover.Palm ? 0x379455 : t.cover == Cover.Acacia ? 0x989d36 : k == 0 ? 0xd09038 : 0x53933c, .9f + k * .05f);
                 m.Box(x, y, z, .31f, h + .2f, .31f, t.cover == Cover.Birch ? 0xe3d6b7 : 0x805137, false);
+                m.surface = t.cover == Cover.Fir || t.cover == Cover.Palm || t.cover == Cover.Acacia
+                    ? Voxels.Evergreen : Voxels.Leaves;
                 if (t.cover == Cover.Fir)
                 {
                     for (int i = 0; i < 4; i++)
@@ -165,6 +176,7 @@ namespace Genesis
             }
             else if (!far)
             {
+                m.surface = Voxels.Blade;
                 switch (t.cover)
                 {
                     case Cover.Shrub:
