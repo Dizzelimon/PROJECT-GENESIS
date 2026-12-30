@@ -7,8 +7,10 @@ namespace Genesis
     {
         public float x, y, z;
         public int rgb;
-        public Vertex(float x, float y, float z, int color)
+        public byte surface;
+        public Vertex(float x, float y, float z, int color, byte surface = 0)
         {
+            this.surface = surface;
             this.x = x;
             this.y = y;
             this.z = z;
@@ -19,6 +21,9 @@ namespace Genesis
     // Four consecutive vertices describe an outward-facing quad.
     public sealed class Voxels
     {
+        // Stored in the otherwise unused vertex alpha channel.
+        public const byte Soil = 1, Leaves = 2, Blade = 3, Pane = 4, Flame = 5, Evergreen = 6, Crop = 7, Dry = 8;
+        public byte surface;
         public List<Vertex> points = new List<Vertex>(4096);
         public static int Dye(int rgb, float k)
         {
@@ -26,19 +31,19 @@ namespace Genesis
         }
         public void Top(float x, float y, float z, float w, float d, int c)
         {
-            points.Add(new Vertex(x, y, z, c));
-            points.Add(new Vertex(x, y, z + d, c));
-            points.Add(new Vertex(x + w, y, z + d, c));
-            points.Add(new Vertex(x + w, y, z, c));
+            points.Add(new Vertex(x, y, z, c, surface));
+            points.Add(new Vertex(x, y, z + d, c, surface));
+            points.Add(new Vertex(x + w, y, z + d, c, surface));
+            points.Add(new Vertex(x + w, y, z, c, surface));
         }
         public void Wall(float x, float z, float X, float Z, float low, float high, int color)
         {
             if (high <= low)
                 return;
-            points.Add(new Vertex(x, low, z, color));
-            points.Add(new Vertex(x, high, z, color));
-            points.Add(new Vertex(X, high, Z, color));
-            points.Add(new Vertex(X, low, Z, color));
+            points.Add(new Vertex(x, low, z, color, surface));
+            points.Add(new Vertex(x, high, z, color, surface));
+            points.Add(new Vertex(X, high, Z, color, surface));
+            points.Add(new Vertex(X, low, Z, color, surface));
         }
         public void Box(float x, float y, float z, float w, float h, float d, int c, bool bottom = true)
         {
@@ -59,6 +64,7 @@ namespace Genesis
         public Voxels ground = new Voxels(), water = new Voxels();
         static readonly int[] colors ={0x658893,0x68a699,0x629f97,0xe9ce95,0x778944,0xe7b776,0xcbac53,0x448453,
             0xb9b95c,0x96b958,0x76a64c,0x689456,0x78966c,0xa8a982,0x998e82,0xe5f2f5};
+        public static int Palette(Habitat biome) => (uint)biome < colors.Length ? colors[(int)biome] : 0x85995e;
         public LandMesh(Patch p, bool far)
         {
             for (int z = 0; z < Atlas.Size; z++)
@@ -66,11 +72,21 @@ namespace Genesis
                 {
                     var t = p[x, z];
                     float y = t.y * Atlas.Rise;
-                    int col = Voxels.Dye(t.cover == Cover.Road ? 0xc39462 : colors[(int)t.biome], .93f + t.tint % 15 * .01f);
+                    int col = Voxels.Dye(t.cover == Cover.Road ? 0xc39462 : Palette(t.biome), .93f + t.tint % 15 * .01f);
                     ground.Top(x, y, z, 1, 1, col);
+                    if (!far && t.cover == Cover.Road)
+                    {
+                        bool alongX = p[x - 1, z].cover == Cover.Road && p[x + 1, z].cover == Cover.Road;
+                        for (int i = 0; i < 2; i++)
+                        {
+                            float lane = .21f + .5f * i;
+                            ground.Top(x + (alongX ? 0 : lane), y + .009f, z + (alongX ? lane : 0),
+                                alongX ? 1 : .072f, alongX ? .072f : 1, Voxels.Dye(col, .85f));
+                        }
+                    }
                     float wy = t.water * Atlas.Rise - .09f;
                     if (t.Wet)
-                        water.Top(x, wy, z, 1, 1, colors[(int)t.biome]);
+                        water.Top(x, wy, z, 1, 1, Palette(t.biome));
                     void Side(Tile n, int a, int b, int c, int d)
                     {
                         float low = n.y * Atlas.Rise;

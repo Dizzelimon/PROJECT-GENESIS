@@ -8,7 +8,44 @@ namespace Genesis
         readonly WorldView view;
         readonly World w;
         GameObject town;
-        int revision = -1;
+        sealed class Lot
+        {
+            public (Structure, int, int, int) key;
+            public GameObject facade, goods;
+            public (int, int, int) stock;
+        }
+        readonly Dictionary<int, Lot> lots = new Dictionary<int, Lot>();
+        void VillageFrame()
+        {
+            if (!town) town = new GameObject("Village");
+            town.transform.position = view.Local(w.center.x, w.center.z, 0);
+            foreach (var h in w.houses)
+            {
+                if (!lots.TryGetValue(h.id, out var lot))
+                    lots[h.id] = lot = new Lot();
+                var key = (h.kind, h.style, Models.Growth(h), h.progress);
+                var pos = Position(h.at) - town.transform.position;
+                if (!lot.facade || lot.key != key)
+                {
+                    WorldView.Release(lot.facade);
+                    WorldView.Release(lot.goods);
+                    lot.goods = null;
+                    lot.stock = default;
+                    var m = new Voxels();
+                    Models.Building(m, h, 0, 0, 0, w.seed);
+                    lot.facade = view.Draw("Building", m, view.solid, pos, town.transform);
+                    lot.key = key;
+                }
+                if (h.kind != Structure.Depot) continue;
+                var stock = (Models.Stock(w.food, 32), Models.Stock(w.wood, 8), Models.Stock(w.stone, 6));
+                if (lot.stock == stock) continue;
+                WorldView.Release(lot.goods);
+                var goods = new Voxels();
+                Models.Stores(goods, w.food, w.wood, w.stone);
+                lot.goods = goods.points.Count == 0 ? null : view.Draw("Stores", goods, view.solid, pos, town.transform);
+                lot.stock = stock;
+            }
+        }
         sealed class Batch
         {
             public Mesh mesh;
@@ -88,16 +125,7 @@ namespace Genesis
                     positions.Clear();
                     lastOrigin = view.origin;
                 }
-                if (revision != simulation.revision)
-                {
-                    WorldView.Release(town);
-                    var mesh = new Voxels();
-                    foreach (var h in w.houses)
-                        Models.Building(mesh, h, h.at.x - w.center.x + .5f, Y(h.at), h.at.z - w.center.z + .5f);
-                    town = view.Draw("Village", mesh, view.solid, Vector3.zero);
-                    revision = simulation.revision;
-                }
-                town.transform.position = view.Local(w.center.x, w.center.z, 0);
+                VillageFrame();
                 foreach (var p in w.people)
                     if (!p.dead)
                     {

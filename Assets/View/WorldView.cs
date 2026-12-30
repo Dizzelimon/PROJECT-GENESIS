@@ -18,7 +18,7 @@ namespace Genesis
             {
                 var p = m.points[i];
                 v[i] = new Vector3(p.x, p.y, p.z);
-                c[i] = new Color32((byte)(p.rgb >> 16), (byte)(p.rgb >> 8), (byte)p.rgb, 255);
+                c[i] = new Color32((byte)(p.rgb >> 16), (byte)(p.rgb >> 8), (byte)p.rgb, p.surface);
             }
             for (int i = 0, j = 0; i < n; i += 4)
             {
