@@ -1,0 +1,47 @@
+[CmdletBinding()]
+param([string]$Unity = $env:UNITY_EDITOR)
+$ErrorActionPreference = 'Stop'
+Set-Location $PSScriptRoot
+if (!$Unity) {
+    $Unity = "$env:ProgramFiles\Unity\Hub\Editor\6000.3.31f1\Editor\Unity.exe"
+    if (!(Test-Path $Unity)) {
+        $Unity = Get-ChildItem "$env:ProgramFiles\Unity\Hub\Editor\6000.3.*\Editor\Unity.exe" |
+            Sort-Object { $_.LastWriteTime } -Descending | Select-Object -First 1 -ExpandProperty FullName
+    }
+}
+if (!$Unity -or !(Test-Path $Unity)) {throw 'Install and activate Unity 6000.3 LTS or pass -Unity with the editor path.'}
+$build=Join-Path $PSScriptRoot 'Build'
+$out=Join-Path $build 'Win64'
+New-Item $build -ItemType Directory -Force | Out-Null
+if (Test-Path $out) {Move-Item $out (Join-Path $build ("previous-" + [guid]::NewGuid()))}
+$log=Join-Path $build 'Editor.log'
+$editor=Start-Process -FilePath $Unity -ArgumentList "-batchmode -quit -projectPath `"$PSScriptRoot`" -buildTarget Win64 -executeMethod Genesis.Editor.GenesisBuild.Windows -logFile `"$log`"" -PassThru -Wait
+$player=Join-Path $out 'Genesis.exe'
+if ($editor.ExitCode -ne 0 -or !(Test-Path $player)){throw "Unity build failed. See $log"}
+$runlog=Join-Path $build 'Player.log'
+$test=Start-Process -FilePath $player -WorkingDirectory $out -ArgumentList "-genesisSmoke -screen-fullscreen 0 -screen-width 1600 -screen-height 900 -logFile `"$runlog`"" -PassThru
+if (!$test.WaitForExit(150000)) { $test.Kill(); throw "Player timeout. See $runlog" }
+$test.Refresh()
+if ($test.ExitCode -ne 0) {throw "Player failed. See $runlog"}
+$proof=Join-Path $out 'Proof'
+foreach ($file in 'Village.png','Citizen.png','result.txt','smoke.genesis') {
+    if (!(Test-Path (Join-Path $proof $file))) {throw "Missing $file. See $runlog"}
+}
+if (!(Select-String -Quiet -Path "$proof\result.txt" -Pattern '^PASS ')) {throw 'Load check failed'}
+if (Select-String -Quiet -Path $runlog -Pattern 'Exception:|Shader error|Failed to load|is not supported on this GPU') {throw "Runtime diagnostics detected. See $runlog"}
+Add-Type -AssemblyName System.Drawing
+foreach ($file in 'Village.png','Citizen.png') {
+    $pic=[System.Drawing.Bitmap]::new((Join-Path $proof $file))
+    try {
+        $colors=@{}
+        for ($x=140; $x -lt $pic.Width-420; $x+=18) {
+            for ($y=110; $y -lt $pic.Height-110; $y+=18) { $colors[$pic.GetPixel($x,$y).ToArgb()]=$true }
+        }
+        if ($colors.Count -lt 24) {throw "Frame looks empty. Inspect $file"}
+    } finally { $pic.Dispose() }
+}
+$zip=Join-Path $build 'Genesis-0.1.0-Windows-x64.zip'
+$files=Get-ChildItem $out | Where-Object { $_.Name -notlike '*DoNotShip*' }
+Compress-Archive -LiteralPath $files.FullName -DestinationPath $zip -Force
+Get-Content "$proof\result.txt"
+Write-Host "Verified player archive: $zip"

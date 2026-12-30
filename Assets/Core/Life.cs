@@ -2,182 +2,361 @@ using System;
 using System.Collections.Generic;
 namespace Genesis
 {
-    public sealed class Life:IRegionSimulation
+    public sealed class Life : IRegionSimulation
     {
         public readonly World w;
         public readonly Atlas atlas;
-        public readonly Dictionary<Cell,Edit> edits=new Dictionary<Cell,Edit>();
+        public readonly Dictionary<Cell, Edit> edits = new Dictionary<Cell, Edit>();
         readonly Words text;
         readonly IIdentitySource names;
         readonly Navigation nav;
-        readonly HashSet<Cell> busy=new HashSet<Cell>();
-        readonly HashSet<Cell> depleted=new HashSet<Cell>();
-        readonly House well,depot,fire;
+        readonly HashSet<Cell> busy = new HashSet<Cell>();
+
+        readonly House well, depot, fire;
         public Action<Cell> TerrainChanged;
         public int revision;
-        public Life(World world,Words words,IIdentitySource source)
+        public Life(World world, Words words, IIdentitySource source)
         {
-            w=world;text=words;names=source;atlas=new Atlas(w.seed);
-            if(w.name==null)names.Initialize(w);
-            foreach(var e in w.changes)edits[e.at]=e;
-            nav=new Navigation(w,atlas,edits);
-            foreach(var p in w.people)if(Exclusive(p.goal))busy.Add(p.target);
-            well=w.Find(Structure.Well);depot=w.Find(Structure.Depot);fire=w.Find(Structure.Hearth);
+            w = world;
+            text = words;
+            names = source;
+            atlas = new Atlas(w.seed);
+            if (w.name == null)
+                names.Initialize(w);
+            foreach (var e in w.changes)
+                edits[e.at] = e;
+            nav = new Navigation(w, atlas, edits);
+            foreach (var p in w.people)
+                if (Exclusive(p.goal))
+                    busy.Add(p.target);
+            well = w.Find(Structure.Well);
+            depot = w.Find(Structure.Depot);
+            fire = w.Find(Structure.Hearth);
         }
-        public static bool Exclusive(ActionKind a)=>a==ActionKind.Mine||a==ActionKind.Chop||
-            a==ActionKind.Harvest||a==ActionKind.Plant||a==ActionKind.Build||a==ActionKind.Tend||a==ActionKind.Help;
+        public static bool Exclusive(ActionKind a) => a == ActionKind.Mine || a == ActionKind.Chop ||
+            a == ActionKind.Harvest || a == ActionKind.Plant || a == ActionKind.Build || a == ActionKind.Tend || a == ActionKind.Help;
 
         public void Tick()
         {
             w.minute++;
-            if(w.minute%30==0){
-                for(int i=w.changes.Count-1;i>=0;i--){
-                    Edit e=w.changes[i];
-                    if(e.restore==0||e.restore>w.minute)continue;
-                    w.changes.RemoveAt(i);edits.Remove(e.at);TerrainChanged?.Invoke(e.at);
-                    var t=atlas.Read(e.at);
-                    if(t.Tree)nav.trees.Add(e.at);else nav.rocks.Add(e.at);
+            if (w.minute % 1440 == 360)
+            {
+                // Morning fuel and wear on stone tools keep the workshops active.
+                int homes = 0;
+                foreach (var house in w.houses)
+                    if (house.kind == Structure.Home)
+                        homes++;
+                w.wood = Math.Max(0, w.wood - homes * 2);
+                w.stone = Math.Max(0, w.stone - homes);
+            }
+            if (w.minute % 30 == 0)
+            {
+                for (int i = w.changes.Count - 1; i >= 0; i--)
+                {
+                    Edit e = w.changes[i];
+                    if (e.restore == 0 || e.restore > w.minute)
+                        continue;
+                    w.changes.RemoveAt(i);
+                    edits.Remove(e.at);
+                    TerrainChanged?.Invoke(e.at);
+                    if (atlas.Read(e.at).y != e.height)
+                    {
+                        e.cover = atlas.Read(e.at).cover;
+                        e.restore = 0;
+                        edits[e.at] = e;
+                        w.changes.Add(e);
+                    }
+                    var t = atlas.Read(e.at);
+                    nav.Restore(t, e.at);
                 }
             }
-            foreach(var h in w.houses)if(h.kind==Structure.Field && h.growth>0 && h.growth<300){
-                h.growth++;if(h.growth%75==0)revision++;
-            }
-            if(w.minute%12==0)foreach(var a in w.animals){
-                if(busy.Contains(a.at))continue;
-                int dir=w.Roll(4);
-                Cell to=a.at.Offset(dir==0?1:dir==1?-1:0,dir==2?1:dir==3?-1:0);
-                if(nav.Free(to)&&to.Distance(a.range)<6&&!busy.Contains(to))a.at=to;
-            }
-            foreach(var p in w.people){
-                if(p.dead)continue;
-                p.hunger++;p.thirst+=2;p.social=Math.Min(950,p.social+1);
-                if(p.goal!=ActionKind.Sleep && (p.trait!=Trait.Hardy||w.minute%4!=0))p.fatigue++;
-                if(w.minute%10==0){
-                    p.mood=Math.Max(0,100-(p.hunger+p.thirst+p.fatigue+p.social)/40);
-                    if(p.hunger>1500||p.thirst>1900)p.health-=2;
-                    else if(p.mood>45)p.health=Math.Min(100,p.health+1);
-                    if(p.health<=0){p.dead=true;Release(p);w.Record(text,"Death",p);continue;}
+            foreach (var h in w.houses)
+                if (h.kind == Structure.Field && h.growth > 0 && h.growth < 300)
+                {
+                    h.growth++;
+                    if (h.growth % 75 == 0)
+                        revision++;
                 }
-                if(p.goal==ActionKind.Decide)Choose(p);
-                else if(p.path.Count>0){
-                    int last=p.path.Count-1;p.at=p.path[last];p.path.RemoveAt(last);
-                }else if(--p.remaining<=0){Finish(p);Release(p);}
+            if (w.minute % 12 == 0)
+                foreach (var a in w.animals)
+                {
+                    if (busy.Contains(a.at))
+                        continue;
+                    int dir = w.Roll(4);
+                    Cell to = a.at.Offset(dir == 0 ? 1 : dir == 1 ? -1 : 0, dir == 2 ? 1 : dir == 3 ? -1 : 0);
+                    if (nav.Free(to) && to.Distance(a.range) < 6 && !busy.Contains(to))
+                        a.at = to;
+                }
+            foreach (var p in w.people)
+            {
+                if (p.dead)
+                    continue;
+                p.hunger++;
+                p.thirst += 2;
+                p.social = Math.Min(950, p.social + 1);
+                if (p.goal != ActionKind.Sleep && (p.trait != Trait.Hardy || w.minute % 4 != 0))
+                    p.fatigue++;
+                if (w.minute % 10 == 0)
+                {
+                    p.mood = Math.Max(0, 100 - (p.hunger + p.thirst + p.fatigue + p.social) / 40);
+                    if (p.hunger > 1500 || p.thirst > 1900)
+                        p.health -= 2;
+                    else if (p.mood > 45)
+                        p.health = Math.Min(100, p.health + 1);
+                    if (p.health <= 0)
+                    {
+                        p.dead = true;
+                        Release(p);
+                        w.Record(text, "Death", p);
+                        continue;
+                    }
+                }
+                if (p.goal == ActionKind.Decide)
+                    Choose(p);
+                else if (p.path.Count > 0)
+                {
+                    int last = p.path.Count - 1;
+                    p.at = p.path[last];
+                    p.path.RemoveAt(last);
+                }
+                else if (--p.remaining <= 0)
+                {
+                    Finish(p);
+                    Release(p);
+                }
             }
         }
         void Release(Person p)
         {
-            if(Exclusive(p.goal))busy.Remove(p.target);
-            p.goal=ActionKind.Decide;p.path.Clear();p.subject=0;
+            if (Exclusive(p.goal))
+                busy.Remove(p.target);
+            p.goal = ActionKind.Decide;
+            p.path.Clear();
+            p.subject = 0;
+        }
+        // Each person chooses a place around the square, so the crowd can spread.
+        Cell Square(Person p)
+        {
+            int side = (w.Roll(4) + p.id) % 4;
+            int k = w.Roll(7) - 3;
+            return fire.at.Offset(side < 2 ? k : side == 2 ? 3 : -3, side >= 2 ? k : side == 0 ? 3 : -3);
         }
         void Choose(Person p)
         {
-            int best=int.MinValue;
-            void Offer(ActionKind goal,int utility,Cell at,int duration,int subject=0)
+            int best = int.MinValue;
+            void Offer(ActionKind goal, int utility, Cell at, int duration, int subject = 0)
             {
-                if(Exclusive(goal)&&busy.Contains(at))return;
-                int score=utility-p.at.Distance(at)*3;
-                if(score<=best)return;
-                best=score;p.goal=goal;p.target=at;p.remaining=duration;p.subject=subject;
+                if (Exclusive(goal) && busy.Contains(at))
+                    return;
+                int score = utility - p.at.Distance(at) * 3;
+                if (score <= best)
+                    return;
+                best = score;
+                p.goal = goal;
+                p.target = at;
+                p.remaining = duration;
+                p.subject = subject;
             }
-            var home=w.HouseById(p.home);
-            bool night=w.Hour>=22||w.Hour<5;
-            Offer(ActionKind.Rest,95+p.fatigue/6,fire.Door.Offset(w.Roll(5)-2,0),25);
-            if(p.thirst>440)Offer(ActionKind.Drink,p.thirst+(p.thirst>790?980:0),well.Door,8);
-            if(p.hunger>350&&w.food>0)Offer(ActionKind.Eat,p.hunger+85+(p.hunger>650?900:0),depot.Door,13);
-            if(p.fatigue>790||night&&p.fatigue>250)Offer(ActionKind.Sleep,p.fatigue+(night?410:0),home.Door,night?190:100);
-            if(p.wood+p.stone+p.food>0)Offer(ActionKind.Deliver,1380,depot.Door,6);
-            else{
-                int work=(p.trait==Trait.Diligent?105:0)+(night?-145:0)+w.Roll(70);
-                int Profession(Job job)=>work+(p.job==job?130:0);
-                Offer(ActionKind.Chat,p.social/2+(p.trait==Trait.Sociable?148:0),fire.Door.Offset(w.Roll(5)-2,0),32);
-                foreach(var h in w.houses){
-                    if(h.kind==Structure.Field && (h.growth==0||h.growth==300) && w.food<w.people.Count*9)
-                        Offer(h.growth==0?ActionKind.Plant:ActionKind.Harvest,Profession(Job.Farmer)+(w.food<w.people.Count*3?820:423),h.Door,28,h.id);
-                    if(h.kind==Structure.Site&&w.wood>=4&&w.stone>=2)
-                        Offer(ActionKind.Build,Profession(Job.Builder)+360,h.Door,42,h.id);
-                }
-                void Gather(List<Cell> nodes,ActionKind goal,int stock,int bias)
+            var home = w.HouseById(p.home);
+            bool night = w.Hour >= 22 || w.Hour < 5;
+            Offer(ActionKind.Rest, 95 + p.fatigue / 6, Square(p), 25);
+            if (p.thirst > 440)
+                Offer(ActionKind.Drink, p.thirst + (p.thirst > 790 ? 980 : 0), well.Door, 8);
+            if (p.hunger > 350 && w.food > 0)
+                Offer(ActionKind.Eat, p.hunger + 85 + (p.hunger > 650 ? 900 : 0), depot.Door, 13);
+            if (p.fatigue > 790 || night && p.fatigue > 250)
+                Offer(ActionKind.Sleep, p.fatigue + (night ? 410 : 0), home.Door, night ? 190 : 100);
+            if (p.wood + p.stone + p.food > 0)
+                Offer(ActionKind.Deliver, 1380, depot.Door, 6);
+            else
+            {
+                int work = (p.trait == Trait.Diligent ? 105 : 0) + (night ? -145 : 0) + w.Roll(70);
+                int Profession(Job job) => work + (p.job == job ? 130 : 0);
+                Offer(ActionKind.Chat, p.social / 2 + (p.trait == Trait.Sociable ? 148 : 0), Square(p), 32);
+                foreach (var h in w.houses)
                 {
-                    if(stock>=w.people.Count*2)return;
-                    foreach(var q in nodes){
-                        if(edits.ContainsKey(q)||depleted.Contains(q))continue;
-                        Offer(goal,bias+(stock<12?460:270),q,22);
+                    if (h.kind == Structure.Field && (h.growth == 0 || h.growth == 300) && w.food < w.people.Count * 9)
+                        Offer(h.growth == 0 ? ActionKind.Plant : ActionKind.Harvest, Profession(Job.Farmer) + (w.food < w.people.Count * 3 ? 820 : 423), h.Door, 28, h.id);
+                    if (h.kind == Structure.Site && w.wood >= 4 && w.stone >= 2)
+                        Offer(ActionKind.Build, Profession(Job.Builder) + 360, h.Door, 42, h.id);
+                }
+                void Gather(List<Cell> nodes, ActionKind goal, int stock, int bias)
+                {
+                    foreach (var q in w.people)
+                        stock += goal == ActionKind.Chop ? q.wood + (q.goal == goal ? 4 : 0) : q.stone + (q.goal == goal ? 3 : 0);
+                    if (stock >= w.people.Count * 2)
+                        return;
+                    foreach (var q in nodes)
+                    {
+                        if (!nav.Reachable(q))
+                            continue;
+                        Offer(goal, bias + (stock < 12 ? 460 : 270), q, 22);
                     }
                 }
-                Gather(nav.trees,ActionKind.Chop,w.wood,Profession(Job.Woodcutter));
-                Gather(nav.rocks,ActionKind.Mine,w.stone,Profession(Job.Mason));
-                if(w.food<w.people.Count*6)foreach(var a in w.animals)if(a.species==Species.Sheep)
-                    Offer(ActionKind.Tend,Profession(Job.Shepherd)+227,a.at,48,a.id);
-                foreach(var other in w.people){
-                    if(p.id==other.id||other.dead||other.path.Count>0||other.remaining<14)continue;
-                    if(other.health<80||other.thirst>800||other.hunger>600||other.fatigue>940)
-                        Offer(ActionKind.Help,(p.trait==Trait.Gentle?580:290),other.at,8,other.id);
+                Gather(nav.trees, ActionKind.Chop, w.wood, Profession(Job.Woodcutter));
+                Gather(nav.rocks, ActionKind.Mine, w.stone, Profession(Job.Mason));
+                if (w.food < w.people.Count * 8)
+                    foreach (var a in w.animals)
+                        if (a.species == Species.Sheep)
+                            Offer(ActionKind.Tend, Profession(Job.Shepherd) + 227, a.at, 48, a.id);
+                foreach (var other in w.people)
+                {
+                    if (p.id == other.id || other.dead || other.path.Count > 0 || other.remaining < 14)
+                        continue;
+                    if (other.health < 80 || other.thirst > 800 || other.hunger > 600 || other.fatigue > 940)
+                        Offer(ActionKind.Help, (p.trait == Trait.Gentle ? 580 : 290), other.at, 8, other.id);
                 }
             }
-            if(!nav.Route(p,p.target)){
-                if(p.goal==ActionKind.Chop||p.goal==ActionKind.Mine)depleted.Add(p.target);
-                p.goal=ActionKind.Rest;p.target=p.at;p.remaining=6;
+            if (!nav.Route(p, p.target))
+            {
+
+                p.goal = ActionKind.Rest;
+                p.target = p.at;
+                p.remaining = 6;
             }
-            if(Exclusive(p.goal))busy.Add(p.target);
+            if (Exclusive(p.goal))
+                busy.Add(p.target);
         }
-        void Meet(Person p,Person other)
+        void Meet(Person p, Person other)
         {
-            if(other==null||other.dead||other.at.Distance(p.at)>4)return;
-            Bond Add(Person a,Person b){
-                var bond=a.bonds.Find(j=>j.id==b.id);
-                if(bond==null){bond=new Bond{id=b.id};a.bonds.Add(bond);}
-                bond.affinity=Math.Min(100,bond.affinity+10);a.social=0;return bond;
+            if (other == null || other.dead || other.at.Distance(p.at) > 4)
+                return;
+            Bond Add(Person a, Person b)
+            {
+                var bond = a.bonds.Find(j => j.id == b.id);
+                if (bond == null)
+                {
+                    bond = new Bond { id = b.id };
+                    a.bonds.Add(bond);
+                }
+                bond.affinity = Math.Min(100, bond.affinity + 10);
+                a.social = 0;
+                return bond;
             }
-            int level=Add(p,other).affinity;Add(other,p);
-            if(level==10||level==50)w.Record(text,level==10?"Meet":"Friend",p,other);
+            int level = Add(p, other).affinity;
+            Add(other, p);
+            if (level == 10 || level == 50)
+                w.Record(text, level == 10 ? "Meet" : "Friend", p, other);
         }
         void Finish(Person p)
         {
-            House h=null;
-            if(p.subject>0)h=w.HouseById(p.subject);
-            switch(p.goal){
-                case ActionKind.Drink:p.thirst=0;break;
-                case ActionKind.Eat:if(w.food>0){w.food--;p.hunger=0;}break;
-                case ActionKind.Rest:p.fatigue=Math.Max(0,p.fatigue-78);break;
-                case ActionKind.Sleep:p.fatigue=0;break;
-                case ActionKind.Chop:case ActionKind.Mine:
-                    var t=atlas.Read(p.target);
-                    var e=new Edit{height=t.y,at=p.target,cover=Cover.Bare,restore=w.minute+(t.Tree?4320:7200)};
-                    edits[e.at]=e;w.changes.Add(e);
-                    if(t.Tree){p.wood=4;nav.trees.Remove(e.at);}else{p.stone=3;nav.rocks.Remove(e.at);}
-                    TerrainChanged?.Invoke(p.target);p.work++;break;
-                case ActionKind.Plant:h.growth=1;revision++;p.work++;break;
-                case ActionKind.Harvest:p.food=16;h.growth=0;revision++;p.harvests++;p.work++;break;
+            House h = null;
+            if (p.subject > 0)
+                h = w.HouseById(p.subject);
+            switch (p.goal)
+            {
+                case ActionKind.Drink:
+                    p.thirst = 0;
+                    break;
+                case ActionKind.Eat:
+                    if (w.food > 0)
+                    {
+                        w.food--;
+                        p.hunger = 0;
+                    }
+                    break;
+                case ActionKind.Rest:
+                    p.fatigue = Math.Max(0, p.fatigue - 78);
+                    break;
+                case ActionKind.Sleep:
+                    p.fatigue = 0;
+                    break;
+                case ActionKind.Chop:
+                case ActionKind.Mine:
+                    var t = atlas.Read(p.target, edits);
+                    var e = new Edit { height = t.y, at = p.target, cover = Cover.Bare, restore = w.minute + (t.Tree ? 4320 : 7200) };
+                    if (edits.ContainsKey(e.at))
+                    {
+                        int index = w.changes.FindIndex(change => change.at.Equals(e.at));
+                        w.changes[index] = e;
+                    }
+                    else
+                        w.changes.Add(e);
+                    edits[e.at] = e;
+                    if (t.Tree)
+                    {
+                        p.wood = 4;
+                        nav.trees.Remove(e.at);
+                    }
+                    else
+                    {
+                        p.stone = 3;
+                        nav.rocks.Remove(e.at);
+                    }
+                    TerrainChanged?.Invoke(p.target);
+                    p.work++;
+                    break;
+                case ActionKind.Plant:
+                    h.growth = 1;
+                    revision++;
+                    p.work++;
+                    break;
+                case ActionKind.Harvest:
+                    p.food = 16;
+                    h.growth = 0;
+                    revision++;
+                    p.harvests++;
+                    p.work++;
+                    break;
                 case ActionKind.Deliver:
-                    w.wood+=p.wood;w.food+=p.food;w.stone+=p.stone;p.wood=p.food=p.stone=0;break;
+                    w.wood += p.wood;
+                    w.food += p.food;
+                    w.stone += p.stone;
+                    p.wood = p.food = p.stone = 0;
+                    break;
                 case ActionKind.Build:
-                    if(w.wood<4||w.stone<2)break;
-                    w.wood-=4;w.stone-=2;h.progress++;p.work++;revision++;
-                    if(h.progress==4){
-                        h.kind=Structure.Home;w.Record(text,"Built",p);
-                        p.home=h.id;w.Record(text,"Moved",p);
+                    if (w.wood < 4 || w.stone < 2)
+                        break;
+                    w.wood -= 4;
+                    w.stone -= 2;
+                    h.progress++;
+                    p.work++;
+                    revision++;
+                    if (h.progress == 4)
+                    {
+                        h.kind = Structure.Home;
+                        w.Record(text, "Built", p);
+                        p.home = h.id;
+                        w.Record(text, "Moved", p);
                     }
                     break;
                 case ActionKind.Chat:
-                    int start=w.Roll(w.people.Count);
-                    for(int i=0;i<w.people.Count;i++){
-                        var q=w.people[(start+i)%w.people.Count];
-                        if(!q.dead&&q!=p&&q.at.Distance(p.at)<=4){Meet(p,q);break;}
+                    int start = w.Roll(w.people.Count);
+                    for (int i = 0; i < w.people.Count; i++)
+                    {
+                        var q = w.people[(start + i) % w.people.Count];
+                        if (!q.dead && q != p && q.at.Distance(p.at) <= 4)
+                        {
+                            Meet(p, q);
+                            break;
+                        }
                     }
                     break;
                 case ActionKind.Help:
-                    var other=w.Citizen(p.subject);
-                    if(other.dead||other.at.Distance(p.at)>2)break;
-                    other.fatigue=Math.Max(0,other.fatigue-260);other.health=Math.Min(100,other.health+10);
-                    p.helps++;Meet(p,other);w.Record(text,"Aid",p,other);break;
-                case ActionKind.Tend:p.food=1;p.sheep++;p.work++;break;
+                    var other = w.Citizen(p.subject);
+                    if (other.dead || other.at.Distance(p.at) > 2)
+                        break;
+                    other.fatigue = Math.Max(0, other.fatigue - 260);
+                    other.health = Math.Min(100, other.health + 10);
+                    p.helps++;
+                    Meet(p, other);
+                    w.Record(text, "Aid", p, other);
+                    break;
+                case ActionKind.Tend:
+                    p.food = 1;
+                    p.sheep++;
+                    p.work++;
+                    break;
             }
-            string nick=p.nick.Length==0?names.Epithet(p):p.nick;
-            if(nick!=p.nick||p.title.Length==0&&p.work>=48&&p.nick.Length>0){
-                string old=p.Name;
-                if(nick!=p.nick)p.nick=nick;
-                else p.title=text[p.female?"TitleF":"TitleM"];
-                w.Record(text,"Named",p,null,p.Name,null,old);
+            string nick = p.nick.Length == 0 ? names.Epithet(p) : p.nick;
+            if (nick != p.nick || p.title.Length == 0 && p.work >= 48 && p.nick.Length > 0)
+            {
+                string old = p.Name;
+                if (nick != p.nick)
+                    p.nick = nick;
+                else
+                    p.title = text[p.female ? "TitleF" : "TitleM"];
+                w.Record(text, "Named", p, null, p.Name, null, old);
             }
         }
     }

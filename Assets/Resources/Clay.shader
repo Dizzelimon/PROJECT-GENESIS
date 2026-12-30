@@ -10,6 +10,7 @@ Shader "Genesis/Clay" {
  #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
  #pragma multi_compile_fragment _ _SHADOWS_SOFT
  #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+ #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Color.hlsl"
  struct Input { float4 pos:POSITION; float3 normal:NORMAL; float4 tint:COLOR; UNITY_VERTEX_INPUT_INSTANCE_ID };
  struct Out {float4 clip:SV_POSITION; float3 world:TEXCOORD0; half3 n:TEXCOORD1; half3 rgb:COLOR;};
  float4 _Focus;

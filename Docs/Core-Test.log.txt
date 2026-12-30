@@ -1,0 +1,9 @@
+PASS 16 biomes, 76012 different heights, 2016 halo comparisons, 80 descending rivers
+PASS 1525 real chunk meshes, cap 25 + 4 jobs, GC samples 4.0/7.7 MiB, return state identical
+PASS 10 days, residents=20, dead=0, actions=14, built=3, food=222, wood=28, stone=34, work=236, nicknames=2, tick wall time=129ms
+PASS 10 days, residents=28, dead=0, actions=14, built=3, food=256, wood=40, stone=47, work=324, nicknames=2, tick wall time=172ms
+PASS 10 days, residents=40, dead=0, actions=14, built=3, food=365, wood=60, stone=69, work=441, nicknames=2, tick wall time=287ms
+PASS 10 days, residents=100, dead=0, actions=14, built=3, food=881, wood=172, stone=186, work=848, nicknames=3, tick wall time=219ms
+PASS file roundtrip, 5200 further ticks byte-identical, damaged primary recovered from backup
+PASS pause + x1 x2 x5 x10 x20 identical after 5760 ticks
+PASS 30 additional founding seeds × 3 days, 957 names unique within villages
