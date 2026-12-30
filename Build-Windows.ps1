@@ -15,11 +15,11 @@ $out=Join-Path $build 'Win64'
 New-Item $build -ItemType Directory -Force | Out-Null
 if (Test-Path $out) {Move-Item $out (Join-Path $build ("previous-" + [guid]::NewGuid()))}
 $log=Join-Path $build 'Editor.log'
-$editor=Start-Process -FilePath $Unity -ArgumentList "-batchmode -quit -projectPath `"$PSScriptRoot`" -buildTarget Win64 -executeMethod Genesis.Editor.GenesisBuild.Windows -logFile `"$log`"" -PassThru -Wait
+$editor=Start-Process -WindowStyle Hidden -FilePath $Unity -ArgumentList "-batchmode -quit -projectPath `"$PSScriptRoot`" -buildTarget Win64 -executeMethod Genesis.Editor.GenesisBuild.Windows -logFile `"$log`"" -PassThru -Wait
 $player=Join-Path $out 'Genesis.exe'
 if ($editor.ExitCode -ne 0 -or !(Test-Path $player)){throw "Unity build failed. See $log"}
 $runlog=Join-Path $build 'Player.log'
-$test=Start-Process -FilePath $player -WorkingDirectory $out -ArgumentList "-genesisSmoke -screen-fullscreen 0 -screen-width 1600 -screen-height 900 -logFile `"$runlog`"" -PassThru
+$test=Start-Process -WindowStyle Hidden -FilePath $player -WorkingDirectory $out -ArgumentList "-genesisSmoke -screen-fullscreen 0 -screen-width 1600 -screen-height 900 -logFile `"$runlog`"" -PassThru
 if (!$test.WaitForExit(150000)) { $test.Kill(); throw "Player timeout. See $runlog" }
 $test.Refresh()
 if ($test.ExitCode -ne 0) {throw "Player failed. See $runlog"}
@@ -40,7 +40,7 @@ foreach ($file in 'Village.png','Citizen.png') {
         if ($colors.Count -lt 24) {throw "Frame looks empty. Inspect $file"}
     } finally { $pic.Dispose() }
 }
-$zip=Join-Path $build 'Genesis-0.1.0-Windows-x64.zip'
+$zip=Join-Path $build 'Genesis-0.2.0-Windows-x64.zip'
 $files=Get-ChildItem $out | Where-Object { $_.Name -notlike '*DoNotShip*' }
 Compress-Archive -LiteralPath $files.FullName -DestinationPath $zip -Force
 Get-Content "$proof\result.txt"

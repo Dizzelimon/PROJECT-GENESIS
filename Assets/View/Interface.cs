@@ -10,24 +10,26 @@ namespace Genesis
         static readonly Color Ink = new Color(.046f, .092f, .105f, .96f), Mint = new Color(.55f, .89f, .72f),
             Light = new Color(.97f, .945f, .84f), Muted = new Color(.69f, .78f, .77f), Gold = new Color(1, .77f, .41f);
         Vector2 scroll;
+        Font face;
         GUIStyle label, button, header, small, title, field;
         float width, height;
         static readonly int[] rates = { 1, 2, 5, 10, 20 };
         GUIStyle Type(int size, bool bold = false)
         {
-            var style = new GUIStyle(GUI.skin.label) { fontSize = size, fontStyle = bold ? FontStyle.Bold : FontStyle.Normal, wordWrap = true, alignment = TextAnchor.MiddleLeft };
+            var style = new GUIStyle(GUI.skin.label) { font = face, fontSize = size, fontStyle = bold ? FontStyle.Bold : FontStyle.Normal, wordWrap = true, alignment = TextAnchor.MiddleLeft };
             style.normal.textColor = Color.white;
             return style;
         }
         void Styles()
         {
+            face = Font.CreateDynamicFontFromOSFont(new[] { "Segoe UI", "Arial" }, 18);
             label = Type(16);
             small = Type(14);
             header = Type(21, true);
             title = Type(36, true);
             button = Type(15, true);
             button.alignment = TextAnchor.MiddleCenter;
-            field = new GUIStyle(GUI.skin.textField) { fontSize = 19, alignment = TextAnchor.MiddleCenter };
+            field = new GUIStyle(GUI.skin.textField) { font = face, fontSize = 19, alignment = TextAnchor.MiddleCenter };
         }
         void Panel(float x, float y, float a, float b, Color c)
         {
@@ -79,7 +81,7 @@ namespace Genesis
             Panel(x - 32, y - 23, 478, 659, Ink);
             Panel(x - 32, y - 23, 478, 4, Mint);
             Text(x, y, 414, 52, "PROJECT GENESIS", title);
-            Text(x, y + 47, 414, 29, "0.1.0    /    DAWN OF CIVILIZATION", small, Mint);
+            Text(x, y + 47, 414, 29, Application.version, small, Mint);
             if (options)
             {
                 Text(x, y + 110, 414, 30, ru["range"] + "   " + radius);

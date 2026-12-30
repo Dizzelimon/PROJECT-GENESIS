@@ -59,6 +59,7 @@ namespace Genesis
             speed = 1;
             saveAt = Time.realtimeSinceStartup + 120;
             seed = W.seed.ToString();
+            RefreshPresentation(true);
         }
         void Store(string slot)
         {
@@ -93,6 +94,7 @@ namespace Genesis
         void OnDestroy()
         {
             DisposeWorld();
+            if (face) Destroy(face);
         }
         void Home()
         {
@@ -107,6 +109,7 @@ namespace Genesis
         void Select(int id)
         {
             selected = id;
+            RefreshPresentation();
             journal = false;
             scroll = Vector2.zero;
             if (W.camera.follow != id)
@@ -176,6 +179,7 @@ namespace Genesis
                     saveAt = Time.realtimeSinceStartup + 120;
                 }
             }
+            RefreshPresentation();
             view.Frame(W.minute, radius, dt);
             population.Frame(dt, radius);
             elapsed += dt;
@@ -191,6 +195,7 @@ namespace Genesis
         // Runs only when the packaged player is invoked by the Windows smoke harness.
         IEnumerator Smoke()
         {
+            Application.runInBackground = true;
             string dest = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Proof"));
             Directory.CreateDirectory(dest);
             Open(Village.Found(7841));
