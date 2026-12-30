@@ -96,9 +96,11 @@ namespace Genesis
         {
             int homes=0;
             foreach(var h in w.houses) if(h.kind==Structure.Home) homes++;
-            int fuel=Math.Min(Wood,homes);
+            int wanted=homes*(w.weather.Cold ? 3 : 1);
+            int fuel=Math.Min(Wood,wanted);
+            w.fuelShortage=wanted-fuel;
             w.wood-=fuel; w.ledger.logsBurned+=fuel;
-            int rot=Math.Max(0,w.food-meals)/48;
+            int rot=Math.Max(0,w.food-meals)/(w.weather.degrees>=30 ? 24 : w.weather.Cold ? 96 : 48);
             w.food-=rot; w.ledger.spoiled+=rot;
             PlanSite(homes);
         }

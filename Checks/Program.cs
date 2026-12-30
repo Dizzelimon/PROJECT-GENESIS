@@ -34,6 +34,8 @@ partial class Program
         if (args.Length == 1 && args[0] == "calendar") return;
         FamilyTest();
         if (args.Length == 1 && args[0] == "family") return;
+        WeatherTest();
+        if (args.Length == 1 && args[0] == "climate") return;
         Terrain();
         var primary = Start(7841);
         Travel(primary);

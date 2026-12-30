@@ -26,6 +26,8 @@ namespace Genesis
             foreach (var e in w.changes)
                 edits[e.at] = e;
             nav = new Navigation(w, atlas, edits);
+            localClimate = atlas.Read(w.center).biome;
+            w.weather.Forecast(w,localClimate);
             Inventory();
             RestoreTasks();
             well = w.Find(Structure.Well);
@@ -38,6 +40,7 @@ namespace Genesis
         public void Tick()
         {
             w.minute++;
+            Conditions();
             if (w.minute % 1440 == 0) { Families(); Staff(); }
             if (w.minute % 1440 == 360) Morning();
             if (w.minute % 30 == 0)
@@ -62,7 +65,7 @@ namespace Genesis
                 }
             }
             foreach (var h in w.houses)
-                if (h.kind == Structure.Field && h.growth > 0 && h.growth < 300)
+                if (h.kind == Structure.Field && h.growth > 0 && h.growth < 300 && w.weather.Growing(w.minute))
                 {
                     h.growth++;
                     if (h.growth % 75 == 0)
@@ -160,7 +163,7 @@ namespace Genesis
             Offer(ActionKind.Rest, 95 + p.fatigue / 6, Square(p), 25);
             if (p.thirst > 440)
                 Offer(ActionKind.Drink, p.thirst + (p.thirst > 790 ? 4000 : 0), well.Door, 8);
-            if (p.hunger > 350 && w.food > meals)
+            if (p.hunger > MealThreshold && w.food > meals)
                 Offer(ActionKind.Eat, p.hunger + 85 + (p.hunger > 650 ? 3000 : 0), depot.Door, 13);
             if (p.fatigue > 790 || night && p.fatigue > 250)
                 Offer(ActionKind.Sleep, p.fatigue + (night ? 410 : 0), home.Door, night ? 190 : 100);
@@ -173,17 +176,17 @@ namespace Genesis
                 int Profession(Job job) => work + p.Skill(job) + (p.job == job ? 130 : 0);
                 Offer(ActionKind.Chat, p.social / 2 + (p.trait == Trait.Sociable ? 148 : 0), Square(p), 32);
                 int n = w.Alive;
-                int targetFood = Math.Min(capacity,n*10);
+                int targetFood = Math.Min(capacity,n*(w.Season==2 ? 15 : 10));
                 int demand = w.food < 4*n ? 860 : 405;
                 if (Grain >= seedFloor+6 && w.food+w.flour*2 < targetFood)
                     Offer(ActionKind.Mill, Profession(Job.Farmer)+demand, depot.Door, 18);
-                if (Flour>=6 && w.food<targetFood)
+                if (Flour>=6 && w.food+2*flourHeld<targetFood)
                     Offer(ActionKind.Bake, Profession(Job.Farmer)+demand+30, fire.Door, 20);
                 if (Wood>=2 && Stone>=2 && w.durability-toolsHeld<6 && !w.people.Exists(q=>q.goal==ActionKind.Forge))
                     Offer(ActionKind.Forge, Profession(Job.Mason)+456, depot.Door, 30);
                 foreach (var h in w.houses)
                 {
-                    if (h.kind == Structure.Field && (h.growth == 0 && Grain>0 || h.growth == 300) && w.food+2*(w.grain+w.flour) < targetFood+3*n)
+                    if (h.kind == Structure.Field && (h.growth == 0 && Grain>0 && w.weather.Plantable || h.growth == 300) && w.food+2*(w.grain+w.flour) < targetFood+3*n)
                         Offer(h.growth == 0 ? ActionKind.Plant : ActionKind.Harvest, Profession(Job.Farmer) + demand, h.Door, 28, h.id);
                     if (h.kind == Structure.Site && Wood >= 4 && Stone >= 2)
                         Offer(ActionKind.Build, Profession(Job.Builder) + 360, h.Door, 42, h.id);
@@ -201,12 +204,12 @@ namespace Genesis
                         Offer(goal, bias + (stock < 12 ? 460 : 270), q, 22);
                     }
                 }
-                Gather(nav.trees, ActionKind.Chop, w.wood, Profession(Job.Woodcutter));
+                Gather(nav.trees, ActionKind.Chop, w.wood, Profession(Job.Woodcutter) + (w.fuelShortage>0 ? 240 : 0));
                 Gather(nav.rocks, ActionKind.Mine, w.stone, Profession(Job.Mason));
                 if (w.food < n * 5)
                     foreach (var a in w.animals)
                         if (a.species == Species.Sheep)
-                            Offer(ActionKind.Tend, Profession(Job.Shepherd) + 227, a.at, 48, a.id);
+                            Offer(ActionKind.Tend, Profession(Job.Shepherd) + (w.food<n*3 ? 700 : 227), a.at, 48, a.id);
                 foreach (var other in w.people)
                 {
                     if (!other.dead && other.Age(w.Day)<6 && w.food > meals &&
@@ -238,6 +241,11 @@ namespace Genesis
             }
             Claim(p,1);
             if (p.Age(w.Day)>=6) Explain(p);
+            if (w.Rationing && (trade==Job.Farmer || trade==Job.Shepherd))
+            {
+                w.emergencyShifts++;
+                p.decisionReason=text["Rations"]+" "+p.decisionReason;
+            }
         }
         void Meet(Person p, Person other)
         {
@@ -329,7 +337,7 @@ namespace Genesis
                     p.work++;
                     break;
                 case ActionKind.Harvest:
-                    p.grain = 14; w.ledger.harvested+=p.grain;
+                    p.grain = w.weather.Yield(p.farming); w.ledger.harvested+=p.grain;
                     h.growth = 0;
                     revision++;
                     p.harvests++;
