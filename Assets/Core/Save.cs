@@ -4,13 +4,32 @@ using System.Xml;
 using System.Xml.Serialization;
 using System.IO.Compression;
 using System.Collections.Generic;
+
 namespace Genesis
 {
     public static class Save
     {
+        public const int Current = 2;
         static readonly XmlSerializer codec = new XmlSerializer(typeof(World));
+        static XmlReader Reader(byte[] bytes) => XmlReader.Create(
+            new GZipStream(new MemoryStream(bytes), CompressionMode.Decompress),
+            new XmlReaderSettings { CloseInput = true, MaxCharactersInDocument = 64000000,
+                DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null });
+
+        // Read the envelope before any enum parsing, including in files from later games.
+        static int Version(byte[] bytes)
+        {
+            using (var reader = Reader(bytes))
+            {
+                if (!reader.ReadToFollowing("version")) throw new InvalidDataException("Missing version");
+                int v = reader.ReadElementContentAsInt();
+                if (v != 1 && v != Current) throw new NotSupportedException("Genesis v" + v);
+                return v;
+            }
+        }
         public static byte[] Encode(World w)
         {
+            if (w.version != Current) throw new NotSupportedException("Genesis v" + w.version);
             using (var buffer = new MemoryStream())
             {
                 using (var stream = new GZipStream(buffer, CompressionLevel.Fastest, true))
@@ -20,42 +39,75 @@ namespace Genesis
         }
         public static World Decode(byte[] bytes)
         {
-            using (var stream = new GZipStream(new MemoryStream(bytes), CompressionMode.Decompress))
-            using (var reader = XmlReader.Create(stream, new XmlReaderSettings { MaxCharactersInDocument = 32000000, DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null }))
+            int version = Version(bytes);
+            using (var reader = Reader(bytes))
             {
                 var w = (World)codec.Deserialize(reader);
-                if (w.version != 1 || w.people.Count < 1 || w.Find(Structure.Well) == null || w.Find(Structure.Depot) == null ||
-                    w.Find(Structure.Hearth) == null || w.camera == null)
+                if (w.version != version || w.people.Count < 1 || w.Find(Structure.Well) == null ||
+                    w.Find(Structure.Depot) == null || w.Find(Structure.Hearth) == null || w.camera == null)
                     throw new InvalidDataException();
+                if (version == 1)
+                {
+                    w.daysPerYear = 360;
+                    foreach (var p in w.people) p.yearLength = 360;
+                    w.version = Current;
+                }
+                if (w.daysPerYear != 12 && w.daysPerYear != 360) throw new InvalidDataException();
                 var used = new HashSet<int>();
+                void Id(int id)
+                {
+                    if (id < 1 || id >= w.nextId || !used.Add(id)) throw new InvalidDataException("Duplicate or invalid id");
+                }
+                foreach (var h in w.houses) Id(h.id);
+                foreach (var a in w.animals) Id(a.id);
                 foreach (var p in w.people)
-                    if (!used.Add(p.id) || w.HouseById(p.home) == null)
+                {
+                    Id(p.id);
+                    if (p.yearLength != w.daysPerYear || (!p.dead && w.HouseById(p.home) == null))
                         throw new InvalidDataException();
+                }
                 return w;
             }
         }
+        static bool Corrupt(Exception ex) => ex is InvalidDataException || ex is XmlException ||
+            ex is InvalidOperationException || ex is EndOfStreamException || ex is FileNotFoundException;
+
         public static void Write(string file, World w)
         {
             byte[] data = Encode(w);
             string staging = file + ".new";
+            string backup = file + ".bak";
+            if (File.Exists(file))
+            {
+                try
+                {
+                    var previous = File.ReadAllBytes(file);
+                    int version = Version(previous);
+                    Decode(previous);
+                    if (version == 1 && !File.Exists(file + ".v1")) File.Copy(file, file + ".v1");
+                }
+                catch (Exception e) when (Corrupt(e))
+                {
+                    // Preserve the last known good backup on the first write after recovery.
+                    backup = file + ".damaged";
+                }
+            }
             Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(file)));
             using (var f = new FileStream(staging, FileMode.Create, FileAccess.Write, FileShare.None))
             {
                 f.Write(data, 0, data.Length);
                 f.Flush(true);
             }
-            if (File.Exists(file))
-                File.Replace(staging, file, file + ".bak");
-            else
-                File.Move(staging, file);
+            if (File.Exists(file)) File.Replace(staging, file, backup);
+            else File.Move(staging, file);
         }
         public static World Load(string file)
         {
-            try
+            try { return Decode(File.ReadAllBytes(file)); }
+            catch (Exception e) when (Corrupt(e) && File.Exists(file + ".bak"))
             {
-                return Decode(File.ReadAllBytes(file));
+                return Decode(File.ReadAllBytes(file + ".bak"));
             }
-            catch (Exception) when (File.Exists(file + ".bak")) { return Decode(File.ReadAllBytes(file + ".bak")); }
         }
     }
 }

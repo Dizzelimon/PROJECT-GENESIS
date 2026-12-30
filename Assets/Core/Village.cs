@@ -60,7 +60,6 @@ namespace Genesis
         public List<int> family = new List<int>();
         public List<Bond> bonds = new List<Bond>();
         public List<Cell> path = new List<Cell>();
-        public int Age(int day) => (day - birth) / 360;
     }
 
     public partial class World
@@ -212,7 +211,8 @@ namespace Genesis
                 {
                     id = w.nextId++,
                     home = home.id,
-                    birth = -360 * (16 + w.Roll(42)) - w.Roll(360),
+                    birth = -w.daysPerYear * (16 + w.Roll(42)) - w.Roll(w.daysPerYear),
+                    yearLength = w.daysPerYear,
                     female = w.Roll(2) == 0,
                     look = w.Roll(10000),
                     job = (Job)(i % 5),

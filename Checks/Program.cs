@@ -6,7 +6,7 @@ using System.Diagnostics;
 using System.Collections.Generic;
 using Genesis;
 
-class Program
+partial class Program
 {
     static readonly Words text = new Words(File.ReadAllText("Assets/Resources/Russian.txt"));
     static readonly Names names = new Names(File.ReadAllText("Assets/Resources/Cultures.txt"), text);
@@ -30,6 +30,8 @@ class Program
             Export.Scene(sim, args[1]);
             return;
         }
+        CalendarTest();
+        if (args.Length == 1 && args[0] == "calendar") return;
         Terrain();
         var primary = Start(7841);
         Travel(primary);

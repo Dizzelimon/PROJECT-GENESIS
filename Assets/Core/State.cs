@@ -51,7 +51,7 @@ namespace Genesis
     public partial class World
     {
         public const int TicksPerDay = 1440;
-        public int version = 1, seed, minute = 390, nextId = 1;
+        public int version = 2, seed, minute = 390, nextId = 1;
         public uint rng;
         public string name;
         public Lens camera = new Lens();
