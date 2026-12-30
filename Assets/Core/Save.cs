@@ -13,23 +13,31 @@ namespace Genesis
         static readonly XmlSerializer codec = new XmlSerializer(typeof(World));
         static XmlReader Reader(byte[] bytes) => XmlReader.Create(
             new GZipStream(new MemoryStream(bytes), CompressionMode.Decompress),
-            new XmlReaderSettings { CloseInput = true, MaxCharactersInDocument = 64000000,
-                DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null });
+            new XmlReaderSettings
+            {
+                CloseInput = true,
+                MaxCharactersInDocument = 64000000,
+                DtdProcessing = DtdProcessing.Prohibit,
+                XmlResolver = null
+            });
 
         // Read the envelope before any enum parsing, including in files from later games.
         static int Version(byte[] bytes)
         {
             using (var reader = Reader(bytes))
             {
-                if (!reader.ReadToFollowing("version")) throw new InvalidDataException("Missing version");
+                if (!reader.ReadToFollowing("version"))
+                    throw new InvalidDataException("Missing version");
                 int v = reader.ReadElementContentAsInt();
-                if (v != 1 && v != Current) throw new NotSupportedException("Genesis v" + v);
+                if (v != 1 && v != Current)
+                    throw new NotSupportedException("Genesis v" + v);
                 return v;
             }
         }
         public static byte[] Encode(World w)
         {
-            if (w.version != Current) throw new NotSupportedException("Genesis v" + w.version);
+            if (w.version != Current)
+                throw new NotSupportedException("Genesis v" + w.version);
             using (var buffer = new MemoryStream())
             {
                 using (var stream = new GZipStream(buffer, CompressionLevel.Fastest, true))
@@ -49,23 +57,52 @@ namespace Genesis
                 if (version == 1)
                 {
                     w.daysPerYear = 360;
-                    foreach (var p in w.people) p.yearLength = 360;
+                    foreach (var p in w.people)
+                    {
+                        p.yearLength = 360;
+                        p.formerHousehold = p.family;
+                        p.family = new List<int>();
+                        if (p.dead)
+                        {
+                            p.home = 0;
+                            p.deathDay = w.Day;
+                        }
+                    }
                     w.version = Current;
                 }
-                if (w.daysPerYear != 12 && w.daysPerYear != 360) throw new InvalidDataException();
+                if (w.daysPerYear != 12 && w.daysPerYear != 360)
+                    throw new InvalidDataException();
                 var used = new HashSet<int>();
                 void Id(int id)
                 {
-                    if (id < 1 || id >= w.nextId || !used.Add(id)) throw new InvalidDataException("Duplicate or invalid id");
+                    if (id < 1 || id >= w.nextId || !used.Add(id))
+                        throw new InvalidDataException("Duplicate or invalid id");
                 }
-                foreach (var h in w.houses) Id(h.id);
-                foreach (var a in w.animals) Id(a.id);
+                foreach (var h in w.houses)
+                    Id(h.id);
+                foreach (var a in w.animals)
+                    Id(a.id);
                 foreach (var p in w.people)
                 {
                     Id(p.id);
                     if (p.yearLength != w.daysPerYear || (!p.dead && w.HouseById(p.home) == null))
                         throw new InvalidDataException();
                 }
+                foreach (var p in w.people)
+                {
+                    foreach (int id in new[] { p.motherId, p.fatherId })
+                    {
+                        if (id == 0)
+                            continue;
+                        var parent = w.Citizen(id);
+                        if (parent == null || parent.birth >= p.birth || !parent.childIds.Contains(p.id))
+                            throw new InvalidDataException("Invalid genealogy");
+                    }
+                    if (p.partnerId != 0 && (w.Citizen(p.partnerId)?.partnerId != p.id || p.partnerId == p.id))
+                        throw new InvalidDataException("Invalid partner");
+                }
+                if (w.ledger.ready && !w.ledger.Balanced(w))
+                    throw new InvalidDataException("Inventory mismatch");
                 return w;
             }
         }
@@ -84,7 +121,8 @@ namespace Genesis
                     var previous = File.ReadAllBytes(file);
                     int version = Version(previous);
                     Decode(previous);
-                    if (version == 1 && !File.Exists(file + ".v1")) File.Copy(file, file + ".v1");
+                    if (version == 1 && !File.Exists(file + ".v1"))
+                        File.Copy(file, file + ".v1");
                 }
                 catch (Exception e) when (Corrupt(e))
                 {
@@ -98,12 +136,17 @@ namespace Genesis
                 f.Write(data, 0, data.Length);
                 f.Flush(true);
             }
-            if (File.Exists(file)) File.Replace(staging, file, backup);
-            else File.Move(staging, file);
+            if (File.Exists(file))
+                File.Replace(staging, file, backup);
+            else
+                File.Move(staging, file);
         }
         public static World Load(string file)
         {
-            try { return Decode(File.ReadAllBytes(file)); }
+            try
+            {
+                return Decode(File.ReadAllBytes(file));
+            }
             catch (Exception e) when (Corrupt(e) && File.Exists(file + ".bak"))
             {
                 return Decode(File.ReadAllBytes(file + ".bak"));

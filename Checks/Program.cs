@@ -23,6 +23,14 @@ partial class Program
     }
     static void Main(string[] args)
     {
+        if (args.Length == 1 && args[0] == "long")
+        {
+            LongRun(7841, 28, 40);
+            LongRun(3559, 20, 10);
+            LongRun(-313, 40, 10);
+            LongRun(2027, 28, 10);
+            return;
+        }
         if (args.Length == 2)
         {
             var sim = Start(int.Parse(args[0]));
@@ -31,11 +39,15 @@ partial class Program
             return;
         }
         CalendarTest();
-        if (args.Length == 1 && args[0] == "calendar") return;
+        if (args.Length == 1 && args[0] == "calendar")
+            return;
         FamilyTest();
-        if (args.Length == 1 && args[0] == "family") return;
+        if (args.Length == 1 && args[0] == "family")
+            return;
+        ClaimTests();
         WeatherTest();
-        if (args.Length == 1 && args[0] == "climate") return;
+        if (args.Length == 1 && args[0] == "climate")
+            return;
         Terrain();
         var primary = Start(7841);
         Travel(primary);
@@ -160,7 +172,7 @@ partial class Program
             Check(w.events.Count <= 360 && Math.Min(w.food, Math.Min(w.wood, w.stone)) >= 0, "stocks");
         }
         int built = w.houses.Count(p => p.progress == 4);
-        Check(built > 0 && w.people.All(p => !p.dead) && Enumerable.Range(0,14).All(i => seen.Contains((ActionKind)i)) && w.people.Any(p => p.bonds.Count > 0), "economy " + n);
+        Check(built > 0 && w.people.All(p => !p.dead) && Enumerable.Range(0, 14).All(i => seen.Contains((ActionKind)i)) && w.people.Any(p => p.bonds.Count > 0), "economy " + n);
         Console.WriteLine($"PASS 10 days, residents={n}, dead=0, actions={seen.Count}, built={built}, food={w.food}, wood={w.wood}, stone={w.stone}, work={w.people.Sum(p => p.work)}, nicknames={w.people.Count(p => p.nick.Length > 0)}, tick wall time={time.ElapsedMilliseconds}ms");
     }
     static void Replay()

@@ -27,7 +27,7 @@ namespace Genesis
                 edits[e.at] = e;
             nav = new Navigation(w, atlas, edits);
             localClimate = atlas.Read(w.center).biome;
-            w.weather.Forecast(w,localClimate);
+            w.weather.Forecast(w, localClimate);
             Inventory();
             RestoreTasks();
             well = w.Find(Structure.Well);
@@ -41,8 +41,13 @@ namespace Genesis
         {
             w.minute++;
             Conditions();
-            if (w.minute % 1440 == 0) { Families(); Staff(); }
-            if (w.minute % 1440 == 360) Morning();
+            if (w.minute % 1440 == 0)
+            {
+                Families();
+                Staff();
+            }
+            if (w.minute % 1440 == 360)
+                Morning();
             if (w.minute % 30 == 0)
             {
                 for (int i = w.changes.Count - 1; i >= 0; i--)
@@ -105,8 +110,12 @@ namespace Genesis
                 }
                 if (Emergency(p) || p.path.Count > 0 && !nav.Step(p.at, p.path[p.path.Count - 1]))
                 {
-                    Release(p); w.interrupted++;
+                    p.nextTask = p.goal;
+                    Release(p);
+                    w.interrupted++;
                 }
+                if (Waiting(p))
+                    continue;
                 if (p.goal == ActionKind.Decide)
                     Choose(p);
                 else if (p.path.Count > 0)
@@ -124,9 +133,11 @@ namespace Genesis
         }
         void Release(Person p)
         {
-            Claim(p,-1);
-            p.hasTool=false;
-            if (Meal(p.goal)) meals--;
+            Claim(p, -1);
+            p.hasTool = false;
+            p.waitingUntil = 0;
+            if (Meal(p.goal))
+                meals--;
             if (Exclusive(p.goal))
                 busy.Remove(p.target);
             p.goal = ActionKind.Decide;
@@ -149,7 +160,8 @@ namespace Genesis
             {
                 if (Exclusive(goal) && busy.Contains(at))
                     return;
-                int score = utility - p.at.Distance(at) * 3;
+                // Continue a feasible production chain. Urgent needs still outrank this bonus.
+                int score = utility - p.at.Distance(at) * 3 + (p.nextTask == goal ? 75 : 0);
                 if (score <= best)
                     return;
                 best = score;
@@ -167,7 +179,8 @@ namespace Genesis
                 Offer(ActionKind.Eat, p.hunger + 85 + (p.hunger > 650 ? 3000 : 0), depot.Door, 13);
             if (p.fatigue > 790 || night && p.fatigue > 250)
                 Offer(ActionKind.Sleep, p.fatigue + (night ? 410 : 0), home.Door, night ? 190 : 100);
-            if (p.sickUntil > w.minute) Offer(ActionKind.Sleep, 2500, home.Door, 60);
+            if (p.sickUntil > w.minute)
+                Offer(ActionKind.Sleep, 2500, home.Door, 60);
             if (p.wood + p.stone + p.food + p.grain > 0)
                 Offer(ActionKind.Deliver, 1380, depot.Door, 6);
             else if (p.Adult(w.Day))
@@ -176,17 +189,17 @@ namespace Genesis
                 int Profession(Job job) => work + p.Skill(job) + (p.job == job ? 130 : 0);
                 Offer(ActionKind.Chat, p.social / 2 + (p.trait == Trait.Sociable ? 148 : 0), Square(p), 32);
                 int n = w.Alive;
-                int targetFood = Math.Min(capacity,n*(w.Season==2 ? 15 : 10));
-                int demand = w.food < 4*n ? 860 : 405;
-                if (Grain >= seedFloor+6 && w.food+w.flour*2 < targetFood)
-                    Offer(ActionKind.Mill, Profession(Job.Farmer)+demand, depot.Door, 18);
-                if (Flour>=6 && w.food+2*flourHeld<targetFood)
-                    Offer(ActionKind.Bake, Profession(Job.Farmer)+demand+30, fire.Door, 20);
-                if (Wood>=2 && Stone>=2 && w.durability-toolsHeld<6 && !w.people.Exists(q=>q.goal==ActionKind.Forge))
-                    Offer(ActionKind.Forge, Profession(Job.Mason)+456, depot.Door, 30);
+                int targetFood = Math.Min(capacity, n * (w.Season == 2 ? 15 : 10));
+                int demand = w.food < 4 * n ? 860 : 405;
+                if (Grain >= seedFloor + 6 && w.food + w.flour * 2 < targetFood)
+                    Offer(ActionKind.Mill, Profession(Job.Farmer) + demand, depot.Door, 18);
+                if (Flour >= 6 && w.food + 2 * flourHeld < targetFood)
+                    Offer(ActionKind.Bake, Profession(Job.Farmer) + demand + 30, fire.Door, 20);
+                if (Wood >= 2 && Stone >= 2 && w.durability - toolsHeld < 6 && !w.people.Exists(q => q.goal == ActionKind.Forge))
+                    Offer(ActionKind.Forge, Profession(Job.Mason) + 456, depot.Door, 30);
                 foreach (var h in w.houses)
                 {
-                    if (h.kind == Structure.Field && (h.growth == 0 && Grain>0 && w.weather.Plantable || h.growth == 300) && w.food+2*(w.grain+w.flour) < targetFood+3*n)
+                    if (h.kind == Structure.Field && (h.growth == 0 && Grain > 0 && w.weather.Plantable || h.growth == 300) && w.food + 2 * (w.grain + w.flour) < targetFood + 3 * n)
                         Offer(h.growth == 0 ? ActionKind.Plant : ActionKind.Harvest, Profession(Job.Farmer) + demand, h.Door, 28, h.id);
                     if (h.kind == Structure.Site && Wood >= 4 && Stone >= 2)
                         Offer(ActionKind.Build, Profession(Job.Builder) + 360, h.Door, 42, h.id);
@@ -204,16 +217,16 @@ namespace Genesis
                         Offer(goal, bias + (stock < 12 ? 460 : 270), q, 22);
                     }
                 }
-                Gather(nav.trees, ActionKind.Chop, w.wood, Profession(Job.Woodcutter) + (w.fuelShortage>0 ? 240 : 0));
+                Gather(nav.trees, ActionKind.Chop, w.wood, Profession(Job.Woodcutter) + (w.fuelShortage > 0 ? 240 : 0));
                 Gather(nav.rocks, ActionKind.Mine, w.stone, Profession(Job.Mason));
                 if (w.food < n * 5)
                     foreach (var a in w.animals)
                         if (a.species == Species.Sheep)
-                            Offer(ActionKind.Tend, Profession(Job.Shepherd) + (w.food<n*3 ? 700 : 227), a.at, 48, a.id);
+                            Offer(ActionKind.Tend, Profession(Job.Shepherd) + (w.food < n * 3 ? 700 : 227), a.at, 48, a.id);
                 foreach (var other in w.people)
                 {
-                    if (!other.dead && other.Age(w.Day)<6 && w.food > meals &&
-                        (other.thirst > 620 || other.hunger > 390) && (p.id == other.guardianId || other.thirst>920))
+                    if (!other.dead && other.Age(w.Day) < 6 && w.food > meals &&
+                        (other.thirst > 620 || other.hunger > 390) && (p.id == other.guardianId || other.thirst > 920))
                         Offer(ActionKind.Care, 1700 + (other.guardianId == p.id ? 200 : 0), other.at, 12, other.id);
                     if (p.id == other.id || other.dead || other.path.Count > 0 || other.remaining < 14)
                         continue;
@@ -221,38 +234,70 @@ namespace Genesis
                         Offer(ActionKind.Help, (p.trait == Trait.Gentle ? 580 : 290), other.at, 8, other.id);
                 }
             }
-            if (!p.Adult(w.Day)) Childhood(p);
+            p.decisionUtility = best;
+            if (!p.Adult(w.Day))
+                Childhood(p);
+            if (p.goal == ActionKind.Learn || p.Age(w.Day) < 6)
+                p.decisionUtility = 0;
             if (!nav.Route(p, p.target))
             {
 
                 p.goal = ActionKind.Rest;
                 p.target = p.at;
-                p.remaining = 6; p.subject = 0;
+                p.remaining = 6;
+                p.subject = 0;
+                p.decisionUtility = 0;
             }
             if (Exclusive(p.goal))
                 busy.Add(p.target);
-            if (Meal(p.goal)) meals++;
+            if (Meal(p.goal))
+                meals++;
             var trade = Trade(p.goal);
             if (trade != Job.Child)
             {
-                p.hasTool = w.durability > toolsHeld && p.goal!=ActionKind.Forge;
-                p.remaining = Math.Max(5, p.remaining * (120 - p.Skill(trade)/2) / 100);
-                if (p.hasTool) p.remaining = p.remaining * 3 / 4;
+                p.hasTool = w.durability > toolsHeld && p.goal != ActionKind.Forge;
+                p.remaining = Math.Max(5, p.remaining * (120 - p.Skill(trade) / 2) / 100);
+                if (p.hasTool)
+                    p.remaining = p.remaining * 3 / 4;
             }
-            Claim(p,1);
-            if (p.Age(w.Day)>=6) Explain(p);
-            if (w.Rationing && (trade==Job.Farmer || trade==Job.Shepherd))
+            p.routeLength = p.path.Count;
+            switch (p.goal)
+            {
+                case ActionKind.Harvest:
+                case ActionKind.Chop:
+                case ActionKind.Mine:
+                case ActionKind.Tend:
+                    p.nextTask = ActionKind.Deliver;
+                    break;
+                case ActionKind.Mill:
+                    p.nextTask = ActionKind.Bake;
+                    break;
+                case ActionKind.Deliver:
+                    p.nextTask = p.grain > 0 ? ActionKind.Mill : ActionKind.Decide;
+                    break;
+                case ActionKind.Eat:
+                case ActionKind.Drink:
+                case ActionKind.Sleep:
+                    break;
+                default:
+                    p.nextTask = ActionKind.Decide;
+                    break;
+            }
+            Claim(p, 1);
+            if (p.Age(w.Day) >= 6)
+                Explain(p);
+            if (w.Rationing && (trade == Job.Farmer || trade == Job.Shepherd))
             {
                 w.emergencyShifts++;
-                p.decisionReason=text["Rations"]+" "+p.decisionReason;
+                p.decisionReason = text["Rations"] + " " + p.decisionReason;
             }
         }
         void Meet(Person p, Person other)
         {
             if (other == null || other.dead || other.at.Distance(p.at) > 4)
                 return;
-            bool dispute = p.Age(w.Day)>=16 && other.Adult(w.Day) && p.trait != other.trait &&
-                (p.mood<60 || other.mood<60) && w.Roll(12) == 0;
+            bool dispute = p.Age(w.Day) >= 16 && other.Adult(w.Day) && p.trait != other.trait &&
+                (p.mood < 60 || other.mood < 60) && w.Roll(12) == 0;
             Bond Add(Person a, Person b)
             {
                 var bond = a.bonds.Find(j => j.id == b.id);
@@ -269,8 +314,12 @@ namespace Genesis
             Add(other, p);
             if (dispute && level <= -20)
             {
-                if (level == -20) { w.Record(text, "Feud", p, other); w.feuds++; }
-                p.mood = Math.Max(0,p.mood-10);
+                if (level == -20)
+                {
+                    w.Record(text, "Feud", p, other);
+                    w.feuds++;
+                }
+                p.mood = Math.Max(0, p.mood - 10);
             }
             if (level == 10 || level == 50)
                 w.Record(text, level == 10 ? "Meet" : "Friend", p, other);
@@ -285,16 +334,23 @@ namespace Genesis
             {
                 case ActionKind.Mill:
                 case ActionKind.Bake:
-                case ActionKind.Forge: Process(p); break;
-                case ActionKind.Care: Care(p); break;
-                case ActionKind.Learn: Lesson(p); break;
+                case ActionKind.Forge:
+                    Process(p);
+                    break;
+                case ActionKind.Care:
+                    Care(p);
+                    break;
+                case ActionKind.Learn:
+                    Lesson(p);
+                    break;
                 case ActionKind.Drink:
                     p.thirst = 0;
                     break;
                 case ActionKind.Eat:
                     if (w.food > 0)
                     {
-                        w.food--; w.ledger.eaten++;
+                        w.food--;
+                        w.ledger.eaten++;
                         p.hunger = 0;
                     }
                     break;
@@ -319,32 +375,38 @@ namespace Genesis
                     edits[e.at] = e;
                     if (t.Tree)
                     {
-                        p.wood = 4; w.ledger.cut+=4;
+                        p.wood = 4;
+                        w.ledger.cut += 4;
                         nav.trees.Remove(e.at);
                     }
                     else
                     {
-                        p.stone = 3; w.ledger.mined+=3;
+                        p.stone = 3;
+                        w.ledger.mined += 3;
                         nav.rocks.Remove(e.at);
                     }
                     TerrainChanged?.Invoke(p.target);
                     p.work++;
                     break;
                 case ActionKind.Plant:
-                    w.grain--; w.ledger.sown++;
+                    w.grain--;
+                    w.ledger.sown++;
                     h.growth = 1;
                     revision++;
                     p.work++;
                     break;
                 case ActionKind.Harvest:
-                    p.grain = w.weather.Yield(p.farming); w.ledger.harvested+=p.grain;
+                    p.grain = w.weather.Yield(p.farming);
+                    w.ledger.harvested += p.grain;
                     h.growth = 0;
                     revision++;
                     p.harvests++;
                     p.work++;
                     break;
                 case ActionKind.Deliver:
-                    w.grain+=p.grain; p.grain=0; w.ledger.delivered++;
+                    w.grain += p.grain;
+                    p.grain = 0;
+                    w.ledger.delivered++;
                     w.wood += p.wood;
                     w.food += p.food;
                     w.stone += p.stone;
@@ -359,7 +421,8 @@ namespace Genesis
                     h.progress++;
                     p.work++;
                     revision++;
-                    if (h.progress == 4) OpenBuilding(h,p);
+                    if (h.progress == 4)
+                        OpenBuilding(h, p);
                     break;
                 case ActionKind.Chat:
                     int start = w.Roll(w.people.Count);
@@ -379,19 +442,25 @@ namespace Genesis
                         break;
                     other.fatigue = Math.Max(0, other.fatigue - 260);
                     other.health = Math.Min(100, other.health + 10);
-                    p.helps++; p.reputation+=2;
+                    p.helps++;
+                    p.reputation += 2;
                     Meet(p, other);
                     w.Record(text, "Aid", p, other);
                     break;
                 case ActionKind.Tend:
-                    p.food = 1; w.ledger.milk++;
+                    p.food = 1;
+                    w.ledger.milk++;
                     p.sheep++;
                     p.work++;
                     break;
             }
             if (p.work > beforeWork)
             {
-                if (p.hasTool) { w.durability--; w.ledger.wear++; }
+                if (p.hasTool)
+                {
+                    w.durability--;
+                    w.ledger.wear++;
+                }
                 var job = Trade(p.goal);
                 p.Practice(job, job == p.aptitude ? 2 : 1);
             }

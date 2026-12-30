@@ -79,7 +79,8 @@ namespace Genesis
             for (int i = 0; i < 12; i++)
             {
                 string name = i < 3 ? Part(child.female ? 2 : 1) : Part(4) + Part(child.female ? 6 : 5);
-                if (!w.people.Exists(p => p.clan == child.clan && p.first == name)) return name;
+                if (!w.people.Exists(p => p.clan == child.clan && p.first == name))
+                    return name;
             }
             return Part(child.female ? 2 : 1) + " " + child.id;
         }
@@ -108,7 +109,8 @@ namespace Genesis
                 int first = book.FindIndex(v => v.kind == "Meet" || v.kind == "Aid");
                 if (first < 0)
                     first = book.FindIndex(v => !Vital(v.kind));
-                if (first < 0 && !Vital(e.kind)) return;
+                if (first < 0 && !Vital(e.kind))
+                    return;
                 book.RemoveAt(Math.Max(0, first));
             }
             book.Add(e);

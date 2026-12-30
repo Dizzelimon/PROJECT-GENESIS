@@ -20,11 +20,14 @@ namespace Genesis
             center = w.center;
             Mid = 35;
             foreach (var h in w.houses)
-                Mid = Math.Max(Mid, 10 + Math.Max(Math.Abs(h.at.x-center.x),Math.Abs(h.at.z-center.z)));
-            W = 2*Mid+1;
-            back = new int[W*W]; queue = new int[W*W]; height = new int[W*W];
-            blocked = new bool[W*W]; reachable = new bool[W*W];
-            offsets = new [] { 1,-1,W,-W };
+                Mid = Math.Max(Mid, 10 + Math.Max(Math.Abs(h.at.x - center.x), Math.Abs(h.at.z - center.z)));
+            W = 2 * Mid + 1;
+            back = new int[W * W];
+            queue = new int[W * W];
+            height = new int[W * W];
+            blocked = new bool[W * W];
+            reachable = new bool[W * W];
+            offsets = new[] { 1, -1, W, -W };
             for (int i = 0; i < blocked.Length; i++)
             {
                 var p = At(i);
@@ -64,9 +67,10 @@ namespace Genesis
         public bool Valid(Person p)
         {
             Cell prev = p.at;
-            for (int i = p.path.Count-1; i >= 0; i--)
+            for (int i = p.path.Count - 1; i >= 0; i--)
             {
-                if (!Step(prev, p.path[i])) return false;
+                if (!Step(prev, p.path[i]))
+                    return false;
                 prev = p.path[i];
             }
             return Free(prev) && prev.Equals(p.target);

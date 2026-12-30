@@ -224,12 +224,6 @@ namespace Genesis
                     fatigue = w.Roll(270),
                     social = w.Roll(800)
                 };
-                foreach (var other in w.people)
-                    if (other.home == p.home)
-                    {
-                        p.family.Add(other.id);
-                        other.family.Add(p.id);
-                    }
                 w.people.Add(p);
             }
             for (int i = 0; i < 14; i++)
