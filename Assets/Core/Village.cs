@@ -22,7 +22,7 @@ namespace Genesis
         public Cell at,range;
     }
     [Serializable] public class Bond {public int id,affinity;}
-    [Serializable] public class Person
+    [Serializable] public partial class Person
     {
         public int id,birth,look,home;
         public bool female,dead;

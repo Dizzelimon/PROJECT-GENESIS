@@ -1,0 +1,55 @@
+using System;
+using System.Collections.Generic;
+namespace Genesis
+{
+    // Bounded four-neighbour flood search. Preallocated storage per active region.
+    sealed class Navigation
+    {
+        const int W=71,Mid=35;
+        readonly int[] back=new int[W*W],queue=new int[W*W];
+        readonly bool[] blocked=new bool[W*W];
+        readonly int[] height=new int[W*W];
+        readonly Cell center;
+        static readonly int[] offsets={1,-1,W,-W};
+        public readonly List<Cell> trees=new List<Cell>(),rocks=new List<Cell>();
+        int Index(Cell p)=>p.x-center.x+Mid+(p.z-center.z+Mid)*W;
+        Cell At(int i)=>center.Offset(i%W-Mid,i/W-Mid);
+        public Navigation(World w,Atlas map,Dictionary<Cell,Edit> edits)
+        {
+            center=w.center;
+            for(int i=0;i<blocked.Length;i++){
+                var p=At(i);var t=map.Read(p,edits);
+                height[i]=t.y;
+                blocked[i]=t.Wet||i<W||i>=W*(W-1)||i%W==0||i%W==W-1;
+                if(blocked[i])continue;
+                if(t.Tree)trees.Add(p);
+                if(t.cover==Cover.Rock||t.cover==Cover.Ore)rocks.Add(p);
+            }
+            foreach(var h in w.houses){
+                if(h.kind==Structure.Field)continue;
+                for(int x=-1;x<=1;x++)for(int z=-1;z<=1;z++)blocked[Index(h.at.Offset(x,z))]=true;
+            }
+        }
+        public bool Free(Cell p)=>Math.Abs(p.x-center.x)<Mid&&Math.Abs(p.z-center.z)<Mid&&!blocked[Index(p)];
+        public bool Route(Person p,Cell target)
+        {
+            p.path.Clear();
+            if(!Free(target)||!Free(p.at))return false;
+            int start=Index(p.at),end=Index(target);
+            Array.Clear(back,0,back.Length);
+            int n=1;
+            queue[0]=start;back[start]=start;
+            for(int q=0;q<n && back[end]==0;q++){
+                int cur=queue[q];
+                foreach(int offset in offsets){
+                    int j=cur+offset;
+                    if(blocked[j]||back[j]!=0||Math.Abs(height[cur]-height[j])>2)continue;
+                    back[j]=cur;queue[n++]=j;
+                }
+            }
+            if(back[end]==0)return false;
+            for(int i=end;i!=start;i=back[i])p.path.Add(At(i));
+            return true;
+        }
+    }
+}
