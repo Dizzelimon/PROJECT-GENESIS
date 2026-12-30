@@ -34,9 +34,11 @@ namespace Genesis
             backdrop = gameObject.AddComponent<Camera>();
             backdrop.clearFlags = CameraClearFlags.SolidColor;
             backdrop.backgroundColor = new Color(.043f, .088f, .10f);
-            ru = new Words(Resources.Load<TextAsset>("Russian").text);
+            ru = new Words(Resources.Load<TextAsset>("Russian").text + "\n" + Resources.Load<TextAsset>("Presentation/Observer").text);
             names = new Names(Resources.Load<TextAsset>("Cultures").text, ru);
             radius = Mathf.Clamp(PlayerPrefs.GetInt("radius", 4), 3, 6);
+            uiScale = PlayerPrefs.GetFloat("uiScale", 1);
+            quality = Mathf.Clamp(PlayerPrefs.GetInt("detail", 2), 0, 2);
             sensitivity = PlayerPrefs.GetFloat("sensitivity", 1);
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-genesisSmoke") >= 0)
                 StartCoroutine(Smoke());
@@ -61,6 +63,10 @@ namespace Genesis
             saveAt = Time.realtimeSinceStartup + 120;
             seed = W.seed.ToString();
             ResetObserver();
+            confirm = null;
+            roster = typing = false;
+            page = 0;
+            query = "";
             preview = -1;
             RefreshPresentation(true);
         }
@@ -107,6 +113,8 @@ namespace Genesis
         }
         void Select(int id)
         {
+            page = 0;
+            roster = typing = false;
             selected = id;
             RefreshPresentation();
             journal = false;
@@ -134,7 +142,8 @@ namespace Genesis
             Focus(p.at, 6);
             W.camera.follow = id;
         }
-        float Scale => Mathf.Min(Screen.width / 1250f, Screen.height / 728f);
+        float uiScale = 1;
+        float Scale => Mathf.Min(Screen.width / 1250f, Screen.height / 728f) * Mathf.Clamp(uiScale, .85f, 1.12f);
         void Update()
         {
             if (sim == null)
@@ -142,7 +151,9 @@ namespace Genesis
             float dt = Time.unscaledDeltaTime;
             if (Input.GetKeyDown(KeyCode.Escape))
             {
-                if (hidden) ToggleOverlay();
+                if (confirm != null) confirm = null;
+                else if (typing) Select(0);
+                else if (hidden) ToggleOverlay();
                 else if (options)
                     options = false;
                 else
@@ -150,32 +161,35 @@ namespace Genesis
             }
             if (!menu)
             {
-                if (Input.GetKeyDown(KeyCode.F1) || Input.GetKeyDown(KeyCode.F9))
-                    ToggleOverlay(Input.GetKeyDown(KeyCode.F9));
-                if (Input.GetKeyDown(KeyCode.Backspace)) ReturnToMark();
-                if (!photo && Input.GetKeyDown(KeyCode.Space))
-                    paused = !paused;
-                if (Input.GetKeyDown(KeyCode.F3))
-                    metrics = !metrics;
-                if (metrics && Input.GetKeyDown(KeyCode.F8))
+                if (!typing)
                 {
-                    preview = preview == weather.Length - 1 ? -1 : preview + 1;
-                    RefreshPresentation(true);
+                    if (Input.GetKeyDown(KeyCode.F1) || Input.GetKeyDown(KeyCode.F9))
+                        ToggleOverlay(Input.GetKeyDown(KeyCode.F9));
+                    if (Input.GetKeyDown(KeyCode.Backspace)) ReturnToMark();
+                    if (!photo && Input.GetKeyDown(KeyCode.Space))
+                        paused = !paused;
+                    if (Input.GetKeyDown(KeyCode.F3))
+                        metrics = !metrics;
+                    if (metrics && Input.GetKeyDown(KeyCode.F8))
+                    {
+                        preview = preview == weather.Length - 1 ? -1 : preview + 1;
+                        RefreshPresentation(true);
+                    }
+                    if (!metrics && preview >= 0)
+                    {
+                        preview = -1;
+                        RefreshPresentation(true);
+                    }
+                    if (Input.GetKeyDown(KeyCode.F5))
+                        Store("manual");
+                    if (Input.GetKeyDown(KeyCode.H))
+                        Home();
+                    if (Input.GetKeyDown(KeyCode.F))
+                        Follow(selected);
                 }
-                if (!metrics && preview >= 0)
-                {
-                    preview = -1;
-                    RefreshPresentation(true);
-                }
-                if (Input.GetKeyDown(KeyCode.F5))
-                    Store("manual");
-                if (Input.GetKeyDown(KeyCode.H))
-                    Home();
-                if (Input.GetKeyDown(KeyCode.F))
-                    Follow(selected);
                 var m = Input.mousePosition;
                 bool blocked = OverUI(m);
-                if (view.Fly(dt, sensitivity, blocked))
+                if (view.Fly(dt, sensitivity, blocked || typing))
                     destination = null;
                 if (Input.GetMouseButtonDown(0) && !blocked)
                     Select(population.Pick(m));

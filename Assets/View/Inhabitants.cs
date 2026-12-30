@@ -263,6 +263,8 @@ namespace Genesis
                 b.count = 0;
             }
         }
+        public Vector3 Anchor(int id, Cell at) => id < 0 && wildSelection != null ? Grazing(wildSelection) :
+            positions.TryGetValue(id, out var pos) ? pos : Position(at);
         public int Pick(Vector3 mouse)
         {
             var ray = view.eye.ScreenPointToRay(mouse);
