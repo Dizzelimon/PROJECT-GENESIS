@@ -71,7 +71,7 @@ namespace Genesis
             if (data.warnings.Count > 24) data.warnings.RemoveAt(0);
         }
 
-        void Receive(Note04 m, Exchange04 exchange)
+        void Receive(Note04 m)
         {
             if (m.id <= data.floor || data.seen.Contains(m.id) || m.minute > world.minute) return;
             data.seen.Add(m.id);
@@ -163,7 +163,12 @@ namespace Genesis
                     r.deadline = Day+6;
                     r.stage = 0;
                     r.next = Day;
-                    if (m.kind == "Ruin") Conflict("ruins",r,m.actor,m.id);
+                    if (m.kind == "Ruin")
+                    {
+                        Conflict("ruins",r,m.actor,m.id);
+                        var faith = Faith(r.faith);
+                        if (faith != null && faith.keeper == id) faith.site = m.actor;
+                    }
                 }
             }
         }
@@ -229,6 +234,15 @@ namespace Genesis
                 var contact = p.bonds.Where(b => b.affinity > 15 && Here(b.id,r.home)).OrderByDescending(b => b.affinity).FirstOrDefault();
                 if (contact != null) Tell(r.id,contact.id,account.fact,v.caution > 60,
                     v.drive > 70 && r.values < 40 && account.day == Day-1);
+            }
+            if (r.aim == "" && r.faith != "" && Open(r) && Faith(r.faith).keeper == r.id &&
+                world.story03.towns.Exists(c => c.id == r.home && c.food < c.people) &&
+                data.causes.FindLast(x => x.city == r.home && x.kind == "Loss" && x.people.Contains(P(r.id))) is Note04 shortage)
+            {
+                r.aim = "relief";
+                r.cause = shortage.id;
+                r.deadline = Day + 6;
+                r.reason = "Обет общины";
             }
             if (r.stage < 0 || r.stage >= 3 || r.aim == "" || Day < r.next || r.order != 0) return;
             if (r.deadline < Day || p.health < 25)

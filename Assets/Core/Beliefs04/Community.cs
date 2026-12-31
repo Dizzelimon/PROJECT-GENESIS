@@ -8,7 +8,7 @@ namespace Genesis
     public sealed class Faith04
     {
         public string id, parent = "", city, topic, symbol, rite, taboo, site, teaching;
-        public int founder, keeper, day, authority, last, closed, holiday;
+        public int founder, keeper, day, authority, last, closed, holiday, nextSplit;
         public bool faded;
         public long cause;
         public Faith04 Copy() => (Faith04)MemberwiseClone();
@@ -147,7 +147,8 @@ namespace Genesis
                 {
                     var r = Get(id);
                     if (r == null || !Here(id,r.home)) continue;
-                    Remember(r,key,e.kind,e.kind == "Feud" ? "обида" : "общая беда",0,95);
+                    Remember(r,key,e.kind,e.kind == "Feud" ? "обида" : e.kind == "Opened" ? "труд мастеров" :
+                        e.kind == "Legacy" ? "память предков" : "взаимопомощь",0,95);
                     if (e.kind == "Aid") r.gratitude = Limit(r.gratitude+8);
                     if (e.kind == "Feud") Conflict("mercy",r,P(id == e.a ? e.b : e.a),key);
                 }
@@ -176,7 +177,7 @@ namespace Genesis
                     data.faiths.Add(faith);
                     Event("faith",P(r.id),faith.id,faith.teaching,origin.fact);
                 }
-                if (faith == null || r.faith == faith.id || !Adult(faith.keeper,r.home)) continue;
+                if (faith == null || r.faith == faith.id || Faith(r.faith)?.parent == faith.id || !Adult(faith.keeper,r.home)) continue;
                 if (faith.keeper == r.id || (v.Bond(P(faith.keeper))?.trust ?? 0)+faith.authority > r.sceptic+15 &&
                     (r.faith == "" || faith.authority > (Faith(r.faith)?.authority ?? 0)+25))
                 {
@@ -213,13 +214,14 @@ namespace Genesis
                 if (flock.Length < 2) continue;
                 int spread = flock.Max(r => r.values) - flock.Min(r => r.values);
                 var parent = Faith(f.parent);
-                if (parent != null && spread < 24 && parent.closed <= Day)
+                if (parent != null && spread < 24 && parent.closed <= Day && Day-f.day >= Year*2)
                 {
                     foreach (var r in flock) r.faith = parent.id;
                     f.faded = true;
+                    parent.nextSplit = Day + Year*6;
                     Event("reconcile",f.id,parent.id,"Примирение на соборе",f.cause);
                 }
-                else if (f.parent == "" && flock.Length >= 4 && spread >= 44 && data.faiths.Count < 64 &&
+                else if (f.parent == "" && Day >= f.nextSplit && flock.Length >= 4 && spread >= 44 && data.faiths.Count < 64 &&
                     !data.faiths.Exists(q => q.parent == f.id && !q.faded))
                 {
                     var child = f.Copy();

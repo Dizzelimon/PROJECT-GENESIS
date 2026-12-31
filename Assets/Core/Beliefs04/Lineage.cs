@@ -76,6 +76,7 @@ namespace Genesis
             if (data.schema != 1) throw new NotSupportedException("Beliefs04 schema");
             foreach (var row in data.profiles) profiles.Add(row.id,row);
             foreach (var v in w.story03.voices) voices[Id(v.id)] = v;
+            recorded = data.profiles.Count;
             find = w.Citizen;
             stories.PersonLookup04 = id => find(id);
             stories.Experience04 = Weight;
@@ -95,9 +96,11 @@ namespace Genesis
             bool daily = data.last < 0 || world.Hour == 0;
             if (voices.Count != world.story03.voices.Count || daily)
                 foreach (var v in world.story03.voices) voices[Id(v.id)] = v;
-            if (daily || profiles.Count < voices.Count || exchange.facts.Count > 0)
+            if (daily || profiles.Count < voices.Count || exchange.facts.Count > 0 ||
+                world.exchange03.results.Any(x => x.kind == "Death" || x.kind == "Citizen"))
                 Sync();
-            foreach (var fact in exchange.facts.OrderBy(x => x.minute).ThenBy(x => x.id)) Receive(fact,exchange);
+            if (exchange.facts.Count > 0)
+                foreach (var fact in exchange.facts.OrderBy(x => x.minute).ThenBy(x => x.id)) Receive(fact);
             if (daily)
             {
                 Families();

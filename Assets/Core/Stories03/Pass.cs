@@ -130,8 +130,9 @@ namespace Genesis
 
         void Hear(Thread03 a)
         {
-            if (!Ready(a.judge)) a.judge = Candidate(a.town, a.lead, a.witness);
+            if (!Ready(a.judge) || voices[a.judge].town != a.town) a.judge = Candidate(a.town, a.lead, a.witness);
             if (a.judge == "") { Finish(a, "vacant", "Разбирательство осталось без судьи."); return; }
+            if (a.witness != "" && (!Ready(a.witness) || voices[a.witness].town != a.town)) a.witness = "";
             var s = book.secrets.FindLast(x => x.fact == a.chain);
             if (a.stage == 0)
             {

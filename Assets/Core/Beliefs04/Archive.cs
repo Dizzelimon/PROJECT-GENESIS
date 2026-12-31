@@ -46,6 +46,12 @@ namespace Genesis
     public sealed partial class LegacyDirector04
     {
         public Profile04 Profile(int id) => Get(id)?.Copy();
+        public string[] Dynasty(int id)
+        {
+            var house = world.story03.houses.Find(h => h.id == Get(id)?.house);
+            return house == null ? Array.Empty<string>() : new[] { house.id, house.name, house.branchOf, house.founder }
+                .Concat(data.relics.Where(i => i.house == house.id).Select(i => i.id + " · " + i.keeper)).ToArray();
+        }
         public Custom04 Culture(int id) => Custom(Get(id)?.culture)?.Copy();
         public Faith04 Belief(int id) => Faith(Get(id)?.faith)?.Copy();
         public Dictionary<int,string> CultureMap() => data.profiles.Where(r => !r.deceased).ToDictionary(r => r.id,r => r.culture);
@@ -132,7 +138,7 @@ namespace Genesis
                 Update("rule",s.id,s.retired ? "" : s.ruler,s.retired ? "Угасло" : s.law+" "+s.regent);
             foreach (var d in world.story03.relations)
                 Update("war",d.road,d.war,d.treaty);
-            if (data.last < 0 || world.Hour == 0 || data.profiles.Count != recorded)
+            if (data.last < 0 || world.Hour == 0 || data.profiles.Count != recorded || world.events.Count > 0 && world.events[world.events.Count-1].when > data.last)
             {
                 foreach (var r in data.profiles)
                 {
