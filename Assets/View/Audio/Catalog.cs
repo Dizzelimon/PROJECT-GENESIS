@@ -76,12 +76,12 @@ namespace Genesis.Sound
         {
             switch (id)
             {
-                case Cue.Wind: return new SoundRule(Channel.Nature, Trigger.Bed, 1, 0, .185f, 0, 1);
+                case Cue.Wind: return new SoundRule(Channel.Nature, Trigger.Bed, 1, 0, .52f, 0, 1);
                 case Cue.Grass: return new SoundRule(Channel.People, Trigger.Contact, 5, 12, .195f, .16f, 4, Surface.Grass);
-                case Cue.Leaves: return new SoundRule(Channel.Nature, Trigger.Bed, 1, 0, .118f, 0, 1);
+                case Cue.Leaves: return new SoundRule(Channel.Nature, Trigger.Bed, 1, 0, .37f, 0, 1);
                 case Cue.River: return new SoundRule(Channel.Nature, Trigger.Bed, 1, 38, .32f, 0, 2);
                 case Cue.Hearth: return new SoundRule(Channel.Craft, Trigger.Bed, 1, 19, .45f, 0, 2);
-                case Cue.Bird: return new SoundRule(Channel.Nature, Trigger.Environment, 3, 57, .15f, 2.4f, 2);
+                case Cue.Bird: return new SoundRule(Channel.Nature, Trigger.Environment, 3, 57, .31f, 2.4f, 2);
                 case Cue.Splash: return new SoundRule(Channel.Nature, Trigger.Environment, 2, 14, .18f, 3, 1);
                 case Cue.Soil: return new SoundRule(Channel.People, Trigger.Contact, 8, 12, .23f, .16f, 4, Surface.Soil);
                 case Cue.Board: return new SoundRule(Channel.People, Trigger.Contact, 7, 14, .19f, .16f, 4, Surface.Timber);
@@ -185,7 +185,7 @@ namespace Genesis.Sound
                 case Cue.Speed: return new SoundRule(Channel.UI, Trigger.Interface, 0, 0, .09f, .07f, 1);
                 case Cue.Error: return new SoundRule(Channel.UI, Trigger.Interface, 0, 0, .14f, .16f, 1);
                 case Cue.Confirm: return new SoundRule(Channel.UI, Trigger.Interface, 0, 0, .11f, .12f, 1);
-                case Cue.LevelCheck: return new SoundRule(Channel.UI, Trigger.Interface, 0, 0, .21f, .15f, 1);
+                case Cue.LevelCheck: return new SoundRule(Channel.UI, Trigger.Interface, 0, 0, .68f, .15f, 1);
                 default: return default;
             }
         }

@@ -49,6 +49,7 @@ namespace Genesis
             sensitivity = PlayerPrefs.GetFloat("sensitivity", 1);
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-genesisSmoke") >= 0)
                 StartCoroutine(Smoke());
+            else OpenSound041();
         }
         void Notify(string key)
         {
@@ -175,6 +176,9 @@ namespace Genesis
         {
             if (sim == null)
             {
+#if GENESIS_AUDIO
+                sound041?.MenuFrame(Time.unscaledDeltaTime);
+#endif
                 if (Input.GetKeyDown(KeyCode.Escape)) { audioPage041=false; options = false; confirm = null; }
                 return;
             }

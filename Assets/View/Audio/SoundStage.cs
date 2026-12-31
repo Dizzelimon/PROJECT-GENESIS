@@ -181,7 +181,8 @@ namespace Genesis.Sound
             float level = rule.gain * e.power;
             if (!rule.Spatial) return level;
             float d = ear.Distance(e.at);
-            float high = rule.group == Channel.Nature || rule.group == Channel.Danger ? .16f : .63f;
+            // The default camera looks down from well above the worker. Keep the centre audible.
+            float high = rule.group == Channel.Nature || rule.group == Channel.Danger ? .16f : .24f;
             float u = Math.Min(1, (d + high * Math.Max(0, ear.height - 4)) / rule.range);
             return level * (1 - u*u*(3 - 2*u));
         }
