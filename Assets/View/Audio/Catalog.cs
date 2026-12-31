@@ -18,6 +18,9 @@ namespace Genesis.Sound
         Branch, TreeFall, Pick, Gravel, Saw, Anvil, Bellows,
         Masonry, Section, Winch, Bucket, Door, Shutter, Bridge,
         Market, Cart, Harness,
+        Thunder, Gate, Bolt, Formation, Bow, Shield, Armor,
+        WallHit, Breach, Echo, Alarm, BrushFire, Blaze, Flood,
+        Crack, Collapse, Rockfall, Quench,
         Count
     }
 
@@ -151,6 +154,25 @@ namespace Genesis.Sound
                 case Cue.Market: return new SoundRule(Channel.People, Trigger.Bed, 0, 45, .14f, 0, 1);
                 case Cue.Cart: return new SoundRule(Channel.Craft, Trigger.Bed, 0, 30, .22f, 0, 2);
                 case Cue.Harness: return new SoundRule(Channel.Animals, Trigger.Contact, 0, 19, .14f, .42f, 2);
+                // No variants until the corresponding isolated takes pass audition.
+                case Cue.Thunder: return new SoundRule(Channel.Danger, Trigger.Environment, 0, 310, .44f, 1.6f, 2);
+                case Cue.Gate: return new SoundRule(Channel.Danger, Trigger.Environment, 0, 41, .3f, .6f, 2);
+                case Cue.Bolt: return new SoundRule(Channel.Danger, Trigger.Result, 0, 22, .24f, .45f, 2);
+                case Cue.Formation: return new SoundRule(Channel.Danger, Trigger.Bed, 0, 48, .19f, 0, 1);
+                case Cue.Bow: return new SoundRule(Channel.Danger, Trigger.Result, 0, 39, .29f, .38f, 3);
+                case Cue.Shield: return new SoundRule(Channel.Danger, Trigger.Result, 0, 32, .28f, .32f, 3);
+                case Cue.Armor: return new SoundRule(Channel.Danger, Trigger.Contact, 0, 15, .13f, .4f, 3);
+                case Cue.WallHit: return new SoundRule(Channel.Danger, Trigger.Result, 0, 48, .33f, .45f, 3);
+                case Cue.Breach: return new SoundRule(Channel.Danger, Trigger.Result, 0, 90, .44f, 1, 2);
+                case Cue.Echo: return new SoundRule(Channel.Danger, Trigger.Result, 0, 105, .15f, 1, 1);
+                case Cue.Alarm: return new SoundRule(Channel.Danger, Trigger.Result, 0, 78, .3f, 2.5f, 1);
+                case Cue.BrushFire: return new SoundRule(Channel.Danger, Trigger.Bed, 0, 32, .27f, 0, 2);
+                case Cue.Blaze: return new SoundRule(Channel.Danger, Trigger.Bed, 0, 70, .36f, 0, 2);
+                case Cue.Flood: return new SoundRule(Channel.Danger, Trigger.Bed, 0, 52, .34f, 0, 2);
+                case Cue.Crack: return new SoundRule(Channel.Danger, Trigger.Result, 0, 34, .29f, .5f, 2);
+                case Cue.Collapse: return new SoundRule(Channel.Danger, Trigger.Result, 0, 85, .44f, 1, 2);
+                case Cue.Rockfall: return new SoundRule(Channel.Danger, Trigger.Result, 0, 66, .38f, .8f, 2);
+                case Cue.Quench: return new SoundRule(Channel.Danger, Trigger.Result, 0, 28, .25f, .6f, 2);
                 default: return default;
             }
         }

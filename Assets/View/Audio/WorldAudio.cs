@@ -15,6 +15,7 @@ namespace Genesis.Sound
         SoundStage stage;
         LandscapeSound environment;
         PoseContacts poses;
+        WorldSignals signals;
         WorldView view;
         bool inFrame;
         int diagnostics;
@@ -40,6 +41,7 @@ namespace Genesis.Sound
                 stage = new SoundStage(device, Settings);
                 environment = new LandscapeSound();
                 poses = new PoseContacts();
+                signals = new WorldSignals();
                 return true;
             }
             catch (Exception ex) { Fail(ex); return false; }
@@ -67,8 +69,9 @@ namespace Genesis.Sound
                 var ear = new Ear(lens.x,lens.z,above,right.x,right.z,w.minute,paused ? 0 : speed,
                     frame.selectedId,Application.isFocused);
                 bool reset = stage.Begin(ear,dt);
-                if (reset) environment.Reset(w.seed);
+                if (reset) { environment.Reset(w.seed); signals.Reset(); }
                 poses.Begin(reset);
+                signals.Read(w,stage,dt,view.grid);
                 // F8 changes the view snapshot, never the physical weather.
                 bool live = !preview && frame.season == w.Season && frame.intensity == w.weather.Intensity;
                 environment.Read(sim,stage,dt,live ? frame.season : w.Season, w.weather.kind,
@@ -84,6 +87,7 @@ namespace Genesis.Sound
 
         public bool Contact(in SoundEvent e, bool advanced) =>
             inFrame && stage.Submit(e, Trigger.Contact, advanced);
+        public bool Flash(in SoundEvent e) => inFrame && signals.Flash(stage,e);
         public bool Result(in SoundEvent e) => inFrame && stage.Submit(e, Trigger.Result);
 
         public void End(World w)
@@ -116,6 +120,7 @@ namespace Genesis.Sound
                 view = null;
                 environment = null;
                 poses = null;
+                signals = null;
                 device?.Dispose();
                 device = null;
             }
@@ -130,6 +135,7 @@ namespace Genesis.Sound
         public bool Observe(int id, double x, double z, bool walking, bool working, ActionKind goal,
             float stride, float tool, Surface surface) => false;
         public bool Contact(in SoundEvent e, bool advanced) => false;
+        public bool Flash(in SoundEvent e) => false;
         public bool Result(in SoundEvent e) => false;
         public void End(World w) { }
         public void Relocate() { }
