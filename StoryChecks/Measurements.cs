@@ -14,6 +14,7 @@ static partial class Program
             Privacy();
             AdditionalCases();
             Replay(mode == "replay");
+            if (mode == "replay") ProcessRestart();
         }
         if (mode == "sweep")
         {
@@ -85,6 +86,36 @@ static partial class Program
                 Check(Run(1).SequenceEqual(Run(20)), "speed/restore at seed " + seed + " n=" + n);
                 Console.WriteLine($"PASS replay seed={seed} people={n} x1=x20 with restart, 4320 ticks");
             }
+    }
+
+    static void ProcessRestart()
+    {
+        var dir = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "genesis-" + Guid.NewGuid().ToString("N")));
+        try
+        {
+            var start = Path.Combine(dir.FullName, "before.genesis");
+            var end = Path.Combine(dir.FullName, "continued.genesis");
+            var live = Load(Village.Found(7841, 28));
+            for (int i = 0; i < 144 && !live.w.story03.pending.Any(x => x.stage > 0); i++) Hours(live, 1);
+            Check(live.w.story03.pending.Any(x => x.stage > 0), "need active debate");
+            Save.Write(start, live.w);
+            int minute = live.w.minute;
+            var psi = new ProcessStartInfo("dotnet") { UseShellExecute = false };
+            psi.ArgumentList.Add(typeof(Program).Assembly.Location);
+            psi.ArgumentList.Add("continue-slot");
+            psi.ArgumentList.Add(start);
+            psi.ArgumentList.Add(end);
+            using var child = Process.Start(psi);
+            Hours(live, 48);
+            if (!child.WaitForExit(90000))
+            {
+                child.Kill(true);
+                throw new TimeoutException("child replay");
+            }
+            Check(child.ExitCode == 0 && File.ReadAllBytes(end).SequenceEqual(Save.Encode(live.w)), "disk continuation");
+            Console.WriteLine($"PASS .NET process restart from minute {minute}, active debate, 48 hours byte-identical");
+        }
+        finally { dir.Delete(true); }
     }
 
     static void Horizon(int seed, int n, int years)

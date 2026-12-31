@@ -35,6 +35,13 @@ static partial class Program
     }
     static void Main(string[] args)
     {
+        if (args.Length == 3 && args[0] == "continue-slot")
+        {
+            var resumed = Load(Save.Load(args[1]));
+            Hours(resumed, 48);
+            Save.Write(args[2], resumed.w);
+            return;
+        }
         var mode = args.FirstOrDefault() ?? "quick";
         if (mode == "quick" || mode == "winter") Winter(mode == "winter");
         foreach (var version in new[] { 1, 2 })
