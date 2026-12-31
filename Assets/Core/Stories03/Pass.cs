@@ -16,7 +16,7 @@ namespace Genesis
                 if (arc == null) { Warn("orphan response " + m.id); return; }
                 bool cargo = arc.family == "cargo";
                 string result = m.kind == "Accepted" ? "Приказ принят, исполнение ещё не подтверждено." :
-                    m.kind == "Completed" ? cargo ? "Доставлено порций — " + m.amount + "." :
+                    m.kind == "Completed" ? cargo ? (arc.plan == "gift" ? "Выдано на месте порций — " : "Доставлено порций — ") + m.amount + "." :
                         "Исполнение подтверждено. Количество — " + m.amount + "." :
                         "Приказ не исполнен. " + Reason(m.key);
                 Page(arc, m.kind, result, m.id);
@@ -33,7 +33,9 @@ namespace Genesis
                 else if (cargo)
                 {
                     arc.quantity = m.amount;
-                    Finish(arc, "relief", Name(arc.town) + " получает помощь от соседей. Город в долгу.");
+                    if (arc.plan == "gift" && m.key == "relief")
+                        Finish(arc, "relief", Name(arc.town) + " получает дар из местного резерва.");
+                    else Finish(arc, "purchase", Name(arc.town) + " получает оплаченный товар.");
                 }
                 else Finish(arc, "unknown", "Исполнение зарегистрировано.");
                 return;
@@ -157,12 +159,23 @@ namespace Genesis
                     loyalty = Ready(a.witness) ? 10 : 0, temper = PersonOf(a.judge)?.trait == Trait.Diligent ? 7 : 0 },
                 new Option03 { key = "wait", label = "отложить дело", goal = 20, risk = town.food == 0 ? 14 : 0 }
             };
-            if (road != null)
-                options.Add(new Option03 { key = "help", label = "просить помощи у соседей", goal = 22,
+            var realm = Realm(town.owner);
+            if (town.money <= 0 && town.food < town.people && realm?.capital == town.id &&
+                town.occupying == "" && Ready(realm.Authority))
+                options.Add(new Option03 { key = "gift", label = "просить дар из местного резерва", goal = 28, need = 75 });
+            if (road != null && town.money > 0)
+                options.Add(new Option03 { key = "help", label = "купить продовольствие у соседей", goal = 22,
                     need = town.food < town.people ? 65 : 0, risk = road.access == "unsafe" ? 22 : 5,
                     distance = road.minutes / 60, temper = PersonOf(a.judge)?.trait == Trait.Gentle ? 8 : 0 });
             string pick = Decide(a, a.judge, options.ToArray()).key;
-            if (pick == "help")
+            if (pick == "gift")
+            {
+                a.ally = town.owner;
+                a.plan = "gift";
+                a.expires = Now + 2880;
+                Send(a, "Incident", town.owner, town.id, "relief", a.quantity, "Совет просит открыть местный резерв.");
+            }
+            else if (pick == "help")
             {
                 a.ally = road.Other(a.town);
                 a.route = road.id;
@@ -174,7 +187,7 @@ namespace Genesis
                 long quantity = Math.Min(a.quantity, towns[a.ally].food - towns[a.ally].people);
                 a.expires = Now + 2880 + road.minutes * 2;
                 Send(a, "Transfer", a.ally, a.town, "food", quantity,
-                    Name(a.ally) + " получает запрос на поставку. Порций — " + quantity + ".");
+                    Name(a.ally) + " получает предложение о покупке. Порций — " + quantity + ".");
             }
             else Finish(a, pick, pick == "wait" ? "Решение отложили до следующего каравана." :
                 "Совет проверил накладные. Помощь не отправлена, недостача остаётся.");

@@ -53,15 +53,17 @@ namespace Genesis
         {
             if (a.family != "cargo") return;
             var t = Town(a.town);
-            if (result == "relief") t.tension = Clamp(t.tension - 12);
+            if (result == "relief" || result == "purchase") t.tension = Clamp(t.tension - 12);
             else if (result == "failed" || result == "inquiry" || result == "refused") t.tension = Clamp(t.tension + 15);
+            if (a.route == "") return;
             var pair = book.relations.FirstOrDefault(x => x.road == a.route);
             if (pair == null) return;
-            bool relief = result == "relief";
+            bool relief = result == "relief" || result == "purchase";
             if (!relief && result != "refused" && result != "failed") return;
             pair.cause = last.id;
             pair.trust = Clamp(pair.trust + (relief ? 20 : -15), -100, 100);
             pair.grudge = Clamp(pair.grudge + (relief ? -15 : 20));
+            if (result == "purchase") return;
             if (relief)
                 pair.debt = Clamp(pair.debt + (pair.origin == a.town ? 1 : -1) * (int)Math.Min(a.quantity, 100), -100, 100);
             else pair.grievance = "После потери каравана поставка сорвалась. Совет требует возмещения.";

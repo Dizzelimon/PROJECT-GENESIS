@@ -49,7 +49,7 @@ static partial class Program
         Check(!all.Recent().Any(x => x.cause == r.id), "leaked edge");
         Check(merchant.Knowledge().Length == 0 && speaker.Knowledge().Length == 1 &&
             all.Knowledge().Length == 0 && all.Factions("s/1").Length > 0 &&
-            merchant.Commitments().Any(x => x.links.Contains("c/2")), "personal knowledge");
+            !merchant.Commitments().Any(x => x.links.Contains("c/2")), "personal knowledge");
         var decision = w.story03.pages.First(p => p.kind == "choice" && p.family == "cargo");
         Check(all.Decisions(decision.id).Length == 3 && all.Borders().Length == 2 &&
             all.Members().Length == 20 && all.Houses().Length > 0 && all.Diplomacy().Length == 1 &&

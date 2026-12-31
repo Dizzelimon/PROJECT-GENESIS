@@ -43,6 +43,7 @@ static partial class Program
             return;
         }
         var mode = args.FirstOrDefault() ?? "quick";
+        if (mode == "quick") Envelope();
         if (mode == "quick" || mode == "winter") Winter(mode == "winter");
         foreach (var version in new[] { 1, 2 })
         {

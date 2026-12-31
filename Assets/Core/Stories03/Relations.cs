@@ -132,7 +132,7 @@ namespace Genesis
             else if (d.trust >= 45 && d.treaty != "alliance")
                 agenda.Add(new Option03 { key = "alliance", label = "заключить оборонительный союз", goal = 28, loyalty = d.trust / 2 });
             if (to.food < to.people && from.food > 2L * from.people && road.access != "closed")
-                agenda.Add(new Option03 { key = "aid", label = "предложить помощь", goal = 28,
+                agenda.Add(new Option03 { key = "aid", label = "предложить поставку за плату", goal = 28,
                     loyalty = d.trust / 4 + Math.Min(20, d.debt), temper = voices[a.Authority].generosity / 4, need = 20 });
             if (hostile) Page(d.arc, "claim", d.grievance);
             d.aim = Decide(d.arc, a.Authority, agenda.ToArray()).key;
@@ -215,7 +215,7 @@ namespace Genesis
             {
                 long spare = home.food - home.people;
                 if (spare <= 0) Page(d.arc, "stale", "Резерв исчерпан за время переговоров. Запрос отозван.");
-                else Receipt(d, "Transfer", home.id, target.id, "food", Math.Min(12L, spare), "Отправлен запрос помощи соседям.");
+                else Receipt(d, "Transfer", home.id, target.id, "food", Math.Min(12L, spare), "Отправлено предложение о продаже продовольствия.");
             }
             else Receipt(d, "Transfer", b.id, a.id, "money", 100, "Запрошено возмещение в одну монету.");
         }
