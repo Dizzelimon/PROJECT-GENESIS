@@ -55,11 +55,17 @@ namespace Genesis
                 sender = Control(a), receiver = Control(b), escrow = n * (price+fee), rations = packs,
                 guards = crew.Length-1, due = w.minute+60, nextMeal = w.minute+1440,
                 expires = item == "food" ? w.minute+2880 : 0, order = r?.id ?? 0, chain = r?.chain ?? 0 };
+            if (Free03(a.id,"cart")>0)
+            {
+                Post03(a.id,"","cart",1,"harness",r?.id??0);
+                t.speed+=3;
+            }
             F03.trips.Add(t);
             foreach (var p in crew) Board03(a,t,p);
             if (r != null) { Answer03(r,"Accepted","reserved",n); t.cause = r.last; }
             // Staging is a sealed lot at origin, outside the stock available to v2 tasks.
             Post03(source,t.Account,item,n,"reserve",t.cause);
+            if (item=="food") t.expires=Math.Min(t.expires,Bin(t.Account,item).lots[0].expiry);
             Post03(a.id,t.Account,"food",packs,"provisions",t.cause);
             if (t.escrow > 0) Bin(recipient,"money").held += t.escrow;
             return true;
@@ -90,6 +96,7 @@ namespace Genesis
                 City(t.from).exports += delivered*t.price;
                 City(t.to).imports += delivered*(t.price+t.fee);
                 t.amount -= delivered;
+                ExchangeIdeas03(City(t.from),City(t.to),t.party[0].id);
                 F03.deliveries++;
             }
             var r = Receipt(t.order);

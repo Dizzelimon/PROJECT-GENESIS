@@ -111,6 +111,8 @@ namespace Genesis
                     {
                         if (x.key == "money") c.moneyTax = (int)x.amount;
                         else c.foodTax = (int)x.amount;
+                        c.taxpayer=x.actor;
+                        c.nextTax=checked((w.Day+1)*1440);
                         Answer03(r, "Completed", "rate", x.amount);
                     }
                 }

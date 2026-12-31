@@ -24,6 +24,8 @@ namespace Genesis
             if (b != null) return b;
             b = new Balance03 { owner = owner, item = item, stock = opening, opening = opening };
             if (Home(b)) b.opening = Opening(item);
+            if (item=="food" && opening>0 && City(owner)!=null && !Home(b))
+                b.lots.Add(new Lot03 {quantity=opening,expiry=w.minute+4320});
             F03.accounts.Add(b);
             return b;
         }
@@ -74,12 +76,22 @@ namespace Genesis
             if (n == 0 || from == to) return;
             if (n < 0 || (from != "" && n > Free03(from, item)) || (to != "" && n > Room03(to, item)))
                 throw new InvalidOperationException($"{w.minute} {reason} {from}>{to} {item} {n} #{cause}");
+            int expiry = 0;
             checked
             {
                 if (from != "")
                 {
                     var b = Bin(from, item);
                     Change03(b, -n);
+                    int left=n;
+                    while (left>0 && b.lots.Count>0)
+                    {
+                        var lot=b.lots[0];
+                        if (expiry==0) expiry=lot.expiry;
+                        int taken=Math.Min(left,lot.quantity);
+                        left-=taken; lot.quantity-=taken;
+                        if (lot.quantity==0) b.lots.RemoveAt(0);
+                    }
                     if (to != "") b.sent += n;
                     else if (loss) b.lost += n;
                     else b.used += n;
@@ -88,6 +100,13 @@ namespace Genesis
                 {
                     var b = Bin(to, item);
                     Change03(b, n);
+                    if (item=="food" && !Home(b))
+                    {
+                        int shelf=Shelf03(City(to));
+                        var lot=new Lot03 {quantity=n,cause=cause,expiry=expiry==0?w.minute+shelf:expiry};
+                        int i=b.lots.FindIndex(x=>x.expiry>lot.expiry);
+                        if (i<0) b.lots.Add(lot); else b.lots.Insert(i,lot);
+                    }
                     if (from == "") b.made += n;
                     else b.received += n;
                 }
@@ -122,6 +141,8 @@ namespace Genesis
             foreach (var b in F03.accounts)
             {
                 long actual = Home(b) ? Opening(b.item) : b.stock;
+                if (b.item=="food" && !Home(b) && b.lots.Sum(x=>x.quantity)!=b.stock)
+                    return $"@{w.minute} {b.owner} food lots";
                 if (b.Expected != actual || b.held < 0 || (!Home(b) && b.stock < b.held))
                 {
                     var e = F03.journal.FindLast(x => x.item == b.item && (x.from == b.owner || x.to == b.owner));

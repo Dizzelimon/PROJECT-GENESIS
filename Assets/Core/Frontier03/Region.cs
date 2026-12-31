@@ -36,11 +36,28 @@ namespace Genesis
         public int beds, water, soil, forest, rock, store = 360, moneyTax, foodTax, population, dated;
         public long exports, imports;
         public bool hungry;
+        public int nextTax, output, deaths, births;
+        public string taxpayer = "";
+        public List<Work03> jobs = new List<Work03>();
         public List<Site03> buildings = new List<Site03>();
         public List<Site03> queue = new List<Site03>();
         public List<int> founders = new List<int>();
         // Empty for c/1. Its inhabitants belong to World.people.
         public List<Person> locals = new List<Person>();
+    }
+
+    [Serializable]
+    public sealed class Work03
+    {
+        public string product;
+        public int worker, due, count;
+    }
+
+    [Serializable]
+    public sealed class Lot03
+    {
+        public int quantity, expiry;
+        public long cause;
     }
 
     [Serializable]
@@ -92,6 +109,7 @@ namespace Genesis
     {
         public string owner, item;
         public int stock, held;
+        public List<Lot03> lots = new List<Lot03>();
         public long opening, made, received, used, sent, lost;
         public long Expected => checked(opening + made + received - used - sent - lost);
     }
