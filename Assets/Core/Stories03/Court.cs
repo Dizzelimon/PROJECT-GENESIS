@@ -89,13 +89,13 @@ namespace Genesis
 
         void Candidates(Polity03 state)
         {
-            var candidates = book.voices.Where(v => v.Available && Located(state, v.id)).ToList();
+            var candidates = book.voices.Where(v => Ready(v.id) && Located(state, v.id)).ToList();
             var families = candidates.GroupBy(v => v.house).ToDictionary(g => g.Key, g => g.Count());
             var parties = candidates.GroupBy(v => v.ambition).ToDictionary(g => g.Key, g => g.Count());
             state.claims = candidates.Select(v =>
             {
                 int ties = v.ties.Sum(t => t.trust - t.spite) / 30;
-                int votes = families[v.house] * 4 + v.influence + ties + v.esteem / 4 +
+                int votes = (Support04?.Invoke(Number(v.id)) ?? 0) + families[v.house] * 4 + v.influence + ties + v.esteem / 4 +
                     Math.Min(16, parties[v.ambition] * 2);
                 if (towns[v.town].leaders.Contains(v.id)) votes += 120;
                 return new Claim03 { person = v.id, support = votes, party = v.ambition };
@@ -131,7 +131,7 @@ namespace Genesis
             {
                 string law = s.law;
                 if (book.towns.Count(x => x.owner == s.id) > 1) law = "union";
-                else if (s.legitimacy < 420 || town.people < 26) law = "council";
+                else if (s.legitimacy < 420 || town.people < 26 || Council04?.Invoke(town.id) == true) law = "council";
                 else if (town.people >= 36 && s.legitimacy >= 650 && Successor(s, s.ruler) != "") law = "crown";
                 if (law != s.law)
                 {

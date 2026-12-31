@@ -33,11 +33,15 @@ namespace Genesis
         static string P(int id) => "p/" + id.ToString(CultureInfo.InvariantCulture);
         static int Number(string key) => key != null && key.Length > 2 &&
             int.TryParse(key.Substring(2), NumberStyles.None, CultureInfo.InvariantCulture, out int i) ? i : 0;
-        Person PersonOf(string id) => id.StartsWith("p/", StringComparison.Ordinal) ? world.Citizen(Number(id)) : null;
+        internal Func<int, Person> PersonLookup04;
+        internal Func<int, string, int> Experience04;
+        internal Func<int, int> Support04;
+        internal Func<string, bool> Council04;
+        Person PersonOf(string id) => id.StartsWith("p/", StringComparison.Ordinal) ? (PersonLookup04 ?? world.Citizen)(Number(id)) : null;
         int Roll(int n) => Dice.Below(ref book.rng, n);
         long Id() => bus.nextSignal++;
         static int Clamp(int x, int lo = 0, int hi = 100) => Math.Max(lo, Math.Min(hi, x));
-        bool Ready(string key) => voices.TryGetValue(key, out var v) && v.Available;
+        bool Ready(string key) => voices.TryGetValue(key, out var v) && v.Available && PersonOf(key)?.dead != true;
         string Name(string key) => voices.TryGetValue(key, out var v) ? v.name :
             towns.TryGetValue(key, out var t) ? t.name : key;
         void Warn(string message)
@@ -184,7 +188,11 @@ namespace Genesis
         }
         Option03 Decide(Thread03 a, string who, params Option03[] options)
         {
-            foreach (var o in options) o.chance = Roll(13) - 6;
+            foreach (var o in options)
+            {
+                o.chance = Roll(13) - 6;
+                o.loyalty += Experience04?.Invoke(Number(who), o.key) ?? 0;
+            }
             var winner = options.OrderByDescending(o => o.Score).ThenBy(o => o.key, StringComparer.Ordinal).First();
             var page = Page(a, "choice", Name(who) + " — " + winner.label + ".");
             if (!page.actors.Contains(who)) page.actors.Add(who);
