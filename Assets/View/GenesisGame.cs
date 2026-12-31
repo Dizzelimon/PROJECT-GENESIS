@@ -20,7 +20,14 @@ namespace Genesis
         float sensitivity = 1, saveAt, toastUntil, fps, tps, elapsed;
         int frames, ticks;
         string seed = "7841", toast = "";
-        string FileAt(string slot) => Path.Combine(Application.persistentDataPath, slot + ".genesis");
+        // The 0.4 preview reads previous saves but always writes to independent slots.
+        string FileAt(string slot,bool legacy = false) => Path.Combine(Application.persistentDataPath,
+            slot + (legacy ? ".genesis" : "-04.genesis"));
+        string ReadSlot(string slot)
+        {
+            string path = FileAt(slot);
+            return File.Exists(path) || File.Exists(path+".bak") ? path : FileAt(slot,true);
+        }
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
         {
@@ -51,6 +58,8 @@ namespace Genesis
         void Open(World world)
         {
             var next = new Life(world, ru, names);
+            next.Stories03.Configure(new StoryRules03(Resources.Load<TextAsset>("Stories03/Chronicles").text));
+            next.Beliefs04.Configure(Resources.Load<TextAsset>("Beliefs04/Traditions").text);
             DisposeWorld();
             backdrop.enabled = false;
             clock = new Clock();
@@ -82,14 +91,15 @@ namespace Genesis
         }
         void Load(string slot)
         {
-            if (!File.Exists(FileAt(slot)) && !File.Exists(FileAt(slot) + ".bak"))
+            string path = ReadSlot(slot);
+            if (!File.Exists(path) && !File.Exists(path + ".bak"))
             {
                 Notify("empty");
                 return;
             }
             try
             {
-                Open(Save.Load(FileAt(slot)));
+                Open(Save.Load(path));
             }
             catch (Exception e) { Debug.LogException(e); Notify("badSave"); }
         }
@@ -99,6 +109,9 @@ namespace Genesis
             population?.Dispose();
             view?.Dispose();
             population = null;
+            feedOwner = null;
+            feed = null;
+            milestones = null;
             view = null;
             sim = null;
         }
@@ -211,7 +224,7 @@ namespace Genesis
                     destination = null;
                 if (Input.GetMouseButtonDown(0) && !blocked)
                     Select(population.Pick(m));
-                ticks += clock.Advance(dt, paused ? 0 : speed, sim.Tick);
+                ticks += clock.Advance(dt, paused ? 0 : speed, sim.AdvanceAge04);
                 Travel(dt);
                 if (!smoking && Time.realtimeSinceStartup >= saveAt)
                 {

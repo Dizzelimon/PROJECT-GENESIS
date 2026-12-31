@@ -178,8 +178,9 @@ namespace Genesis
             Tab(16, 205, 100, 0, "person");
             Tab(121, 205, 100, 1, "familyTab");
             Tab(226, 205, 98, 2, "trade");
-            if (!p.dead || !string.IsNullOrEmpty(frame.decisionReason)) Tab(16, 242, 151, 3, "choice");
-            Tab(173, 242, 151, 4, "bio");
+            if (!p.dead || !string.IsNullOrEmpty(frame.decisionReason)) Tab(16, 242, 100, 3, "choice");
+            Tab(121, 242, 100, 4, "bio");
+            Tab(226, 242, 98, 5, "beliefs04");
             if (page == 4) { Entries(p.memories, 286, h - 296); return; }
             BeginRows(286, h - 296);
             if (page == 0)
@@ -206,6 +207,7 @@ namespace Genesis
                 }
             }
             if (page == 1) Family(p);
+            if (page == 5) LegacyPanel(p);
             if (page == 2)
             {
                 Line(Caption(p.job), true);

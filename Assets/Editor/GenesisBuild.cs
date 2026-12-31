@@ -53,7 +53,7 @@ namespace Genesis.Editor
             QualitySettings.renderPipeline = pipeline;
             PlayerSettings.companyName = "Dizzelimon";
             PlayerSettings.productName = "Project Genesis";
-            PlayerSettings.bundleVersion = "0.2.0";
+            PlayerSettings.bundleVersion = "0.4.0";
             PlayerSettings.colorSpace = ColorSpace.Linear;
             PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow;
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Standalone, ScriptingImplementation.Mono2x);
