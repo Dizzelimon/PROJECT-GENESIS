@@ -1,0 +1,4 @@
+# Unity serializes empty YAML values with a space after the key.
+ProjectSettings/*.asset text eol=lf whitespace=-blank-at-eol
+Assets/*.asset text eol=lf whitespace=-blank-at-eol
+Assets/Resources/Art03/Branding/SunriseEmblem.svg.meta text eol=lf whitespace=-blank-at-eol

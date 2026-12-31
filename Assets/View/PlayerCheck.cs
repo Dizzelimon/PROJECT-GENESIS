@@ -51,7 +51,7 @@ namespace Genesis
             Open(Village.Found(7841,20));
             paused=true;
             for(int i=0;i<720;i++)sim.AdvanceAge04();
-            if(sim.Audit03()!="" || W.Mayor041()?.elder<=0 || W.frontier03.cities.Count<2 ||
+            if(sim.Audit03()!="" || (W.Mayor041()?.elder??0)<=0 || W.frontier03.cities.Count<2 ||
                 sim.Beliefs04.Profile(W.people[0].id)==null)throw new Exception("Incomplete region");
             return $"minute={W.minute} cities={W.frontier03.cities.Count} mayor={W.Mayor041().elder} alive={W.Alive}";
         }

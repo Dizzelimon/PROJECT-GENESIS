@@ -22,6 +22,13 @@ namespace Genesis.Editor
             SessionState.SetFloat(State+".limit",(float)EditorApplication.timeSinceStartup+100f);
             EditorApplication.update-=Check;
             EditorApplication.update+=Check;
+            // Let the editor finish startup services before triggering a domain reload.
+            EditorApplication.delayCall+=()=>EditorApplication.delayCall+=Begin;
+        }
+        static void Begin()
+        {
+            if(EditorApplication.isCompiling || EditorApplication.isUpdating)
+            {EditorApplication.delayCall+=Begin;return;}
             EditorApplication.EnterPlaymode();
         }
         static void Check()
