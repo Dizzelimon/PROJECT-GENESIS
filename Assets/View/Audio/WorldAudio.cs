@@ -6,7 +6,7 @@ using Object = UnityEngine.Object;
 
 namespace Genesis.Sound
 {
-    // Construct only after explicit user opt-in. Without GENESIS_AUDIO the adapter stays inert.
+    // One output for the title screen or the current world, never both.
     public sealed class WorldAudio : IDisposable
     {
         public readonly Levels Settings = new Levels();
@@ -29,14 +29,21 @@ namespace Genesis.Sound
 
         public bool Open(WorldView observer, bool allowFirstListener = false)
         {
+            return Connect(observer,observer?.eye,allowFirstListener);
+        }
+
+        public bool OpenMenu(Camera camera) => Connect(null,camera,true);
+
+        bool Connect(WorldView observer,Camera camera,bool allowFirstListener)
+        {
             if (Running && view == observer && device.Available) return true;
             Close();
-            if (observer == null || !observer.eye || AudioSettings.outputSampleRate <= 0) return false;
+            if (!camera || AudioSettings.outputSampleRate <= 0) return false;
             try
             {
                 view = observer;
                 device = new UnityOutput();
-                if (!device.Open(observer, allowFirstListener))
+                if (!device.Open(observer, camera, allowFirstListener))
                 {
                     Close();
                     return false;
@@ -49,6 +56,23 @@ namespace Genesis.Sound
                 return true;
             }
             catch (Exception ex) { Fail(ex); return false; }
+        }
+
+        // The title scene has no simulated inhabitants. Only play its ambient beds and mixer tests.
+        public void MenuFrame(float dt)
+        {
+            if(!Running || view!=null)return;
+            try
+            {
+                if(!device.Available || Settings.Mute){Relocate();return;}
+                device.Poll();
+                stage.Begin(new Ear(0,0,0,1,0,0,1,0,Application.isFocused),dt);
+                ui.Apply(stage);
+                stage.Submit(new SoundEvent(Cue.Wind,-6,default,0,0,power:.63f),Trigger.Bed);
+                stage.Submit(new SoundEvent(Cue.Leaves,-1,default,0,0,power:.7f),Trigger.Bed);
+                stage.Commit();
+            }
+            catch(Exception ex){Fail(ex);}
         }
 
         // Called after WorldView.Frame, before the animation contacts from Inhabitants.Frame.
@@ -94,7 +118,11 @@ namespace Genesis.Sound
             inFrame && stage.Submit(e, Trigger.Contact, advanced);
         public bool Accept(Cue cue, long acceptedId) =>
             Running && !Settings.Mute && ui.Accept(cue,acceptedId);
-        public void Test(Channel group) => ui?.Test(group);
+        public void Test(Channel group)
+        {
+            device?.Poll();
+            ui?.Test(group);
+        }
         public bool Flash(in SoundEvent e) => inFrame && signals.Flash(stage,e);
         public bool Result(in SoundEvent e) => inFrame && stage.Submit(e, Trigger.Result);
 
@@ -182,16 +210,16 @@ namespace Genesis.Sound
                 return n;
             }
         }
-        public bool Available => listener && listener.isActiveAndEnabled && root && view.eye &&
+        public bool Available => listener && listener.isActiveAndEnabled && root &&
             AudioSettings.outputSampleRate > 0;
 
-        public bool Open(WorldView observer, bool allowFirstListener)
+        public bool Open(WorldView observer, Camera camera, bool allowFirstListener)
         {
             var found = Object.FindObjectsByType<AudioListener>(FindObjectsInactive.Exclude,FindObjectsSortMode.None);
             if (found.Length > 1 || (found.Length == 0 && !allowFirstListener)) return false;
             view = observer;
             root = new GameObject("Genesis sound");
-            root.transform.SetParent(view.eye.transform, false);
+            root.transform.SetParent(camera.transform, false);
             if (found.Length == 0)
             {
                 listener = root.AddComponent<AudioListener>();
@@ -267,7 +295,7 @@ namespace Genesis.Sound
         public void Set(int slot, Cell at, float gain, float pan, float cutoff)
         {
             var source = sources[slot];
-            source.transform.position = view.Local(at.x+.5, at.z+.5, 0);
+            if(view!=null)source.transform.position = view.Local(at.x+.5, at.z+.5, 0);
             source.panStereo = pan;
             source.volume = gain;
             var filter = filters[slot];

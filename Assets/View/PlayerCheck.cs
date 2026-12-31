@@ -56,6 +56,25 @@ namespace Genesis
             return $"minute={W.minute} cities={W.frontier03.cities.Count} mayor={W.Mayor041().elder} alive={W.Alive}";
         }
 #endif
+#if GENESIS_AUDIO
+        // Sample only this player's mixer. Never read a microphone or change system volume.
+        float outputDb041;
+        IEnumerator MeasureOutput041(float seconds)
+        {
+            var samples=new float[1024];
+            double energy=0;
+            int count=0;
+            float until=Time.realtimeSinceStartup+seconds;
+            do
+            {
+                yield return null;
+                AudioListener.GetOutputData(samples,0);
+                foreach(float sample in samples)energy+=sample*sample;
+                count+=samples.Length;
+            }while(Time.realtimeSinceStartup<until);
+            outputDb041=10*Mathf.Log10(Mathf.Max(1e-12f,(float)(energy/count)));
+        }
+#endif
         IEnumerator Smoke()
         {
             Application.runInBackground = true;
@@ -72,19 +91,39 @@ namespace Genesis
             quality = 2;
             radius = 5;
             uiScale = 1;
+#if GENESIS_AUDIO
+            bool checkAudio=Array.IndexOf(Environment.GetCommandLineArgs(), "-genesisAudioCheck")>=0;
+            string meter="";
+            if(checkAudio)
+            {
+                OpenSound041();
+                if(sound041?.Running!=true)
+                { Debug.LogError("Menu sound unavailable");Application.Quit(40);yield break; }
+                float deadline=Time.realtimeSinceStartup+15;
+                while(sound041.Loaded<45 && Time.realtimeSinceStartup<deadline)yield return null;
+                yield return new WaitForSecondsRealtime(.8f);
+                yield return MeasureOutput041(1f);
+                float title=outputDb041;
+                Mixer041().Mute=true;ApplySound041();
+                yield return new WaitForSecondsRealtime(.35f);
+                yield return MeasureOutput041(.35f);
+                float muted=outputDb041;
+                Mixer041().Mute=false;Mixer041()[Sound.Channel.Nature]=0;ApplySound041();
+                sound041.Test(Sound.Channel.Master);
+                yield return MeasureOutput041(.5f);
+                float test=outputDb041;
+                Mixer041()[Sound.Channel.Nature]=new Sound.Levels()[Sound.Channel.Nature];ApplySound041();
+                meter=$" menuDB={title:F1} mutedDB={muted:F1} testDB={test:F1}";
+                Debug.Log(meter);
+                if(!(title > -68 && muted < -85 && test > -68))
+                { Debug.LogError("Menu mixer failed");Application.Quit(45);yield break; }
+            }
+#endif
             if (!proof) yield return Capture("Menu", 1.4f);
             Open(Village.Found(7841));
 #if GENESIS_AUDIO
-            bool checkAudio=Array.IndexOf(Environment.GetCommandLineArgs(), "-genesisAudioCheck")>=0;
-            if(checkAudio)
-            {
-                if(sound041!=null || view.eye.GetComponentInChildren<AudioListener>())
-                { Debug.LogError("Sound active before opt-in");Application.Quit(40);yield break; }
-                enable041=true;
-                OpenSound041();
-                if(sound041?.Running!=true)
-                { Debug.LogError("Sound unavailable");Application.Quit(41);yield break; }
-            }
+            if(checkAudio && sound041?.Running!=true)
+            { Debug.LogError("Sound unavailable");Application.Quit(41);yield break; }
 #endif
             float until = Time.realtimeSinceStartup + 100;
             speed = 1;
@@ -95,10 +134,12 @@ namespace Genesis
 #if GENESIS_AUDIO
             if(checkAudio)
             {
+                yield return MeasureOutput041(1f);
+                report+=meter+$" worldDB={outputDb041:F1}";
                 var voices=view.eye.GetComponentsInChildren<AudioSource>();
-                int playing=Array.FindAll(voices,s=>s.clip && s.isPlaying && s.mute && s.volume>0).Length;
+                int playing=Array.FindAll(voices,s=>s.clip && s.isPlaying && !s.mute && s.volume>0).Length;
                 report+=$" clips={sound041.Loaded} started={sound041.Started} playing={playing}";
-                if(sound041.Loaded!=45 || playing==0 || sound041.Started==0 ||
+                if(!(outputDb041 > -68) || sound041.Loaded!=45 || playing==0 || sound041.Started==0 ||
                     UnityEngine.Object.FindObjectsByType<AudioListener>(FindObjectsSortMode.None).Length!=1)
                 { Debug.LogError(report); Application.Quit(42);yield break; }
                 menu=options=audioPage041=true;
@@ -310,7 +351,10 @@ namespace Genesis
             {
                 if(sound041?.Running!=true || UnityEngine.Object.FindObjectsByType<AudioListener>(FindObjectsSortMode.None).Length!=1)
                 { Debug.LogError("Listener after reload");Application.Quit(43);yield break; }
-                enable041=false;
+                yield return MeasureOutput041(.7f);
+                report+=$" reloadDB={outputDb041:F1}";
+                if(!(outputDb041 > -68))
+                { Debug.LogError(report); Application.Quit(46); yield break; }
                 CloseSound041();
                 if(view.eye.GetComponentInChildren<AudioListener>())
                 { Debug.LogError("Listener after shutdown");Application.Quit(44);yield break; }

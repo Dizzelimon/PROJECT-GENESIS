@@ -8,7 +8,7 @@ namespace Genesis
         WorldAudio sound041;
         WorkSounds041 workSounds041;
         Levels levels041;
-        bool enable041,audioPage041;
+        bool audioPage041;
         string notice041="";
         void CloseSound041()
         {
@@ -37,23 +37,22 @@ namespace Genesis
         void OpenSound041()
         {
             CloseSound041();
-            if(!enable041 || sim==null || view==null)return;
+#if GENESIS_AUDIO
+            if(smoking && System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-genesisAudioCheck")<0)return;
             sound041=new WorldAudio();
             ApplySound041();
-            if(!sound041.Open(view,allowFirstListener:true))
+            if(!(view==null ? sound041.OpenMenu(backdrop) : sound041.Open(view,allowFirstListener:true)))
             {
                 CloseSound041();
-                enable041=false;
                 notice041="Вывод звука недоступен";
                 return;
             }
-#if GENESIS_AUDIO
-            if(smoking)
-                foreach(var voice in view.eye.transform.Find("Genesis sound").GetComponentsInChildren<AudioSource>())
-                    voice.mute=true;
+            if(sim!=null)
+            {
+                workSounds041=new WorkSounds041(sim);
+                population.sound041=sound041;
+            }
 #endif
-            workSounds041=new WorkSounds041(sim);
-            population.sound041=sound041;
         }
         void SubmitWork041()
         {
@@ -65,10 +64,10 @@ namespace Genesis
         {
             var levels=Mixer041();
             Text(x,y,width-160,35,"Звук",header,Art03Chrome.BrassBright);
-            if(Tap(x+width-159,y,159,35,enable041?"Включён":"Включить",enable041))
+            if(Tap(x+width-159,y,159,35,levels.Mute?"Включить":"Выключить",!levels.Mute))
             {
-                enable041=!enable041;notice041="";
-                if(enable041)OpenSound041();else CloseSound041();
+                levels.Mute=!levels.Mute;notice041="";
+                if(!levels.Mute && sound041?.Running!=true)OpenSound041();
             }
             Art03Chrome.DrawDivider(x,y+45,width);
             for(int i=0;i<=(int)Channel.UI;i++)
@@ -80,17 +79,27 @@ namespace Genesis
                 levels[channel]=GUI.HorizontalSlider(new Rect(x,top+23,width-68,18),levels[channel],0,1);
                 if(Tap(x+width-54,top+5,54,30,"Тест"))
                 {
-                    if(sound041!=null&&!levels.Mute)sound041.Test(channel);
-                    else notice041="Для теста включите звук в открытом мире";
+                    if(levels.Mute)notice041="Звук выключен";
+                    else if(levels[Channel.Master]==0 || levels[channel]==0)notice041="Увеличьте громкость выше нуля";
+                    else
+                    {
+                        if(sound041?.Running!=true)OpenSound041();
+                        if(sound041?.Running==true){sound041.Test(channel);notice041="";}
+                    }
                 }
             }
             float half=(width-8)*.5f;
-            if(Tap(x,y+382,half,31,"Без звука",levels.Mute))levels.Mute=!levels.Mute;
+            if(Tap(x,y+382,half,31,"Сбросить"))
+            {
+                levels=levels041=new Levels();
+                notice041="";
+                if(sound041?.Running!=true)OpenSound041();
+            }
             if(Tap(x+half+8,y+382,half,31,"Ночной режим",levels.Night))levels.Night=!levels.Night;
             if(Tap(x,y+421,width,30,"Приглушать в фоне",levels.DuckOnBlur))levels.DuckOnBlur=!levels.DuckOnBlur;
             ApplySound041();
-            Text(x,y+454,width,36,notice041!=""?notice041:enable041 && sim==null?
-                "Звук запустится при входе в мир":"Включение действует до выхода из игры",small,Mint);
+            Text(x,y+454,width,36,notice041!=""?notice041:levels.Mute?"Звук выключен":
+                sound041?.Running==true?"Звук включён":"Вывод звука недоступен",small,Mint);
             if(Tap(x,y+494,half,39,"Назад")){audioPage041=false;notice041="";}
             if(Tap(x+half+8,y+494,half,39,"Сохранить"))
             {
