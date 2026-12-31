@@ -20,7 +20,14 @@ namespace Genesis
         float sensitivity = 1, saveAt, toastUntil, fps, tps, elapsed;
         int frames, ticks;
         string seed = "7841", toast = "";
-        string FileAt(string slot) => Path.Combine(Application.persistentDataPath, slot + ".genesis");
+        // The 0.4 preview reads previous saves but always writes to independent slots.
+        string FileAt(string slot,bool legacy = false) => Path.Combine(Application.persistentDataPath,
+            slot + (legacy ? ".genesis" : "-04.genesis"));
+        string ReadSlot(string slot)
+        {
+            string path = FileAt(slot);
+            return File.Exists(path) || File.Exists(path+".bak") ? path : FileAt(slot,true);
+        }
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
         {
@@ -51,6 +58,8 @@ namespace Genesis
         void Open(World world)
         {
             var next = new Life(world, ru, names);
+            next.Stories03.Configure(new StoryRules03(Resources.Load<TextAsset>("Stories03/Chronicles").text));
+            next.Beliefs04.Configure(Resources.Load<TextAsset>("Beliefs04/Traditions").text);
             DisposeWorld();
             backdrop.enabled = false;
             clock = new Clock();
@@ -82,22 +91,27 @@ namespace Genesis
         }
         void Load(string slot)
         {
-            if (!File.Exists(FileAt(slot)) && !File.Exists(FileAt(slot) + ".bak"))
+            string path = ReadSlot(slot);
+            if (!File.Exists(path) && !File.Exists(path + ".bak"))
             {
                 Notify("empty");
                 return;
             }
             try
             {
-                Open(Save.Load(FileAt(slot)));
+                Open(Save.Load(path));
             }
             catch (Exception e) { Debug.LogException(e); Notify("badSave"); }
         }
         void DisposeWorld()
         {
+            CloseSurvey();
             population?.Dispose();
             view?.Dispose();
             population = null;
+            feedOwner = null;
+            feed = null;
+            milestones = null;
             view = null;
             sim = null;
         }
@@ -163,7 +177,8 @@ namespace Genesis
             float dt = Time.unscaledDeltaTime;
             if (!smoking && Input.GetKeyDown(KeyCode.Escape))
             {
-                if (confirm != null) confirm = null;
+                if (surveying) CloseSurvey();
+                else if (confirm != null) confirm = null;
                 else if (typing) Select(0);
                 else if (hidden) ToggleOverlay();
                 else if (options)
@@ -173,7 +188,17 @@ namespace Genesis
             }
             if (!menu)
             {
-                if (!smoking && !typing)
+                if (!smoking && !typing && !hidden && Input.GetKeyDown(KeyCode.M))
+                {
+                    if (surveying) CloseSurvey();
+                    else Survey(Flight04.Position(W.camera),8);
+                }
+                if (!smoking && surveying && Input.GetKeyDown(KeyCode.H))
+                {
+                    CloseSurvey();
+                    Home();
+                }
+                else if (!smoking && !typing && !surveying)
                 {
                     if (Input.GetKeyDown(KeyCode.F1) || Input.GetKeyDown(KeyCode.F9))
                         ToggleOverlay(Input.GetKeyDown(KeyCode.F9));
@@ -194,12 +219,12 @@ namespace Genesis
                         Follow(selected);
                 }
                 var m = Input.mousePosition;
-                bool blocked = smoking || OverUI(m);
-                if (view.Fly(dt, sensitivity, blocked || typing))
+                bool blocked = smoking || surveying || OverUI(m);
+                if (view.Fly(dt, sensitivity, blocked, smoking || typing || surveying))
                     destination = null;
                 if (Input.GetMouseButtonDown(0) && !blocked)
                     Select(population.Pick(m));
-                ticks += clock.Advance(dt, paused ? 0 : speed, sim.Tick);
+                ticks += clock.Advance(dt, paused ? 0 : speed, sim.AdvanceAge04);
                 Travel(dt);
                 if (!smoking && Time.realtimeSinceStartup >= saveAt)
                 {
@@ -207,6 +232,7 @@ namespace Genesis
                     saveAt = Time.realtimeSinceStartup + 120;
                 }
             }
+            SurveyUpdate();
             RefreshPresentation();
             view.Frame(W.minute, radius, dt, frame, menu || paused ? 0 : dt, quality);
             population.Frame(menu || paused ? 0 : dt, radius, frame, speed);

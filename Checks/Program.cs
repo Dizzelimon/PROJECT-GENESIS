@@ -23,6 +23,7 @@ partial class Program
     }
     static void Main(string[] args)
     {
+        if (args.Length == 1 && args[0] == "explore") { Explore(); return; }
         if (args.Length == 1 && args[0] == "long")
         {
             LongRun(7841, 28, 40);

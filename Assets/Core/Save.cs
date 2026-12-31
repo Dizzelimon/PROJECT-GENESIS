@@ -26,11 +26,23 @@ namespace Genesis
         {
             using (var reader = Reader(bytes))
             {
-                if (!reader.ReadToFollowing("version"))
-                    throw new InvalidDataException("Missing version");
-                int v = reader.ReadElementContentAsInt();
-                if (v != 1 && v != Current)
-                    throw new NotSupportedException("Genesis v" + v);
+                if (reader.MoveToContent() != XmlNodeType.Element || !reader.IsStartElement("World", ""))
+                    throw new InvalidDataException("Expected World");
+                int? found = null;
+                reader.Read();
+                while (!reader.EOF)
+                {
+                    if (reader.Depth == 1 && reader.NodeType == XmlNodeType.Element)
+                    {
+                        if (!reader.IsStartElement("version", "")) { reader.Skip(); continue; }
+                        if (found.HasValue) throw new InvalidDataException("Duplicate version");
+                        found = reader.ReadElementContentAsInt();
+                        if (found != 1 && found != Current) throw new NotSupportedException("Genesis v" + found);
+                        continue;
+                    }
+                    reader.Read();
+                }
+                int v = found ?? throw new InvalidDataException("Missing version");
                 return v;
             }
         }

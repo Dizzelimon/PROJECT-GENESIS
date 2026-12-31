@@ -154,7 +154,7 @@ namespace Genesis
         string Slot(string slot)
         {
             if (smoking) return null;
-            string path = FileAt(slot);
+            string path = ReadSlot(slot);
             if (!File.Exists(path)) path += ".bak";
             return File.Exists(path) ? File.GetLastWriteTime(path).ToString("dd.MM.yyyy  HH:mm") : null;
         }
@@ -175,9 +175,11 @@ namespace Genesis
             height = Screen.height / k;
             if (menu)
                 Menu();
+            else if (sim != null && surveying)
+                AtlasPanel();
             else if (sim != null && !hidden)
                 Hud();
-            if (!hidden && Time.realtimeSinceStartup < toastUntil)
+            if (!hidden && !surveying && Time.realtimeSinceStartup < toastUntil)
             {
                 // Strictly inside OverUI toast zone: Abs(x - width/2) < 251 && y > height - 122
                 var tr = new Rect(width * 0.5f - 246f, height - 118f, 492f, 38f);
@@ -460,7 +462,7 @@ namespace Genesis
             // Ornamental brass bezel behind read-only Observer.MiniMap (Rect(16, height - 239, 162, 162))
             Art03Chrome.DrawFramedPanel(new Rect(12f, height - 243f, 170f, 170f), false, true, 0.95f);
             MiniMap();
-
+            ExplorationBadge();
             if (!journal && !roster && selected == 0) return;
 
             var person = W.Citizen(selected);
@@ -490,12 +492,13 @@ namespace Genesis
                 DirectoryPanel(h);
             else if (journal)
             {
-                Text(16f, 12f, 270f, 30f, ru["journal"], header, Art03Chrome.BrassBright);
-                Art03Chrome.DrawDivider(14f, 44f, cardW - 28f);
-                Tab(14f, 52f, 155f, 0, "villageTab");
-                Tab(175f, 52f, 155f, 1, "stores");
-                if (page == 0) Entries(W.events, 94, h - 106f, frame.villageSummary);
-                else StockPanel(h);
+                Text(18, 12, 266, 33, ru["journal"], header, Gold);
+                Tab(15, 58, 97, 0, "villageTab");
+                Tab(117, 58, 97, 1, "stores");
+                Tab(219, 58, 105, 2, "chronicle04");
+                if (page == 0) Entries(W.events, 101, h - 112, frame.villageSummary);
+                else if (page == 1) StockPanel(h);
+                else ChroniclesPanel(h);
             }
             else if (person != null)
                 Profile(person, h);

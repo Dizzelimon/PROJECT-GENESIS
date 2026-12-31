@@ -69,6 +69,33 @@ namespace Genesis
             if (view.grid.Count < 121) { Application.Quit(3); yield break; }
             yield return Capture("Village", 4);
             var report = $"GPU={SystemInfo.graphicsDeviceName} {FrameWidth}x{FrameHeight} high x1 fps={fps:F1} p50={median:F2} p95={slow:F2}";
+            // The same atlas and jump as the player, with the original settlement fully unloaded.
+            paused = true;
+            int departure = W.minute;
+            var village = Atlas.Chunk(W.center);
+            Survey(new Cell(-2600478,8800060),8);
+            while (pendingSheet != null && Time.realtimeSinceStartup < until) yield return null;
+            if (sheet == null || !sheet.places[(int)Habitat.Ocean].HasValue)
+            { Application.Quit(18); yield break; }
+            if (!proof) yield return Capture("Atlas");
+            var remote = sheet.places[(int)Habitat.Jungle] ?? sheet.places[(int)Habitat.Grove] ??
+                sheet.places[(int)Habitat.Ocean].Value;
+            JumpTo(remote);
+            var distant = Atlas.Chunk(remote);
+            while ((!view.grid.Contains(distant) || view.grid.Count < 49) && Time.realtimeSinceStartup < until)
+                yield return null;
+            if (!view.grid.Contains(distant) || view.grid.Contains(village) || !Flight04.Position(W.camera).Equals(remote))
+            { Application.Quit(19); yield break; }
+            yield return Capture("Expedition",1);
+            report += $" remote={remote} biome={sim.atlas.Read(remote).biome} fpsAway={fps:F1}";
+            Home();
+            while ((!view.grid.Contains(village) || view.grid.Count < 49) && Time.realtimeSinceStartup < until)
+                yield return null;
+            if (W.minute != departure || !view.grid.Contains(village) || view.grid.Contains(distant) ||
+                !Flight04.Position(W.camera).Equals(W.center))
+            { Application.Quit(20); yield break; }
+            yield return Capture("Homecoming",1);
+            paused = false;
             speed = 20;
             Person farmer = null;
             while (farmer == null && Time.realtimeSinceStartup < until)
@@ -96,7 +123,8 @@ namespace Genesis
             if (picked != id) { Application.Quit(11); yield break; }
             inscription = false;
             yield return Capture("Farmer");
-            if (minute != W.minute || W.camera.follow != id || farmer.goal != ActionKind.Harvest)
+            if (minute != W.minute || W.camera.follow != id || farmer.goal != ActionKind.Harvest ||
+                sim.Beliefs04.Profile(id) == null || W.story03.lastHour < 0)
             { Application.Quit(6); yield break; }
             var file = Path.Combine(folder, "smoke.genesis");
             Save.Write(file, W);

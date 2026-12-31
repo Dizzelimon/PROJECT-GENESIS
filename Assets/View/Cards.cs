@@ -344,13 +344,14 @@ namespace Genesis
             }
             curY += 39f;
 
-            // 5. Five Citizen Tabs
+            // 5. Six Citizen Tabs
             Tab(14f, curY, 102f, 0, "person");
             Tab(121f, curY, 102f, 1, "familyTab");
             Tab(228f, curY, 102f, 2, "trade");
             curY += 34f;
-            if (!p.dead || !string.IsNullOrEmpty(frame.decisionReason)) Tab(14f, curY, 155f, 3, "choice");
-            Tab(175f, curY, 155f, 4, "bio");
+            if (!p.dead || !string.IsNullOrEmpty(frame.decisionReason)) Tab(14f, curY, 102f, 3, "choice");
+            Tab(121f, curY, 102f, 4, "bio");
+            Tab(228f, curY, 102f, 5, "beliefs04");
             curY += 37f;
 
             if (page == 4)
@@ -407,6 +408,7 @@ namespace Genesis
                     }
                 }
             }
+            else if (page == 5) LegacyPanel(p);
             else if (page == 1)
             {
                 Family(p);
