@@ -1,0 +1,87 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Genesis
+{
+
+    public partial class World
+    {
+        public Region03 frontier03 = new Region03();
+    }
+
+    [Serializable]
+    public sealed class Region03
+    {
+        public int nextTrip = 1, revision, deliveries, migrants, shortages, recoveries, losses;
+        public uint rng;
+        public List<City03> cities = new List<City03>();
+        public List<Road03> roads = new List<Road03>();
+        public List<Trip03> trips = new List<Trip03>();
+        public List<Balance03> accounts = new List<Balance03>();
+        public List<Receipt03> orders = new List<Receipt03>();
+        public List<Signal03> facts = new List<Signal03>();
+        public List<Entry03> journal = new List<Entry03>();
+        public List<string> diagnostics = new List<string>();
+        public List<int> deceased = new List<int>();
+        public List<Signal03> stops = new List<Signal03>();
+    }
+
+    [Serializable]
+    public sealed class City03
+    {
+        public string id, name, specialty, owner = "", occupation = "", rank = "";
+        public Cell at;
+        public int beds, water, soil, forest, rock, store = 360, moneyTax, foodTax, population, dated;
+        public long exports, imports;
+        public bool hungry;
+        public List<int> founders = new List<int>();
+        // Empty for c/1. Its inhabitants belong to World.people.
+        public List<Person> locals = new List<Person>();
+    }
+
+    [Serializable]
+    public sealed class Road03
+    {
+        public string id, a, b;
+        public int minutes, climb, span;
+        public bool closed, unsafeRoad, bridge, pier;
+        public List<Cell> path = new List<Cell>();
+    }
+
+    [Serializable]
+    public sealed class Trip03
+    {
+        public int id, step, due, speed = 10, wait, nextMeal, expires, price, fee, guards;
+        public long order, chain, cause;
+        public string type = "cart", phase = "loading", from, to, node, road = "", goal;
+        public string source, recipient, item, sender, receiver, reason = "";
+        public int amount, rations, escrow;
+        public List<Person> party = new List<Person>();
+        public string Account => "v/" + id;
+    }
+
+    [Serializable]
+    public sealed class Receipt03
+    {
+        public long id, chain, last, amount;
+        public string actor, target, place, kind, key, status, result;
+    }
+
+    [Serializable]
+    public sealed class Balance03
+    {
+        public string owner, item;
+        public int stock, held;
+        public long opening, made, received, used, sent, lost;
+        public long Expected => checked(opening + made + received - used - sent - lost);
+    }
+
+    [Serializable]
+    public sealed class Entry03
+    {
+        public int minute, count;
+        public long cause;
+        public string from, to, item, reason;
+    }
+}
