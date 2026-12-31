@@ -14,10 +14,16 @@ static partial class Program
         public bool offline;
         public Cue removed = Cue.Count;
         public int variant;
+        public Cue latest;
+        readonly Cue[] ids=new Cue[32];
+        public bool Has(Cue cue) => Array.IndexOf(ids,cue)>=0 && Enumerable.Range(0,32).Any(i=>used[i] && ids[i]==cue);
+        public bool pending;
+        public int Variants(Cue cue) => pending ? Math.Max(1,Catalog.Rule(cue).variants) : Catalog.Rule(cue).variants;
         public float Start(int slot, Cue cue, int take, float pitch, float offset)
         {
             if (offline || cue == removed) return 0;
-            Check(!used[slot] && Math.Abs(pitch-1)<.01 && take>0 && take<=Catalog.Rule(cue).variants,"slot or pitch");
+            Check(!used[slot] && Math.Abs(pitch-1)<.01 && take>0 && take<=Variants(cue),"slot or pitch");
+            latest = ids[slot] = cue;
             starts++;
             used[slot] = true;
             variant = take;

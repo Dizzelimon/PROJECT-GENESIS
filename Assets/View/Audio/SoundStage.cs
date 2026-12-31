@@ -32,6 +32,7 @@ namespace Genesis.Sound
     // Main-thread sink. No engine references or game object handles in the scheduler.
     public interface ISoundOutput
     {
+        int Variants(Cue cue);
         float Start(int slot, Cue cue, int variant, float pitch, float offset);
         void Set(int slot, Cell at, float gain, float pan, float cutoff);
         void Stop(int slot);
@@ -127,12 +128,12 @@ namespace Genesis.Sound
         public bool Submit(in SoundEvent e, Trigger via, bool advanced = false)
         {
             SoundRule rule = Catalog.Rule(e.cue);
-            if (!open || levels.Mute || rule.variants == 0 || rule.trigger != via ||
+            if (!open || levels.Mute || (uint)e.cue >= (uint)Cue.Count || output.Variants(e.cue) == 0 || rule.trigger != via ||
                 e.minute != ear.minute || !(e.power > 0) || e.power > 1 ||
                 (rule.material != Surface.None && rule.material != e.material) ||
                 (rule.Spatial && (e.source == 0 || Gain(e) < .001f)) ||
                 (via != Trigger.Bed && e.action == 0) ||
-                (via == Trigger.Contact && rule.group == Channel.People && !advanced) ||
+                (via == Trigger.Contact && IsFoot(e.cue) && !advanced) ||
                 (ear.speed == 0 && !OnPause(rule)))
                 return false;
             if (rule.Loop)
@@ -167,6 +168,9 @@ namespace Genesis.Sound
             pending[replace] = e;
             return true;
         }
+
+        static bool IsFoot(Cue id) => id == Cue.Grass || id == Cue.Soil || id == Cue.Board ||
+            id == Cue.Mud || id == Cue.Stone || id == Cue.Snow || id == Cue.Wade || id == Cue.Hoof || id == Cue.Paw;
 
         static bool OnPause(SoundRule rule) => rule.group == Channel.Nature || rule.group == Channel.UI;
         float Gain(in SoundEvent e)
@@ -244,8 +248,9 @@ namespace Genesis.Sound
             int i = Slot(e, rule);
             if (i < 0) { Dropped++; return; }
             int k = (int)e.cue;
-            int take = 1 + (int)(Random01() * rule.variants);
-            if (take == last[k]) take = take % rule.variants + 1;
+            int variants = output.Variants(e.cue);
+            int take = 1 + (int)(Random01() * variants);
+            if (take == last[k]) take = take % variants + 1;
             Stop(i);
             float pitch = rule.Loop ? 1 : .991f + Random01() * .018f;
             float duration = output.Start(i, e.cue, take, pitch, rule.Loop ? Random01() : 0);
@@ -285,7 +290,7 @@ namespace Genesis.Sound
                 if (v.blocked) volume *= .63f;
                 float pan = rule.Spatial ? (float)(((at.x+.5-ear.x)*ear.rightX + (at.z+.5-ear.z)*ear.rightZ) /
                     Math.Max(3 + ear.height * .17, ear.Distance(at))) * .86f : 0;
-                float blend = rule.Loop ? Math.Min(1, dt * (rule.Spatial ? (volume > v.gain ? 3 : 6) : 1.65f)) : volume > 0 ? 1 : Math.Min(1, dt * 25);
+                float blend = rule.Loop ? Math.Min(1, dt * (rule.Spatial ? (volume > v.gain ? 3 : 6) : volume == 0 ? 3.6f : 1.65f)) : volume > 0 ? 1 : Math.Min(1, dt * 25);
                 v.gain += (volume - v.gain) * blend;
                 v.filter += ((v.blocked ? 3300 : 22000) - v.filter) * Math.Min(1, dt * 12);
                 if (volume == 0 && v.gain <= .0005f) { Stop(i); continue; }

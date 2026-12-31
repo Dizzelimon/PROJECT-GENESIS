@@ -90,6 +90,7 @@ static partial class Program
         if (args.Length == 2 && args[0]=="route") { Route(args[1]); return; }
         Stress();
         Motion();
+        EnvironmentChecks();
         Construction();
         foreach (int seed in new[] {7841,3559}) foreach (int n in new[] {20,40,100}) Replay(seed,n);
         Console.WriteLine("Use route <fresh output.wav> for the offline 60 s reference.");

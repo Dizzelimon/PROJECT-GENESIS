@@ -8,6 +8,16 @@ namespace Genesis.Sound
     public enum Cue
     {
         Wind, Grass, Leaves, River, Hearth, Bird, Splash, Soil, Board, Mallet, Reap, Sheaf, Unload,
+        Needles, DryGrass, RockWind, Sand, Insects, Marsh, Jungle,
+        Tundra, Powder, Lake, Surf, Stream, Rapids, Rain,
+        RainLeaves, RainWater, RainRoof, RainHeavy, Gust, Mud, Stone,
+        Snow, Wade, Cloth, Breath, Bite, Sip, Chat,
+        Reaction, Laugh, Play, Workers, Sheep, Deer, Boar,
+        Hare, Fox, Hoof, Paw, Graze, Herd, Plough,
+        Sow, Crop, Grain, Mill, Dough, Oven, Axe,
+        Branch, TreeFall, Pick, Gravel, Saw, Anvil, Bellows,
+        Masonry, Section, Winch, Bucket, Door, Shutter, Bridge,
+        Market, Cart, Harness,
         Count
     }
 
@@ -74,6 +84,73 @@ namespace Genesis.Sound
                 case Cue.Reap: return new SoundRule(Channel.Craft, Trigger.Contact, 5, 19, .235f, .36f, 3, Surface.Straw);
                 case Cue.Sheaf: return new SoundRule(Channel.Craft, Trigger.Result, 3, 14, .18f, .45f, 2, Surface.Straw);
                 case Cue.Unload: return new SoundRule(Channel.Craft, Trigger.Result, 2, 18, .38f, .38f, 2);
+                // No variants until the corresponding isolated takes pass audition.
+                case Cue.Needles: return new SoundRule(Channel.Nature, Trigger.Bed, 0, 0, .11f, 0, 1);
+                case Cue.DryGrass: return new SoundRule(Channel.Nature, Trigger.Bed, 0, 0, .12f, 0, 1);
+                case Cue.RockWind: return new SoundRule(Channel.Nature, Trigger.Bed, 0, 0, .14f, 0, 1);
+                case Cue.Sand: return new SoundRule(Channel.Nature, Trigger.Bed, 0, 0, .11f, 0, 1);
+                case Cue.Insects: return new SoundRule(Channel.Nature, Trigger.Bed, 0, 0, .09f, 0, 1);
+                case Cue.Marsh: return new SoundRule(Channel.Nature, Trigger.Bed, 0, 0, .115f, 0, 1);
+                case Cue.Jungle: return new SoundRule(Channel.Nature, Trigger.Bed, 0, 0, .115f, 0, 1);
+                case Cue.Tundra: return new SoundRule(Channel.Nature, Trigger.Bed, 0, 0, .09f, 0, 1);
+                case Cue.Powder: return new SoundRule(Channel.Nature, Trigger.Bed, 0, 0, .08f, 0, 1);
+                case Cue.Lake: return new SoundRule(Channel.Nature, Trigger.Bed, 0, 28, .25f, 0, 2);
+                case Cue.Surf: return new SoundRule(Channel.Nature, Trigger.Bed, 0, 55, .3f, 0, 2);
+                case Cue.Stream: return new SoundRule(Channel.Nature, Trigger.Bed, 0, 23, .23f, 0, 2);
+                case Cue.Rapids: return new SoundRule(Channel.Nature, Trigger.Bed, 0, 42, .31f, 0, 2);
+                case Cue.Rain: return new SoundRule(Channel.Nature, Trigger.Bed, 0, 0, .21f, 0, 1);
+                case Cue.RainLeaves: return new SoundRule(Channel.Nature, Trigger.Bed, 0, 0, .14f, 0, 1);
+                case Cue.RainWater: return new SoundRule(Channel.Nature, Trigger.Bed, 0, 0, .13f, 0, 1);
+                case Cue.RainRoof: return new SoundRule(Channel.Nature, Trigger.Bed, 0, 23, .18f, 0, 2);
+                case Cue.RainHeavy: return new SoundRule(Channel.Nature, Trigger.Bed, 0, 0, .2f, 0, 1);
+                case Cue.Gust: return new SoundRule(Channel.Nature, Trigger.Environment, 0, 0, .2f, 4, 1);
+                case Cue.Mud: return new SoundRule(Channel.People, Trigger.Contact, 0, 11, .17f, .16f, 3, Surface.Mud);
+                case Cue.Stone: return new SoundRule(Channel.People, Trigger.Contact, 0, 15, .2f, .16f, 4, Surface.Stone);
+                case Cue.Snow: return new SoundRule(Channel.People, Trigger.Contact, 0, 10, .16f, .16f, 3, Surface.Snow);
+                case Cue.Wade: return new SoundRule(Channel.People, Trigger.Contact, 0, 14, .19f, .16f, 3, Surface.Shallows);
+                case Cue.Cloth: return new SoundRule(Channel.People, Trigger.Contact, 0, 7, .11f, .5f, 2);
+                case Cue.Breath: return new SoundRule(Channel.People, Trigger.Contact, 0, 5, .08f, 1.8f, 2);
+                case Cue.Bite: return new SoundRule(Channel.People, Trigger.Contact, 0, 8, .1f, .8f, 2);
+                case Cue.Sip: return new SoundRule(Channel.People, Trigger.Contact, 0, 8, .12f, .9f, 2);
+                case Cue.Chat: return new SoundRule(Channel.People, Trigger.Bed, 0, 16, .13f, 0, 2);
+                case Cue.Reaction: return new SoundRule(Channel.People, Trigger.Result, 0, 12, .13f, 1.5f, 2);
+                case Cue.Laugh: return new SoundRule(Channel.People, Trigger.Result, 0, 19, .18f, 3, 2);
+                case Cue.Play: return new SoundRule(Channel.People, Trigger.Bed, 0, 26, .15f, 0, 2);
+                case Cue.Workers: return new SoundRule(Channel.Craft, Trigger.Bed, 0, 62, .16f, 0, 2);
+                case Cue.Sheep: return new SoundRule(Channel.Animals, Trigger.Result, 0, 32, .22f, 1.2f, 2);
+                case Cue.Deer: return new SoundRule(Channel.Animals, Trigger.Result, 0, 46, .25f, 2, 2);
+                case Cue.Boar: return new SoundRule(Channel.Animals, Trigger.Result, 0, 33, .22f, 1.6f, 2);
+                case Cue.Hare: return new SoundRule(Channel.Animals, Trigger.Result, 0, 12, .12f, 2, 1);
+                case Cue.Fox: return new SoundRule(Channel.Animals, Trigger.Result, 0, 45, .21f, 2, 2);
+                case Cue.Hoof: return new SoundRule(Channel.Animals, Trigger.Contact, 0, 20, .2f, .18f, 3);
+                case Cue.Paw: return new SoundRule(Channel.Animals, Trigger.Contact, 0, 9, .11f, .2f, 2);
+                case Cue.Graze: return new SoundRule(Channel.Animals, Trigger.Contact, 0, 9, .09f, .9f, 2);
+                case Cue.Herd: return new SoundRule(Channel.Animals, Trigger.Bed, 0, 48, .14f, 0, 2);
+                case Cue.Plough: return new SoundRule(Channel.Craft, Trigger.Contact, 0, 20, .19f, .5f, 3, Surface.Soil);
+                case Cue.Sow: return new SoundRule(Channel.Craft, Trigger.Contact, 0, 11, .13f, .6f, 2);
+                case Cue.Crop: return new SoundRule(Channel.Nature, Trigger.Bed, 0, 20, .12f, 0, 2);
+                case Cue.Grain: return new SoundRule(Channel.Craft, Trigger.Result, 0, 16, .17f, .5f, 2);
+                case Cue.Mill: return new SoundRule(Channel.Craft, Trigger.Bed, 0, 33, .23f, 0, 2);
+                case Cue.Dough: return new SoundRule(Channel.Craft, Trigger.Contact, 0, 10, .12f, .4f, 3);
+                case Cue.Oven: return new SoundRule(Channel.Craft, Trigger.Bed, 0, 16, .16f, 0, 2);
+                case Cue.Axe: return new SoundRule(Channel.Craft, Trigger.Contact, 0, 38, .33f, .35f, 4, Surface.Timber);
+                case Cue.Branch: return new SoundRule(Channel.Craft, Trigger.Result, 0, 24, .23f, 1, 2);
+                case Cue.TreeFall: return new SoundRule(Channel.Craft, Trigger.Result, 0, 68, .4f, 1.2f, 2, Surface.Timber);
+                case Cue.Pick: return new SoundRule(Channel.Craft, Trigger.Contact, 0, 35, .26f, .38f, 3, Surface.Stone);
+                case Cue.Gravel: return new SoundRule(Channel.Craft, Trigger.Result, 0, 19, .18f, .4f, 2, Surface.Stone);
+                case Cue.Saw: return new SoundRule(Channel.Craft, Trigger.Contact, 0, 22, .21f, .4f, 2, Surface.Timber);
+                case Cue.Anvil: return new SoundRule(Channel.Craft, Trigger.Contact, 0, 34, .29f, .38f, 3, Surface.Metal);
+                case Cue.Bellows: return new SoundRule(Channel.Craft, Trigger.Bed, 0, 21, .16f, 0, 2);
+                case Cue.Masonry: return new SoundRule(Channel.Craft, Trigger.Contact, 0, 24, .24f, .42f, 3, Surface.Stone);
+                case Cue.Section: return new SoundRule(Channel.Craft, Trigger.Result, 0, 34, .24f, .6f, 2);
+                case Cue.Winch: return new SoundRule(Channel.Craft, Trigger.Contact, 0, 18, .16f, .8f, 2);
+                case Cue.Bucket: return new SoundRule(Channel.Craft, Trigger.Result, 0, 16, .16f, .6f, 2);
+                case Cue.Door: return new SoundRule(Channel.Craft, Trigger.Result, 0, 16, .13f, .4f, 2);
+                case Cue.Shutter: return new SoundRule(Channel.Craft, Trigger.Result, 0, 15, .12f, .6f, 2);
+                case Cue.Bridge: return new SoundRule(Channel.Craft, Trigger.Contact, 0, 16, .16f, .6f, 2);
+                case Cue.Market: return new SoundRule(Channel.People, Trigger.Bed, 0, 45, .14f, 0, 1);
+                case Cue.Cart: return new SoundRule(Channel.Craft, Trigger.Bed, 0, 30, .22f, 0, 2);
+                case Cue.Harness: return new SoundRule(Channel.Animals, Trigger.Contact, 0, 19, .14f, .42f, 2);
                 default: return default;
             }
         }

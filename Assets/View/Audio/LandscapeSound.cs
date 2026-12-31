@@ -5,7 +5,8 @@ namespace Genesis.Sound
     // One observer, no retained World, Life, frame, inhabitants or terrain references.
     public sealed class LandscapeSound
     {
-        float nextRead, bird, splash;
+        float nextRead, bird, splash, gust;
+        readonly float[] habitats = new float[(int)Habitat.Snow + 1];
         uint state;
         long serial;
         readonly Cell[] water = new Cell[49];
@@ -17,6 +18,7 @@ namespace Genesis.Sound
             nextRead = 0;
             bird = .9f;
             splash = .7f;
+            gust = 4;
             state = (uint)seed ^ 0x8162AB45u;
         }
 
@@ -33,22 +35,29 @@ namespace Genesis.Sound
             nextRead -= dt;
             bird -= dt;
             splash -= dt;
+            gust -= dt;
             if (nextRead > 0) return;
             nextRead = .2f;
             int waters = 0, leaves = 0;
-            float canopy = 0, sum = 0;
+            float canopy = 0, sum = 0, fir = 0;
+            Array.Clear(habitats,0,habitats.Length);
+            var anchor = new Cell(Atlas.Floor(ear.Center.x+2,5)*5,Atlas.Floor(ear.Center.z+2,5)*5);
             for (int z = -3; z <= 3; z++)
                 for (int x = -3; x <= 3; x++)
                 {
-                    var p = ear.Center.Offset(x*5, z*5);
+                    var p = anchor.Offset(x*5, z*5);
                     if (grid != null && !grid.Contains(Atlas.Chunk(p))) continue;
                     Tile t = sim.atlas.Read(p, sim.edits);
-                    float weight = 1f / (2 + x*x + z*z);
+                    float distance = ear.Distance(p);
+                    float weight = Math.Max(0, 1-distance/19);
+                    weight *= weight;
+                    habitats[(int)t.biome] += weight;
                     sum += weight;
                     if (t.Tree)
                     {
                         trees[leaves++] = p;
-                        canopy += weight;
+                        if (t.cover==Cover.Fir) fir+=weight;
+                        else canopy += weight;
                     }
                     if (t.Wet)
                     {
@@ -57,7 +66,39 @@ namespace Genesis.Sound
                     }
                 }
             if (sum == 0) return;
-            Bed(stage, Cue.Wind, -6, ear.Center, Math.Min(1, .32f + ear.height / 79 + (weather == WeatherKind.Storm ? .4f * intensity : 0)));
+            float rain = weather == WeatherKind.Rain || weather == WeatherKind.Storm ?
+                Math.Max(0,Math.Min(1,intensity)) : 0;
+            float open = 0;
+            for (int i=0; i<habitats.Length; i++)
+            {
+                float amount = habitats[i]/sum;
+                if (amount<=0) continue;
+                Profile((Habitat)i,season,out Cue accent,out float wind);
+                open += wind*amount;
+                if (accent!=Cue.Count && accent!=Cue.Needles && accent!=Cue.Leaves)
+                    Bed(stage,accent,-80-(int)accent,ear.Center,amount);
+            }
+            float strengthWind = Math.Min(1,open + ear.height/85 + (weather==WeatherKind.Storm ? .4f*rain : 0));
+            Bed(stage,Cue.Wind,-6,ear.Center,strengthWind);
+            if (gust<=0 && strengthWind>.68f)
+            {
+                stage.Submit(new SoundEvent(Cue.Gust,-9,ear.Center,ear.minute,++serial,power:strengthWind),Trigger.Environment);
+                gust = 8+Next()*16;
+            }
+            if (fir>0) Bed(stage,Cue.Needles,-7,ear.Center,Math.Min(1,fir*4/sum));
+            if (season!=3 && (sim.w.Hour>=20 || sim.w.Hour<5) && sim.w.weather.degrees>7)
+            {
+                float bugs = habitats[(int)Habitat.Meadow]+habitats[(int)Habitat.Grove]+
+                    habitats[(int)Habitat.Wetland]+habitats[(int)Habitat.Jungle]+habitats[(int)Habitat.Savannah];
+                Bed(stage,Cue.Insects,-8,ear.Center,Math.Min(1,bugs/sum)*(1-rain));
+            }
+            if (rain>0)
+            {
+                Bed(stage,Cue.Rain,-21,ear.Center,rain);
+                Bed(stage,Cue.RainLeaves,-22,ear.Center,rain*Math.Min(1,(canopy+fir)*4/sum));
+                Bed(stage,Cue.RainWater,-23,ear.Center,rain*Math.Min(1,waters/15f));
+                if (rain>.7f) Bed(stage,Cue.RainHeavy,-24,ear.Center,(rain-.7f)*3.3f);
+            }
             if (leaves > 0)
             {
                 float strength = Math.Min(1, canopy * 4 / sum) * (season == 3 ? .24f : 1);
@@ -79,16 +120,51 @@ namespace Genesis.Sound
                 if (splash <= 0 && ear.Distance(water[near]) < 8 && waters < 48)
                 {
                     var p = water[near];
-                    if (Shore(sim, p))
+                    if (TryBank(sim,p,out var shore) && (grid==null || grid.Contains(Atlas.Chunk(shore))))
                     {
-                        stage.Submit(new SoundEvent(Cue.Splash, -5, p, ear.minute, ++serial), Trigger.Environment);
+                        stage.Submit(new SoundEvent(Cue.Splash, -5, shore, ear.minute, ++serial), Trigger.Environment);
                         splash = 3.7f + Next()*5;
                     }
                 }
             }
-            foreach (var h in sim.w.houses)
-                if (h.integrity041 > 0 && h.kind == Structure.Hearth && ear.Distance(h.at) < 20)
-                    Bed(stage, Cue.Hearth, h.id, h.at, 1);
+            SettlementSound.Read(sim.w,stage,rain);
+        }
+
+        public static void Profile(Habitat biome, int season, out Cue accent, out float wind)
+        {
+            bool cold = season == 3;
+            (accent,wind) = biome switch
+            {
+                Habitat.Ocean => (Cue.Count,.48f),
+                Habitat.Lake => (Cue.Count,.32f),
+                Habitat.River => (Cue.Count,.27f),
+                Habitat.Beach => (Cue.Sand,.41f),
+                Habitat.Wetland => (cold ? Cue.Powder : Cue.Marsh,.22f),
+                Habitat.Dune => (Cue.Sand,.5f),
+                Habitat.Savannah => (Cue.DryGrass,.35f),
+                Habitat.Jungle => (Cue.Jungle,.19f),
+                Habitat.Prairie => (Cue.DryGrass,.41f),
+                Habitat.Meadow => (cold ? Cue.Count : Cue.DryGrass,.29f),
+                Habitat.Grove => (Cue.Leaves,.24f),
+                Habitat.Pines => (Cue.Needles,.31f),
+                Habitat.Taiga => (Cue.Needles,.38f),
+                Habitat.Tundra => (Cue.Tundra,.44f),
+                Habitat.Alpine => (Cue.RockWind,.54f),
+                Habitat.Snow => (Cue.Powder,.25f),
+                _ => (Cue.Count,.2f)
+            };
+        }
+
+        static bool TryBank(Life sim, Cell at, out Cell result)
+        {
+            for (int d=0; d<=4; d++)
+                for (int dir=0; dir<4; dir++)
+                {
+                    result = at.Offset(dir==0 ? d : dir==1 ? -d : 0,dir==2 ? d : dir==3 ? -d : 0);
+                    if (sim.atlas.Read(result,sim.edits).Wet && Shore(sim,result)) return true;
+                }
+            result = default;
+            return false;
         }
 
         static bool Shore(Life sim, Cell p)
@@ -117,7 +193,8 @@ namespace Genesis.Sound
 
         void Water(SoundStage stage, int i, int source, float power)
         {
-            if (type[i] == Habitat.River) Bed(stage, Cue.River, source, water[i], power);
+            Cue cue = type[i] == Habitat.River ? Cue.River : type[i] == Habitat.Ocean ? Cue.Surf : Cue.Lake;
+            Bed(stage,cue,source,water[i],power);
         }
     }
 }

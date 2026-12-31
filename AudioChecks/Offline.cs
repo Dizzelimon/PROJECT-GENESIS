@@ -43,6 +43,7 @@ sealed class Offline : ISoundOutput
         }
     }
 
+    public int Variants(Cue cue) => Catalog.Rule(cue).variants;
     public float Start(int slot, Cue cue, int variant, float pitch, float offset)
     {
         if (!clips.TryGetValue((cue,variant), out var data)) return 0;

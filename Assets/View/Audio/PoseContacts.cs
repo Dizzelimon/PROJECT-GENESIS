@@ -51,6 +51,10 @@ namespace Genesis.Sound
                     Surface.Grass => Cue.Grass,
                     Surface.Soil => Cue.Soil,
                     Surface.Timber => Cue.Board,
+                    Surface.Stone => Cue.Stone,
+                    Surface.Mud => Cue.Mud,
+                    Surface.Snow => Cue.Snow,
+                    Surface.Shallows => Cue.Wade,
                     _ => Cue.Count
                 };
                 return foot != Cue.Count && stage.Submit(new SoundEvent(foot,id,at,ear.minute,++serial,surface), Trigger.Contact,true);
@@ -58,6 +62,15 @@ namespace Genesis.Sound
             if (!working || goal != old.goal) return false;
             Cue impact = goal switch
             {
+                ActionKind.Chop when surface == Surface.Timber => Cue.Axe,
+                ActionKind.Mine when surface == Surface.Stone => Cue.Pick,
+                ActionKind.Forge when surface == Surface.Metal => Cue.Anvil,
+                ActionKind.Repair when surface == Surface.Stone => Cue.Masonry,
+                ActionKind.Build when surface == Surface.Stone => Cue.Masonry,
+                ActionKind.Plant => Cue.Sow,
+                ActionKind.Bake => Cue.Dough,
+                ActionKind.Eat => Cue.Bite,
+                ActionKind.Drink => Cue.Sip,
                 ActionKind.Harvest when surface == Surface.Straw => Cue.Reap,
                 ActionKind.Build when surface == Surface.Timber => Cue.Mallet,
                 ActionKind.Repair when surface == Surface.Timber => Cue.Mallet,

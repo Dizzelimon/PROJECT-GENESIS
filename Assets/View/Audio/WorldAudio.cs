@@ -216,6 +216,7 @@ namespace Genesis.Sound
                 }
         }
 
+        public int Variants(Cue cue) => Catalog.Rule(cue).variants;
         public float Start(int slot, Cue cue, int variant, float pitch, float offset)
         {
             var items = bank[(int)cue];
