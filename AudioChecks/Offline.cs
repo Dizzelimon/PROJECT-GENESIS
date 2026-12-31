@@ -43,6 +43,7 @@ sealed class Offline : ISoundOutput
         }
     }
 
+    public bool Remove(Cue cue, int variant) => clips.Remove((cue,variant));
     public int Variants(Cue cue) => Catalog.Rule(cue).variants;
     public float Start(int slot, Cue cue, int variant, float pitch, float offset)
     {

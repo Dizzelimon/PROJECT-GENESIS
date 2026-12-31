@@ -39,12 +39,17 @@ static partial class Program
                     distance = point.Distance(square);
                     bank = point;
                 }
-                if (!tile.Tree || point.Distance(square) < 30) continue;
+                if (!tile.Tree || tile.cover==Cover.Fir || point.Distance(square)<30 || tile.biome!=Habitat.Grove) continue;
+                var origin = new Cell(Atlas.Floor(point.x+2,5)*5,Atlas.Floor(point.z+2,5)*5);
                 int weight = 0;
                 for (int a=-3; a<=3; a++) for (int b=-3; b<=3; b++)
-                    if (sim.atlas.Read(point.Offset(a*5,b*5),sim.edits).Tree) weight++;
+                    {
+                    var sample=sim.atlas.Read(origin.Offset(a*5,b*5),sim.edits);
+                    if (sample.Tree && sample.cover!=Cover.Fir) weight+=20-a*a-b*b;
+                }
                 if (trees < weight) { trees = weight; forest = point; }
             }
+        Check(trees>0 && distance<int.MaxValue,"real route anchors");
         var output = new Offline(60);
         var stage = new SoundStage(output, new Levels());
         var scene = new LandscapeSound();
@@ -84,9 +89,18 @@ static partial class Program
         Check(peak < .89f && stage.Missing == 0,"route");
         output.Write(path);
         stage.Close();
+        Check(output.Remove(Cue.Hearth,1),"remove actual in-memory clip");
+        stage.Begin(new Ear(square.x,square.z,3,1,0,w.minute,1),.1f);
+        stage.Submit(new SoundEvent(Cue.Hearth,1,square,w.minute,0),Trigger.Bed);
+        stage.Submit(new SoundEvent(Cue.Unload,2,square,w.minute,1),Trigger.Result);
+        stage.Commit(w);
+        Check(stage.Missing==1 && stage.Active==1,"missing clip must not silence its neighbour");
+        stage.Close();
+        Console.WriteLine("PASS one decoded asset removed, neighbouring voice started");
     }
     static void Main(string[] args)
     {
+        if (args.Length == 1 && args[0]=="bench") { LongRuns(); return; }
         if (args.Length == 2 && args[0]=="route") { Route(args[1]); return; }
         Stress();
         Motion();
