@@ -66,6 +66,7 @@ namespace Genesis
         readonly Dictionary<Cell, Edit> edits;
         public Cell origin;
         float elevation, range;
+        double lastX, lastZ;
         public WorldView(World w, Dictionary<Cell, Edit> edits)
         {
             map = new Atlas(w.seed);
@@ -92,26 +93,38 @@ namespace Genesis
         public float Height(Cell at) => map.Read(at, edits).y * Atlas.Rise;
         public Vector3 Local(double x, double z, float y) => new Vector3((float)(x - origin.x), y, (float)(z - origin.z));
         Vector3 previousMouse;
-        public bool Fly(float dt, float sensitivity, bool blocked)
+        bool dragging, rotating;
+        public bool Fly(float dt, float sensitivity, bool pointerBlocked, bool keysBlocked)
         {
             Vector3 movement = Input.mousePosition - previousMouse;
             previousMouse = Input.mousePosition;
-            if (blocked)
-                return false;
-            if (Input.GetMouseButton(1) || Input.GetMouseButton(2))
+            if (Input.GetMouseButtonDown(2)) dragging = !pointerBlocked;
+            if (Input.GetMouseButtonDown(1)) rotating = !pointerBlocked;
+            dragging &= Input.GetMouseButton(2);
+            rotating &= Input.GetMouseButton(1);
+            bool moved = false;
+            if (!keysBlocked)
+            {
+                int Axis(KeyCode plus, KeyCode altPlus, KeyCode minus, KeyCode altMinus) =>
+                    (Input.GetKey(plus) || Input.GetKey(altPlus) ? 1 : 0) -
+                    (Input.GetKey(minus) || Input.GetKey(altMinus) ? 1 : 0);
+                moved = Flight04.Move(lens,
+                    Axis(KeyCode.D, KeyCode.RightArrow, KeyCode.A, KeyCode.LeftArrow),
+                    Axis(KeyCode.W, KeyCode.UpArrow, KeyCode.S, KeyCode.DownArrow), dt,
+                    Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift),
+                    Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl));
+            }
+            if (pointerBlocked) return moved;
+            if (dragging && !Input.GetMouseButtonDown(2))
+            {
+                double pixel = 2 * range * Math.Tan(eye.fieldOfView * Math.PI / 360) / Math.Max(1,eye.pixelHeight);
+                moved |= Flight04.Pan(lens,-movement.x * pixel,
+                    -movement.y * pixel / Math.Max(.3,Math.Sin(lens.pitch * Math.PI / 180)));
+            }
+            if (rotating && !Input.GetMouseButtonDown(1))
             {
                 lens.yaw += movement.x * sensitivity * .25f;
                 lens.pitch = Mathf.Clamp(lens.pitch - movement.y * sensitivity * .25f, 19, 86);
-            }
-            float x = (Input.GetKey(KeyCode.D) ? 1 : 0) - (Input.GetKey(KeyCode.A) ? 1 : 0);
-            float z = (Input.GetKey(KeyCode.W) ? 1 : 0) - (Input.GetKey(KeyCode.S) ? 1 : 0);
-            if (x != 0 || z != 0)
-            {
-                lens.follow = 0;
-                var dir = Quaternion.Euler(0, lens.yaw, 0) * new Vector3(x, 0, z).normalized;
-                double speed = (Input.GetKey(KeyCode.LeftShift) ? 3 : 1) * dt * lens.zoom * .85;
-                lens.x += dir.x * speed;
-                lens.z += dir.z * speed;
             }
             float before = lens.zoom;
             lens.zoom = Mathf.Clamp(before * Mathf.Exp(-Input.mouseScrollDelta.y * .15f), 3.3f, 98);
@@ -121,15 +134,14 @@ namespace Genesis
                 lens.x += (point.x + (double)origin.x - lens.x) * (1 - lens.zoom / before);
                 lens.z += (point.z + (double)origin.z - lens.z) * (1 - lens.zoom / before);
             }
-            return x != 0 || z != 0 || lens.zoom != before;
+            return moved || lens.zoom != before;
         }
         public void Frame(int minute, int radius, float dt, PresentationFrame frame, float motion, int quality)
         {
-            lens.x = Math.Max(-900000000, Math.Min(900000000, lens.x));
-            lens.z = Math.Max(-900000000, Math.Min(900000000, lens.z));
-            var pos = new Cell((int)Math.Floor(lens.x), (int)Math.Floor(lens.z));
+            Flight04.Bound(lens);
+            var pos = Flight04.Position(lens);
             var center = Atlas.Chunk(pos);
-            if (pos.Distance(origin) > 240)
+            if (Math.Abs(pos.x-origin.x) > 240 || Math.Abs(pos.z-origin.z) > 240)
             {
                 origin = pos;
                 foreach (var kv in chunks)
@@ -137,7 +149,9 @@ namespace Genesis
             }
             grid.Pump(center, radius, Prepare, Show, Unload);
             sun.shadows = quality == 0 ? LightShadows.None : quality == 1 ? LightShadows.Hard : LightShadows.Soft;
-            float f = 1 - Mathf.Exp(-dt * 12);
+            float f = Math.Abs(lens.x-lastX) > 48 || Math.Abs(lens.z-lastZ) > 48 ? 1 : 1 - Mathf.Exp(-dt * 12);
+            lastX = lens.x;
+            lastZ = lens.z;
             var t = map.Read(pos, edits);
             elevation = Mathf.Lerp(elevation, Math.Max(t.y, t.water) * Atlas.Rise + .72f, f);
             var rotation = Quaternion.Euler(lens.pitch, lens.yaw, 0);

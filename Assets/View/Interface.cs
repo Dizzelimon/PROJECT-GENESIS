@@ -93,9 +93,11 @@ namespace Genesis
             height = Screen.height / k;
             if (menu)
                 Menu();
+            else if (sim != null && surveying)
+                AtlasPanel();
             else if (sim != null && !hidden)
                 Hud();
-            if (!hidden && Time.realtimeSinceStartup < toastUntil)
+            if (!hidden && !surveying && Time.realtimeSinceStartup < toastUntil)
             {
                 Panel(width * .5f - 246, height - 119, 492, 40, Ink);
                 Text(width * .5f - 240, height - 119, 480, 40, toast, button, Gold);
@@ -246,7 +248,7 @@ namespace Genesis
                 Select(0);
                 journal = open;
             }
-            if (mark != null && Tap(355, bottom, 82, 37, ru["back"])) ReturnToMark();
+            if (W.returnPoint04 != null && Tap(355, bottom, 82, 37, ru["back"])) ReturnToMark();
             if (Tap(444, bottom, 84, 37, ru["photo"])) ToggleOverlay(true);
             Text(548, height - 58, width - 554, 27, ru["shortcuts"], small, Muted);
             Text(548, height - 32, width - 554, 27, ru["observer"], small, Mint);
@@ -258,6 +260,7 @@ namespace Genesis
             }
             if (view.grid.Count < 9) Text(width * .5f - 135, height * .5f, 270, 45, ru["loadChunks"], button);
             MiniMap();
+            ExplorationBadge();
             if (!journal && !roster && selected == 0) return;
             var person = W.Citizen(selected);
             var house = W.HouseById(selected);

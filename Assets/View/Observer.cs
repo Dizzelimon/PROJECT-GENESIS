@@ -7,13 +7,12 @@ namespace Genesis
     {
         bool hidden, photo, beforePhoto;
         Cell? destination;
-        Lens mark;
         void ResetObserver()
         {
             hidden = photo = inscription = false;
             plateId = 0;
             destination = null;
-            mark = null;
+            CloseSurvey();
             scroll = Vector2.zero;
         }
         void ToggleOverlay(bool freeze = false)
@@ -28,24 +27,12 @@ namespace Genesis
                 paused = true;
             }
         }
-        void Remember()
-        {
-            var c = W.camera;
-            mark = new Lens { x = c.x, z = c.z, zoom = c.zoom, yaw = c.yaw, pitch = c.pitch };
-        }
+        void Remember() => Flight04.Remember(W);
         void ReturnToMark()
         {
-            if (mark == null) return;
-            var back = mark;
-            Remember();
-            destination = null;
-            var c = W.camera;
-            c.follow = 0;
-            c.x = back.x;
-            c.z = back.z;
-            c.zoom = back.zoom;
-            c.yaw = back.yaw;
-            c.pitch = back.pitch;
+            if (W.returnPoint04 == null) return;
+            Select(0);
+            Flight04.Back(W);
         }
         void Travel(float dt)
         {
@@ -71,7 +58,7 @@ namespace Genesis
             if (hidden) return photo && inscription && mouse.x / Scale < 470 && mouse.y / Scale < 195;
             float x = mouse.x / Scale, y = (Screen.height - mouse.y) / Scale;
             float w = Screen.width / Scale, h = Screen.height / Scale;
-            return y < 66 || y > h - 68 || MapArea.Contains(new Vector2(x, y)) ||
+            return y < 66 || y > h - 68 || (x >= 16 && x < 178 && y >= h-294 && y <= h-74) ||
                 (journal || roster || selected != 0) && x > w - 363 ||
                 metrics && y < 143 && x < 798 ||
                 Time.realtimeSinceStartup < toastUntil && Mathf.Abs(x - w / 2) < 251 && y > h - 122;
@@ -124,8 +111,8 @@ namespace Genesis
             var e = Event.current;
             if (e.type == EventType.MouseDown && e.button == 0 && new Rect(0, 0, w, w).Contains(e.mousePosition))
             {
-                var cell = from.Offset(Mathf.FloorToInt(size * e.mousePosition.x / w), Mathf.FloorToInt(size * (1 - e.mousePosition.y / w)));
-                if (view.grid.Contains(Atlas.Chunk(cell))) Focus(cell, W.camera.zoom);
+                var cell = from.Offset(Mathf.FloorToInt(size * e.mousePosition.x / w), size - 1 - Mathf.FloorToInt(size * e.mousePosition.y / w));
+                Focus(cell, W.camera.zoom);
                 e.Use();
             }
             GUI.EndGroup();

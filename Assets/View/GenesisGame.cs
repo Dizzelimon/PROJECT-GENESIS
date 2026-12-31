@@ -95,6 +95,7 @@ namespace Genesis
         }
         void DisposeWorld()
         {
+            CloseSurvey();
             population?.Dispose();
             view?.Dispose();
             population = null;
@@ -163,7 +164,8 @@ namespace Genesis
             float dt = Time.unscaledDeltaTime;
             if (!smoking && Input.GetKeyDown(KeyCode.Escape))
             {
-                if (confirm != null) confirm = null;
+                if (surveying) CloseSurvey();
+                else if (confirm != null) confirm = null;
                 else if (typing) Select(0);
                 else if (hidden) ToggleOverlay();
                 else if (options)
@@ -173,7 +175,17 @@ namespace Genesis
             }
             if (!menu)
             {
-                if (!smoking && !typing)
+                if (!smoking && !typing && !hidden && Input.GetKeyDown(KeyCode.M))
+                {
+                    if (surveying) CloseSurvey();
+                    else Survey(Flight04.Position(W.camera),8);
+                }
+                if (!smoking && surveying && Input.GetKeyDown(KeyCode.H))
+                {
+                    CloseSurvey();
+                    Home();
+                }
+                else if (!smoking && !typing && !surveying)
                 {
                     if (Input.GetKeyDown(KeyCode.F1) || Input.GetKeyDown(KeyCode.F9))
                         ToggleOverlay(Input.GetKeyDown(KeyCode.F9));
@@ -194,8 +206,8 @@ namespace Genesis
                         Follow(selected);
                 }
                 var m = Input.mousePosition;
-                bool blocked = smoking || OverUI(m);
-                if (view.Fly(dt, sensitivity, blocked || typing))
+                bool blocked = smoking || surveying || OverUI(m);
+                if (view.Fly(dt, sensitivity, blocked, smoking || typing || surveying))
                     destination = null;
                 if (Input.GetMouseButtonDown(0) && !blocked)
                     Select(population.Pick(m));
@@ -207,6 +219,7 @@ namespace Genesis
                     saveAt = Time.realtimeSinceStartup + 120;
                 }
             }
+            SurveyUpdate();
             RefreshPresentation();
             view.Frame(W.minute, radius, dt, frame, menu || paused ? 0 : dt, quality);
             population.Frame(menu || paused ? 0 : dt, radius, frame, speed);
