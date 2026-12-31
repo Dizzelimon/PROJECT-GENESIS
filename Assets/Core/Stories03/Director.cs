@@ -161,11 +161,11 @@ namespace Genesis
         }
         partial void Society();
         partial void Ambient();
-        partial void Develop(Thread03 arc);
+        partial void Develop(Thread03 a);
         partial void Government();
         partial void Archive();
-        partial void Consequence(Thread03 arc, string code, Page03 page);
-        partial void OtherFact(Signal03 message, ref bool handled);
+        partial void Consequence(Thread03 a, string code, Page03 page);
+        partial void OtherFact(Signal03 m, ref bool handled);
 
         Page03 Page(Thread03 a, string kind, string line, long id = 0, string certainty = "fact")
         {

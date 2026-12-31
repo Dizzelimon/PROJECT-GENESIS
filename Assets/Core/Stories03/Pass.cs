@@ -24,7 +24,10 @@ namespace Genesis
                 if (m.kind != "Completed" || m.amount <= 0)
                     Finish(arc, "failed", "Совет отозвал обещание. " + Reason(m.key));
                 else if (cargo)
+                {
+                    arc.quantity = m.amount;
                     Finish(arc, "relief", Name(arc.town) + " получает помощь от соседей. Город в долгу.");
+                }
                 else Finish(arc, arc.outcome, arc.plan);
                 return;
             }
@@ -117,7 +120,8 @@ namespace Genesis
                 if (Ready(a.witness))
                 {
                     s.know.Add(new Belief03 { who = a.judge, from = a.witness, version = s.truth, confidence = s.proof, minute = Now });
-                    s.verdict = s.truth == "theft" ? "unproven" : "cleared";
+                    s.verdict = s.truth == "frost" || s.truth == "storm" || s.truth == "flood" ? "cleared" : "unproven";
+                    if (s.verdict == "cleared") Correct(s, a);
                     if (s.verdict == "cleared") hearing.line += " Показания опровергают обвинение в краже.";
                 }
                 else s.verdict = "unproven";

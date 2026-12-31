@@ -91,6 +91,17 @@ static partial class Program
             var end = f.death ? "abandoned" : !f.open ? "inquiry" : f.annex || f.reject ? "failed" : "relief";
             Check(b.pending.All(a => a.family != "cargo") && pages.Last().kind == end, "winter " + end);
             Check(f.source + f.destination == 40 && f.destination == (end == "relief" ? 12 : 0), "food balance");
+            Check(pages.First().actors.Contains("p/1") && pages.First().actors.Contains("p/3"), "judge and trader");
+            var secret = b.secrets[0];
+            Check(!secret.know.Any(k => k.who == "p/3"), "secret leaked");
+            if (f.witness && !f.death)
+            {
+                Check(secret.verdict == "cleared" && secret.know.Any(k => k.who == "p/1"), "hearing");
+                Check(pages.Any(p => p.kind == "rumor" && p.audience.Count == 2), "relay");
+                Check(secret.know.All(k => k.version != secret.claim), "unrefuted");
+            }
+            if (end == "relief")
+                Check(b.voices.Find(x => x.id == "p/3").Bond("c/2").debt == 12, "reciprocity");
             Check(f.loads <= 1 && pages.Count(p => p.kind == "Completed") <= 1, "duplicate");
             if (!f.witness) Check(b.secrets[0].verdict == "unproven", "no evidence");
             if (verbose && resume)
