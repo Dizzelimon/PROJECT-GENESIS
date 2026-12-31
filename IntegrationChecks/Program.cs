@@ -90,7 +90,7 @@ partial class Program
             if(start.Equals(p.at))still++;
         }
         Console.WriteLine($"door seed=7841 p/{p.id} age={p.Age(w.Day)} home={p.home} start={start} end={p.at} doorMinutes={still} goal={p.goal} work={p.work} dead={p.dead}");
-        Check(!p.dead&&p.work==0,"child");
+        Check(!p.dead&&p.work==0&&still<1440,"child");
     }
     static void Main(string[] args)
     {

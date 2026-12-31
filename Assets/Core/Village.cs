@@ -5,7 +5,7 @@ namespace Genesis
 {
     public enum Structure
     {
-        Hearth, Well, Depot, Home, Field, Site
+        Hearth, Well, Depot, Home, Field, Site, MillHouse, Bakery, Workshop, Market, Hall, Granary, Watchtower
     }
     public enum Job
     {
@@ -17,14 +17,14 @@ namespace Genesis
     }
     public enum ActionKind
     {
-        Decide, Drink, Eat, Sleep, Rest, Chop, Mine, Plant, Harvest, Deliver, Build, Chat, Help, Tend, Care, Learn, Mill, Bake, Forge
+        Decide, Drink, Eat, Sleep, Rest, Chop, Mine, Plant, Harvest, Deliver, Build, Chat, Help, Tend, Care, Learn, Mill, Bake, Forge, Play, Visit, Guard
     }
     public enum Species
     {
         Sheep, Deer, Boar, Hare, Fox
     }
     [Serializable]
-    public class House
+    public partial class House
     {
         public int id, style, growth, progress;
         public Structure kind;

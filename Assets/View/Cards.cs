@@ -435,6 +435,8 @@ namespace Genesis
             else if (page == 3)
             {
                 Line(frame.decisionReason, true);
+                if(!p.dead) Line(p.Progress041());
+                for(int d=p.decisions041.Count-1;d>=0;d--) Line(p.decisions041[d]);
                 if (!p.dead && p.goal != ActionKind.Decide)
                 {
                     row += 4f;

@@ -287,6 +287,8 @@ namespace Genesis
                         break;
                     case ActionKind.Care:
                     case ActionKind.Learn:
+                    case ActionKind.Play:
+                    case ActionKind.Visit:
                     case ActionKind.Chat:
                     case ActionKind.Help:
                         rightArm = 48f + workWave * 20f;

@@ -72,8 +72,6 @@ namespace Genesis
             p.home = home;
             if (p.goal == ActionKind.Sleep || p.Age(w.Day) < 6)
                 Release(p);
-            if (p.Age(w.Day) < 6)
-                p.at = w.HouseById(home).Door;
             w.Record(text, "Relocated", p, null, why);
         }
         void Adopt(Person child)

@@ -75,6 +75,16 @@ namespace Genesis
             }
             return Free(prev) && prev.Equals(p.target);
         }
+        public int Distance041(Cell from,Cell to)
+        {
+            if(!Free(from) || !Reachable(to)) return -1;
+            int end=Index(to);
+            Flood(from,end);
+            if(back[end]==0)return -1;
+            int distance=0;
+            while(end!=Index(from)){distance++;end=back[end];}
+            return distance;
+        }
         public bool Route(Person p, Cell target)
         {
             p.path.Clear();

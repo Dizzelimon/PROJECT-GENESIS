@@ -108,14 +108,22 @@ namespace Genesis
                         continue;
                     }
                 }
-                if (Emergency(p) || p.path.Count > 0 && !nav.Step(p.at, p.path[p.path.Count - 1]))
+                bool blocked = Reconsider041(p) || p.path.Count > 0 && !nav.Step(p.at, p.path[p.path.Count - 1]);
+                if (blocked || Emergency(p))
                 {
+                    if (blocked)
+                    {
+                        p.failed041=p.target;
+                        p.cooldown041=w.minute+45;
+                        Trace041(p,"Пересмотр пути или цели");
+                    }
                     p.nextTask = p.goal;
                     Release(p);
                     w.interrupted++;
                 }
                 if (Waiting(p))
                     continue;
+                p.progressed041=w.minute;
                 if (p.goal == ActionKind.Decide)
                     Choose(p);
                 else if (p.path.Count > 0)
@@ -158,10 +166,24 @@ namespace Genesis
             int best = int.MinValue;
             void Offer(ActionKind goal, int utility, Cell at, int duration, int subject = 0)
             {
-                if (Exclusive(goal) && busy.Contains(at))
+                if (!nav.Reachable(at) || Exclusive(goal) && busy.Contains(at) ||
+                    p.cooldown041>w.minute && p.failed041.Equals(at) && utility<1800)
                     return;
                 // Continue a feasible production chain. Urgent needs still outrank this bonus.
                 int score = utility - p.at.Distance(at) * 3 + (p.nextTask == goal ? 75 : 0);
+                if (score <= best) return;
+                if (goal == ActionKind.Mill || goal == ActionKind.Bake || goal == ActionKind.Forge)
+                {
+                    int stations = goal == ActionKind.Mill ? 1+w.houses.FindAll(h=>h.kind==Structure.MillHouse).Count*2 :
+                        goal == ActionKind.Bake ? 1+w.houses.FindAll(h=>h.kind==Structure.Bakery).Count*2 : 1;
+                    if (w.people.FindAll(q=>!q.dead && q.goal==goal && q.id!=p.id).Count>=stations) return;
+                }
+                if (Exclusive(goal) || goal==ActionKind.Deliver)
+                {
+                    int distance=nav.Distance041(p.at,at);
+                    if (distance<0) return;
+                    score -= Math.Max(0,distance-p.at.Distance(at))*3;
+                }
                 if (score <= best)
                     return;
                 best = score;
@@ -172,7 +194,9 @@ namespace Genesis
             }
             var home = w.HouseById(p.home);
             bool night = w.Hour >= 22 || w.Hour < 5;
-            Offer(ActionKind.Rest, 95 + p.fatigue / 6, Square(p), 25);
+            var depot = Service041(Structure.Depot,p,this.depot);
+            var well = Service041(Structure.Well,p,this.well);
+            Offer(ActionKind.Rest, 95 + p.fatigue / 6, home.Door, 54);
             if (p.thirst > 440)
                 Offer(ActionKind.Drink, p.thirst + (p.thirst > 790 ? 4000 : 0), well.Door, 8);
             if (p.hunger > MealThreshold && w.food > meals)
@@ -186,17 +210,24 @@ namespace Genesis
             else if (p.Adult(w.Day))
             {
                 int work = (p.trait == Trait.Diligent ? 105 : 0) + (night ? -145 : 0) + w.Roll(70);
-                int Profession(Job job) => work + p.Skill(job) + (p.job == job ? 130 : 0);
-                Offer(ActionKind.Chat, p.social / 2 + (p.trait == Trait.Sociable ? 148 : 0), Square(p), 32);
+                int Profession(Job job) => work + (p.health-100)*2 + (w.durability>toolsHeld?20:0) - (w.weather.Stress?25:0) + p.Skill(job) + (p.job == job ? 130 : 0);
+                if (p.social>180 && !night)
+                {
+                    var relative=w.Citizen(p.partnerId) ?? w.Citizen(p.guardianId);
+                    if (relative!=null && !relative.dead && p.nextVisit041<=w.minute && relative.path.Count==0)
+                        Offer(ActionKind.Visit, p.social/2+142, relative.at,32,relative.id);
+                    if(w.people.FindAll(q=>q.goal==ActionKind.Chat).Count<Math.Max(4,w.Alive/4))
+                        Offer(ActionKind.Chat,p.social/2+(p.trait==Trait.Sociable?148:0),Yard041(p,fire.Door,2),42);
+                }
                 int n = w.Alive;
                 int targetFood = Math.Min(capacity, n * (w.Season == 2 ? 15 : 10));
                 int demand = w.food < 4 * n ? 860 : 405;
                 if (Grain >= seedFloor + 6 && w.food + w.flour * 2 < targetFood)
-                    Offer(ActionKind.Mill, Profession(Job.Farmer) + demand, depot.Door, 18);
+                    Offer(ActionKind.Mill, Profession(Job.Farmer) + demand, Service041(Structure.MillHouse,p,depot).Door, 18);
                 if (Flour >= 6 && w.food + 2 * flourHeld < targetFood)
-                    Offer(ActionKind.Bake, Profession(Job.Farmer) + demand + 30, fire.Door, 20);
+                    Offer(ActionKind.Bake, Profession(Job.Farmer) + demand + 30, Service041(Structure.Bakery,p,fire).Door, 20);
                 if (Wood >= 2 && Stone >= 2 && w.durability - toolsHeld < 6 && !w.people.Exists(q => q.goal == ActionKind.Forge))
-                    Offer(ActionKind.Forge, Profession(Job.Mason) + 456, depot.Door, 30);
+                    Offer(ActionKind.Forge, Profession(Job.Mason) + 456, Service041(Structure.Workshop,p,depot).Door, 30);
                 foreach (var h in w.houses)
                 {
                     if (h.kind == Structure.Field && (h.growth == 0 && Grain > 0 && w.weather.Plantable || h.growth == 300) && w.food + 2 * (w.grain + w.flour) < targetFood + 3 * n)
@@ -242,6 +273,7 @@ namespace Genesis
             if (!nav.Route(p, p.target))
             {
 
+                p.failed041=p.target; p.cooldown041=w.minute+45;
                 p.goal = ActionKind.Rest;
                 p.target = p.at;
                 p.remaining = 6;
@@ -291,6 +323,7 @@ namespace Genesis
                 w.emergencyShifts++;
                 p.decisionReason = text["Rations"] + " " + p.decisionReason;
             }
+            Begin041(p);
         }
         void Meet(Person p, Person other)
         {
@@ -424,7 +457,15 @@ namespace Genesis
                     if (h.progress == 4)
                         OpenBuilding(h, p);
                     break;
+                case ActionKind.Visit:
+                    Meet(p,w.Citizen(p.subject)); p.nextVisit041=w.minute+240;
+                    break;
+                case ActionKind.Play:
+                    p.social=Math.Max(0,p.social-100);
+                    Meet(p,w.Citizen(p.guardianId));
+                    break;
                 case ActionKind.Chat:
+                    p.social=Math.Max(0,p.social-120);
                     int start = w.Roll(w.people.Count);
                     for (int i = 0; i < w.people.Count; i++)
                     {
@@ -438,7 +479,7 @@ namespace Genesis
                     break;
                 case ActionKind.Help:
                     var other = w.Citizen(p.subject);
-                    if (other.dead || other.at.Distance(p.at) > 2)
+                    if (other==null || other.dead || other.at.Distance(p.at) > 2)
                         break;
                     other.fatigue = Math.Max(0, other.fatigue - 260);
                     other.health = Math.Min(100, other.health + 10);

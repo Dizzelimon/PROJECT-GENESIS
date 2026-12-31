@@ -258,10 +258,15 @@ namespace Genesis
         {
             if (p.Age(w.Day) < 6)
             {
-                p.goal = ActionKind.Rest;
-                p.target = p.at;
-                p.remaining = 48;
-                p.decisionReason = text["Nursery"];
+                var home=w.HouseById(p.home);
+                bool night=w.Hour<6 || w.Hour>=21;
+                bool play=p.Age(w.Day)>=2 && !night && p.sickUntil<=w.minute && p.thirst<650 && p.hunger<450 &&
+                    !w.people.Exists(q=>q.goal==ActionKind.Care && q.subject==p.id);
+                p.goal=play?ActionKind.Play:night || p.sickUntil>w.minute?ActionKind.Sleep:ActionKind.Rest;
+                p.target=play?Yard041(p,home.Door,1):home.Door;
+                p.remaining=play?32:night?120:48;
+                p.subject=0;
+                p.decisionReason=play?"Игра во дворе под присмотром":night?"Сон дома":text["Nursery"];
                 return;
             }
             if (w.minute < p.nextLesson || p.hunger > 350 || p.thirst > 440 || p.fatigue > 700 ||
