@@ -1,0 +1,100 @@
+{
+  "bird": {
+    "caption": {
+      "description": "A single small wild woodland songbird softly calling three to four times at dawn, short realistic varied bursts of chirps and trills each separated by two seconds of silence. Clean isolated centered perspective, no wind or reverb. Single source only, realistic high resolution sound effect. Pure isolation. No voice, no other animals, no score or music, no traffic or hum."
+    },
+    "seconds": 10,
+    "seed": 7848
+  },
+  "canopy": {
+    "caption": {
+      "description": "Long continuous soft broad stereo field recording looking up in a dense deciduous forest. Light breeze rustles thousands of aspen leaves overhead, gentle swells and fine airy fluttering, no microphone rumble. Consistent level through the loop point. No birds, no water. Single source only, realistic high resolution sound effect. Pure isolation. No voice, no other animals, no score or music, no traffic or hum."
+    },
+    "seconds": 24,
+    "seed": 7842
+  },
+  "cargo": {
+    "caption": {
+      "description": "Production foley of a full heavy canvas grain sack dropped onto barn planks, soft low thud and rustle of grain settling, three distinct variations several seconds apart, clean silent spaces between, dry close mic. Single source only, realistic high resolution sound effect. Pure isolation. No voice, no other animals, no score or music, no traffic or hum."
+    },
+    "seconds": 8,
+    "seed": 7849
+  },
+  "fire": {
+    "caption": {
+      "description": "Quiet small campfire, close warm popping logs and occasional tiny sparks, steady soft airy flame, dry low crackling. Constant perspective and level for a seamless loop, no wind, no wildlife. Single source only, realistic high resolution sound effect. Pure isolation. No voice, no other animals, no score or music, no traffic or hum."
+    },
+    "seconds": 18,
+    "seed": 7847
+  },
+  "grass": {
+    "caption": {
+      "description": "Dry isolated close detail of eight individual weighty soft leather boot footsteps through short lush meadow grass, blades spring back after each step. Slow deliberate walking, a little silence between each step, constant recording distance, absolutely still air. Single source only, realistic high resolution sound effect. Pure isolation. No voice, no other animals, no score or music, no traffic or hum."
+    },
+    "seconds": 8,
+    "seed": 7853
+  },
+  "mallet": {
+    "caption": {
+      "description": "Dry close mic foley. Six distinct individual strikes with a wooden mallet driving an oak peg into heavy solid wood. A single solid impact each hit followed by low wood resonance decay, silence between for a full second. Different strength each, not a rhythm. No metal, no room reverb. Single source only, realistic high resolution sound effect. Pure isolation. No voice, no other animals, no score or music, no traffic or hum."
+    },
+    "seconds": 9,
+    "seed": 7843
+  },
+  "peg": {
+    "caption": {
+      "description": "Three spaced distinct hits from a heavy wood mallet into a thick beam. Solid resonant woody bonk, low wooden decay, dry open air foley close up. Each different impact separated by a completely silent pause. No metal or reverb. Single source only, realistic high resolution sound effect. Pure isolation. No voice, no other animals, no score or music, no traffic or hum."
+    },
+    "seconds": 7,
+    "seed": 7854
+  },
+  "plank": {
+    "caption": {
+      "description": "Dry close mic foley of leather boots taking eight deliberate footsteps on slightly hollow thick old wooden floorboards. Soft weighty thumps with tiny creaks, each step separated by silence, no echo. Single source only, realistic high resolution sound effect. Pure isolation. No voice, no other animals, no score or music, no traffic or hum."
+    },
+    "seconds": 8,
+    "seed": 7846
+  },
+  "river": {
+    "caption": {
+      "description": "Isolated natural river ambience sound effect for a seamless loop. Field microphone just above stones on a grassy bank of a shallow gently flowing freshwater river, broad stereo, tiny rippling eddies rolling over pebbles over a smooth low lapping wash. Even constant level, no introduction or fade. Pure water only, no birds, wind, voices, footsteps, motor sounds or music."
+    },
+    "seconds": 22,
+    "seed": 7841
+  },
+  "sheaf": {
+    "caption": {
+      "description": "Isolated studio foley, bundled dry wheat stalks being gathered and lifted, four distinct short papery swishes as the straw rubs together, silence between each take, close detail, no wind. Single source only, realistic high resolution sound effect. Pure isolation. No voice, no other animals, no score or music, no traffic or hum."
+    },
+    "seconds": 8,
+    "seed": 7850
+  },
+  "soil": {
+    "caption": {
+      "description": "Clean close mic foley of a farm worker with worn leather boots walking slowly on dry gritty packed dirt, eight evenly spaced separate footfalls with alternating heel, toe and scuff and silence between, constant distance, outdoor dry perspective. Single source only, realistic high resolution sound effect. Pure isolation. No voice, no other animals, no score or music, no traffic or hum."
+    },
+    "seconds": 8,
+    "seed": 7845
+  },
+  "splash": {
+    "caption": {
+      "description": "Close up pure water foley, small irregular laps and splashes against smooth river stones, isolated soft wavelets with tiny bubbles on retreat each time, 4 distinct takes with silent gaps. Single source only, realistic high resolution sound effect. Pure isolation. No voice, no other animals, no score or music, no traffic or hum."
+    },
+    "seconds": 9,
+    "seed": 7851
+  },
+  "wheat": {
+    "caption": {
+      "description": "Six distinct separate takes of a sharp sickle swiftly slicing through a handful of dry ripe wheat. Individual close-up dry fibrous shearing swishes, then a soft papery rustle of stems settling. Single quick cut per take. Silence between each, no walking, no wind. Single source only, realistic high resolution sound effect. Pure isolation. No voice, no other animals, no score or music, no traffic or hum."
+    },
+    "seconds": 12,
+    "seed": 7844
+  },
+  "wind": {
+    "caption": {
+      "description": "Long unbroken seamless stereo field recording of a quiet open meadow breeze across a hill. Distant warm airy low soft wind gently gusting, with smooth swells rather than hiss, no whistling, no microphone distortion, no rustling leaves, rain, water, birds, or insects. Constant natural location perspective and texture across the ends. Single source only, realistic high resolution sound effect. Pure isolation. No voice, no other animals, no score or music, no traffic or hum."
+    },
+    "seconds": 26,
+    "seed": 7852
+  }
+}
