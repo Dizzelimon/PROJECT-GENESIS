@@ -50,6 +50,17 @@ partial class Program
         var at=road.path.First(p=>p.Distance(s.w.center)>=7 && !s.atlas.Read(p,s.edits).Wet);
         s.w.weather.until=s.w.minute+1800;s.w.weather.kind=WeatherKind.Clear;s.w.weather.moisture=5;s.w.weather.degrees=33;
         var slot=Save.Encode(s.w);
+        // Change just the departure time of the relief cart.
+        var late=Load(Save.Decode(slot));
+        late.StartThreat04("drought","c/1",at,680);
+        late.StartThreat04("fire","c/1",at,800);
+        Hour(late,2);
+        Check(late.w.frontier03.roads.Single().closed,"bridge still open");
+        var request=Order(late,"Incident","c/2","c/1","relief",4);
+        Hour(late);
+        var rejection=late.w.frontier03.orders.Single(o=>o.id==request.id);
+        Check(rejection.status=="Rejected" && rejection.result=="blocked","late appeal");
+        Console.WriteLine($"late departure #{request.id} {rejection.status} {rejection.result}");
         foreach(int rain in new[]{-1,1,3})
         {
             s=Load(Save.Decode(slot));
@@ -59,6 +70,16 @@ partial class Program
             var x=Order(s,"Incident","c/2","c/1","relief",4);
             Hour(s);
             var n=w.nature04;
+            var checkpoint=Resume(s);
+            var corpse=n.history.First(q=>q.id==fire.signal).people.First();
+            var injury=Order(checkpoint,"Incident","c/1",corpse,"injury",100);
+            injury.place="c/1";
+            long shower=checkpoint.Intervene04("rain",at,1000);
+            Hour(checkpoint);
+            int lostId=int.Parse(corpse.Substring(2));
+            Check(checkpoint.Person03(lostId).dead && !checkpoint.w.beliefs04.accounts.Any(ac=>ac.person==lostId &&
+                ac.fact==checkpoint.w.nature04.receipts.First(q=>q.id==shower).last),"dead witness");
+            s=Resume(s);w=s.w;n=w.nature04;
             var tr=w.frontier03.orders.Single(o=>o.id==x.id);
             Check(tr.status=="Accepted","cart "+tr.result);
             Console.WriteLine($"seed=7841 fire #{fire.signal} at {at} order #{x.id} accepted #{tr.accepted} witnesses={string.Join(",",n.history.First(q=>q.id==fire.signal).people)}");
@@ -77,7 +98,7 @@ partial class Program
                     Console.WriteLine($"hazard #{fire.signal} rain #{order} completed #{d.last} memory p/{memory.person} {memory.story} hope={reaction.hope} gratitude={reaction.gratitude}");
                 }
                 if(i==2)Check(w.frontier03.roads[0].closed==(rain!=1),"crossing");
-                if(i==3||i==7){s=Resume(s);w=s.w;n=w.nature04;}
+                if(i==3||i==6||i==7){s=Resume(s);w=s.w;n=w.nature04;}
             }
             Check((rain==1?n.damage==0:n.damage>0 && n.restored>0),"free="+s.Free03("c/1","stone")+"/"+s.Free03("c/1","wood")+" work="+n.ruins.FirstOrDefault()?.work+" damage/repair "+n.damage+"/"+n.restored);
             Check(n.displaced.All(q=>q.returned>0),"return");

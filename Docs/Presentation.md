@@ -52,7 +52,7 @@ public List<string> stockLines;
 ```powershell
 dotnet run -c Release --project Checks
 dotnet run -c Release --project VisualChecks
-.\Build-Windows.ps1 -Unity 'D:\6000.6.12f1\Editor\Unity.exe'
+.\Build-Windows.ps1 -Unity $env:UNITY_EDITOR
 ```
 
 Для проекта нужен Unity 6000.3.31f1 с URP 17.3.0. Указанная команда с установленной здесь 6000.6.12f1 применялась только к отдельной копии. Редактор обновляет её до URP 17.6.0. В интеграционной ветке версии оставлены исходными. При первом создании Dawn исправлен отказ редактора добавлять сцену к безымянной. Если открытая безымянная сцена содержит правки, подготовка ждёт её сохранения.
