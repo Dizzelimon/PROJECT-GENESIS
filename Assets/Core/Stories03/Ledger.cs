@@ -35,7 +35,7 @@ namespace Genesis
     public sealed class Town03
     {
         public string id = "", name = "", owner = "", occupying = "";
-        public int people, stamp;
+        public int people, stamp, tension;
         public long food, money;
         public List<string> leaders = new List<string>();
     }

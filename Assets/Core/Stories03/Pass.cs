@@ -21,6 +21,13 @@ namespace Genesis
                         "Приказ не исполнен. " + Reason(m.key);
                 Page(arc, m.kind, result, m.id);
                 if (m.kind == "Accepted") return;
+                if (arc.family == "weather")
+                {
+                    bool fire = m.kind == "Completed" && m.amount > 0;
+                    Finish(arc, fire ? "fire" : "averted", fire ? "Дозор подтверждает пожар." : "Пожар не подтверждён.");
+                    if (fire) Begin("Fire", arc.town, arc.lead, Candidate(arc.town, arc.lead), cause: arc.last, linked: arc.chain);
+                    return;
+                }
                 if (m.kind != "Completed" || m.amount <= 0)
                     Finish(arc, "failed", "Совет отозвал обещание. " + Reason(m.key));
                 else if (cargo)
@@ -28,7 +35,7 @@ namespace Genesis
                     arc.quantity = m.amount;
                     Finish(arc, "relief", Name(arc.town) + " получает помощь от соседей. Город в долгу.");
                 }
-                else Finish(arc, arc.outcome, arc.plan);
+                else Finish(arc, "unknown", "Исполнение зарегистрировано.");
                 return;
             }
             if (m.kind == "TradeLost")
@@ -95,6 +102,11 @@ namespace Genesis
             if (a.judge == "" || lead == "")
             {
                 Finish(a, "vacant", "Нет независимого судьи. Разбирательство отложено.");
+                return;
+            }
+            if (book.pending.Count >= 24 || voices[lead].Bond(a.judge)?.promise == "поручительство за стражу")
+            {
+                Finish(a, "prevented", "Открывать спор не стали. Запись об утрате сохранили.");
                 return;
             }
             book.pending.Add(a);

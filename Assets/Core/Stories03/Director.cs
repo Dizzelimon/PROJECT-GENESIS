@@ -24,6 +24,7 @@ namespace Genesis
         internal StoryDirector03(World w)
         {
             world = w;
+            bus = w.exchange03;
             book = w.story03;
             foreach (var t in book.towns) towns.Add(t.id, t);
             foreach (var v in book.voices) voices.Add(v.id, v);
