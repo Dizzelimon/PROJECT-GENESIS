@@ -162,6 +162,7 @@ partial class Program
     {
         string mode = args.FirstOrDefault() ?? "fast";
         WinterCases(mode=="winter");
+        Warfare(mode=="winter");
         if (mode!="winter") { Geography(); Economy(); Science(); }
         Console.WriteLine("PASS "+mode);
     }

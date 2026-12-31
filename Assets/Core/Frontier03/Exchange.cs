@@ -142,7 +142,15 @@ namespace Genesis
                 var people = Residents03(c);
                 c.population = people.Count(p => !p.dead);
                 c.dated = w.minute;
-                if (c.population == 0) continue;
+                if (c.population == 0)
+                {
+                    foreach (var p in people.Where(p => p.dead && !F03.deceased.Contains(p.id)))
+                    {
+                        F03.deceased.Add(p.id);
+                        Emit03("Death", c.id, P03(p), c.id, p.cause, 1);
+                    }
+                    continue;
+                }
                 var city = Emit03("City", c.id, c.occupation, c.id, c.name, c.population, snapshot:true);
                 foreach (var p in people.Where(p => !p.dead && p.Age(w.Day) >= 18)
                     .OrderByDescending(p => p.reputation).ThenBy(p => p.id).Take(3))

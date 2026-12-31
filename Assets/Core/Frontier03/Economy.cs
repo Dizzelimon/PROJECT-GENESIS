@@ -223,7 +223,7 @@ namespace Genesis
         void Death03(Person p,City03 c,string reason,long cause,long chain)
         {
             if (p.dead) return;
-            if (c.id=="c/1") Die(p,"Starved");
+            if (c.id=="c/1") { Die(p,reason); }
             else
             {
                 p.dead=true; p.health=0; p.deathDay=w.Day; p.cause=reason;

@@ -112,6 +112,7 @@ namespace Genesis
 
         bool Eligible03(City03 c, Person p)
         {
+            if (F03.trips.Any(t=>t.type=="prison" && t.party.Contains(p))) return false;
             if (c.jobs.Exists(j => j.worker == p.id) || p.dead || p.health < 55 || p.Age(w.Day) < 18 || p.Age(w.Day) > 65 ||
                 p.wood + p.stone + p.food + p.grain > 0 || p.hasTool || p.waitingUntil != 0 ||
                 p.goal != ActionKind.Rest && p.goal != ActionKind.Decide && p.goal != ActionKind.Chat ||

@@ -25,6 +25,7 @@ namespace Genesis
         public List<string> diagnostics = new List<string>();
         public List<Move03> moves = new List<Move03>();
         public List<int> deceased = new List<int>();
+        public List<Battle03> battles = new List<Battle03>();
         public List<Signal03> stops = new List<Signal03>();
     }
 
@@ -95,6 +96,14 @@ namespace Genesis
     }
 
     [Serializable]
+    public sealed class Battle03
+    {
+        public long id,order;
+        public int minute, men, morale, skill, gear, defenders, terrain, weather, walls, attack, defence, siege;
+        public string city, side, outcome;
+    }
+
+    [Serializable]
     public sealed class Trip03
     {
         public int id, step, due, speed = 10, wait, nextMeal, expires, price, fee, guards;
@@ -102,6 +111,9 @@ namespace Genesis
         public string type = "cart", phase = "loading", from, to, node, road = "", goal;
         public string source, recipient, item, sender, receiver, reason = "";
         public int amount, rations, escrow;
+        public string war, side, enemy;
+        public int gear, morale=80, experience, siege, daily, assembled;
+        public long returning;
         public List<Person> party = new List<Person>();
         public string Account => "v/" + id;
     }

@@ -157,7 +157,15 @@ namespace Genesis
             {
                 var t = F03.trips.Find(q => q.type == "cart" && q.from == c.id &&
                     q.item == "food" && (q.Account == x.target || q.source == x.target && x.key == "loss"));
-                if (t != null)
+                var army = F03.trips.Find(q => q.type=="army" && q.node==c.id && q.Account==x.target);
+                if (army!=null)
+                {
+                    n=Math.Min(army.rations,n);
+                    Post03(army.Account,x.key=="theft"?x.actor:"","food",n,x.key,x.id,true);
+                    army.rations-=n;
+                    army.cause=x.id;
+                }
+                else if (t != null)
                 {
                     n = Math.Min(t.amount,n);
                     Lose03(t,n,x.key,x.key == "theft" ? x.actor : "");
