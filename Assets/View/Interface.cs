@@ -142,9 +142,36 @@ namespace Genesis
 
         string query = "";
         int page, filter;
-        bool roster, typing, departed;
+        bool roster, typing, departed, about;
         System.Action confirm;
         string warning;
+        bool buildInfoLoaded;
+        string buildVersion, buildSha, buildBranch, buildUnity, buildUrp;
+
+        void EnsureBuildInfo()
+        {
+            if (buildInfoLoaded) return;
+            buildInfoLoaded = true;
+            buildVersion = string.IsNullOrEmpty(Application.version) ? "0.4.1" : Application.version;
+            buildSha = "dev";
+            buildBranch = "main";
+            buildUnity = Application.unityVersion;
+            buildUrp = "17.3.0";
+            var ta = Resources.Load<TextAsset>("Art03/BuildInfo");
+            if (!ta || string.IsNullOrEmpty(ta.text)) return;
+            foreach (var raw in ta.text.Split(new[] { '\r', '\n' }, System.StringSplitOptions.RemoveEmptyEntries))
+            {
+                int eq = raw.IndexOf('=');
+                if (eq <= 0) continue;
+                string k = raw.Substring(0, eq).Trim();
+                string v = raw.Substring(eq + 1).Trim();
+                if (k == "version" && v.Length > 0) buildVersion = v;
+                else if (k == "sha" && v.Length > 0) buildSha = v;
+                else if (k == "branch" && v.Length > 0) buildBranch = v;
+                else if (k == "unity" && v.Length > 0) buildUnity = v;
+                else if (k == "urp" && v.Length > 0) buildUrp = v;
+            }
+        }
 
         void Request(System.Action action, bool newWorld = false)
         {
@@ -176,11 +203,24 @@ namespace Genesis
             width = Screen.width / k;
             height = Screen.height / k;
             if (menu)
+            {
+                if (sim != null) ClearBrushPreview041();
                 Menu();
+            }
             else if (sim != null && surveying)
+            {
+                ClearBrushPreview041();
                 AtlasPanel();
+            }
             else if (sim != null && !hidden)
+            {
+                about = false;
                 Hud();
+            }
+            else if (sim != null)
+            {
+                ClearBrushPreview041();
+            }
             if (!hidden && !surveying && Time.realtimeSinceStartup < toastUntil)
             {
                 // Strictly inside OverUI toast zone: Abs(x - width/2) < 251 && y > height - 122
@@ -193,6 +233,7 @@ namespace Genesis
 
         void Menu()
         {
+            EnsureBuildInfo();
             // Deep dawn-slate atmospheric backdrop (translucent when pausing an active world)
             Panel(0, 0, width, height, new Color(0.024f, 0.068f, 0.084f, sim == null ? 1f : 0.78f));
 
@@ -206,7 +247,7 @@ namespace Genesis
             float y = Mathf.Max(16f, (height - cardH) * 0.5f);
 
             // Left Brand Hero Column
-            Text(left, y + 8f, leftW, 22f, ru["folio"] + "   •   " + Application.version, centerSmall, Art03Chrome.Brass);
+            Text(left, y + 8f, leftW, 22f, $"{ru["folio"]}   •   {buildVersion}   •   {buildSha}", centerSmall, Art03Chrome.BrassBright);
             Art03Branding.DrawWordmarkLockup(new Rect(left, y + 32f, leftW, 174f), ru["edition"], true);
 
             // Framed Layered Voxel Dawn Miniature Diorama
@@ -240,6 +281,36 @@ namespace Genesis
                     action();
                 }
                 if (Tap(x, top + 318f, iw, 44f, ru["cancel"])) confirm = null;
+                return;
+            }
+
+            if (about)
+            {
+                Art03Branding.DrawDisplayText(new Rect(x, top, iw, 34f), ru["about041"], Art03Chrome.BrassBright, TextAnchor.MiddleLeft, 1.0f, 0.72f);
+                Art03Chrome.DrawDivider(x, top + 40f, iw);
+                Art03Branding.DrawEmblem(new Rect(x + (iw - 96f) * 0.5f, top + 52f, 96f, 56f));
+                Art03Branding.DrawDisplayGradientText(new Rect(x, top + 114f, iw, 34f), $"PROJECT GENESIS {buildVersion}",
+                    Art03Chrome.BrassBright, Art03Chrome.Brass, TextAnchor.MiddleCenter, 1.4f, 0.64f, true);
+
+                float ay = top + 162f;
+                void AboutRow(string k, string v, Color valCol)
+                {
+                    var rr = new Rect(x, ay, iw, 36f);
+                    Art03Chrome.DrawSolid(rr, new Color(0.045f, 0.125f, 0.152f, 0.90f));
+                    Art03Chrome.DrawBorder(rr, 1f, Art03Chrome.BrassHair);
+                    Text(rr.x + 12f, rr.y, 134f, 36f, k, small, Art03Chrome.Sage);
+                    Text(rr.x + 148f, rr.y, rr.width - 158f, 36f, v, small, valCol);
+                    ay += 42f;
+                }
+                AboutRow("Версия", buildVersion, Art03Chrome.BrassBright);
+                AboutRow("Коммит (SHA)", buildSha, Art03Chrome.Cream);
+                AboutRow("Движок", $"Unity {buildUnity}", Art03Chrome.Mint);
+                AboutRow("Рендер", $"URP {buildUrp} • Linear", Art03Chrome.Sage);
+                AboutRow("Платформа", "Windows x64 • офлайн", Art03Chrome.Cream);
+                AboutRow("Типографика", "Genesis Display Serif (152 глифа)", Art03Chrome.BrassBright);
+
+                if (Art03Chrome.DrawButton(new Rect(x, panelRect.yMax - 68f, iw, 44f), ru["cancel"], button, true, Art03Icon.Back, true))
+                    about = false;
                 return;
             }
 
@@ -328,7 +399,9 @@ namespace Genesis
 
             float botY = panelRect.yMax - 120f;
             Art03Chrome.DrawDivider(x, botY - 14f, iw);
-            if (TapIcon(x, botY, iw, 42f, ru["settings"], Art03Icon.Tool)) options = true;
+            float halfW = (iw - 10f) * 0.5f;
+            if (TapIcon(x, botY, halfW, 42f, ru["settings"], Art03Icon.Tool)) options = true;
+            if (TapIcon(x + halfW + 10f, botY, halfW, 42f, ru["about041"], Art03Icon.Scroll)) about = true;
             if (Tap(x, botY + 52f, iw, 42f, ru["quit"])) Request(() => Application.Quit());
         }
 
@@ -465,8 +538,14 @@ namespace Genesis
             Art03Chrome.DrawFramedPanel(new Rect(12f, height - 243f, 170f, 170f), false, true, 0.95f);
             MiniMap();
             ExplorationBadge();
-            if(Tap(16,height-326,162,31,"G   ·   Регион",district041))district041=!district041;
-            if(district041){District041();return;}
+            if (TapIcon(16f, height - 326f, 162f, 30f, "G · Регион", Art03Icon.Shield, district041, false, true))
+                district041 = !district041;
+            if (district041)
+            {
+                District041();
+                return;
+            }
+            ClearBrushPreview041();
             if (!journal && !roster && selected == 0) return;
 
             var person = W.Citizen(selected);
@@ -496,11 +575,12 @@ namespace Genesis
                 DirectoryPanel(h);
             else if (journal)
             {
-                Text(18, 12, 266, 33, ru["journal"], header, Gold);
-                Tab(15, 58, 97, 0, "villageTab");
-                Tab(117, 58, 97, 1, "stores");
-                Tab(219, 58, 105, 2, "chronicle04");
-                if (page == 0) Entries(W.events, 101, h - 112, frame.villageSummary);
+                Text(16f, 12f, 270f, 30f, ru["journal"], header, Art03Chrome.BrassBright);
+                Art03Chrome.DrawDivider(14f, 44f, cardW - 28f);
+                Tab(14f, 52f, 99f, 0, "villageTab");
+                Tab(118f, 52f, 99f, 1, "stores");
+                Tab(222f, 52f, 108f, 2, "chronicle04");
+                if (page == 0) Entries(W.events, 94, h - 106f, frame.villageSummary);
                 else if (page == 1) StockPanel(h);
                 else ChroniclesPanel(h);
             }
@@ -671,7 +751,7 @@ namespace Genesis
         void Portrait(Person p)
         {
             int age = frame.ageYears.TryGetValue(p.id, out int a) ? a : p.Age(W.Day);
-            Art03Portraits.DrawPortrait(new Rect(14f, 18f, 78f, 78f), p, age, true);
+            Art03Portraits.DrawPortrait(new Rect(14f, 18f, 78f, 78f), p, age, true, IsElder041(p.id));
         }
     }
 }

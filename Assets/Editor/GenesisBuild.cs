@@ -5,7 +5,10 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
+using System;
+using System.Diagnostics;
 using System.IO;
+using System.Text;
 
 namespace Genesis.Editor
 {
@@ -14,6 +17,60 @@ namespace Genesis.Editor
         const string Scene = "Assets/Dawn.unity";
         const string Pipeline = "Assets/DawnPipeline.asset";
         const string Renderer = "Assets/DawnRenderer.asset";
+        const string BuildInfoAsset = "Assets/Resources/Art03/BuildInfo.txt";
+        const string TargetVersion = "0.4.1";
+        const string TargetUrp = "17.3.0";
+
+        static string RunGit(string args)
+        {
+            try
+            {
+                var psi = new ProcessStartInfo
+                {
+                    FileName = "git",
+                    Arguments = args,
+                    UseShellExecute = false,
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true,
+                    CreateNoWindow = true
+                };
+                using (var proc = Process.Start(psi))
+                {
+                    if (proc == null) return null;
+                    string output = proc.StandardOutput.ReadToEnd().Trim();
+                    proc.WaitForExit(2000);
+                    return proc.ExitCode == 0 && !string.IsNullOrEmpty(output) ? output : null;
+                }
+            }
+            catch { return null; }
+        }
+
+        static void StampBuildInfo()
+        {
+            string existingSha = "unknown";
+            string existingBranch = "main";
+            if (File.Exists(BuildInfoAsset))
+            {
+                foreach (var line in File.ReadAllLines(BuildInfoAsset))
+                {
+                    if (line.StartsWith("sha=", StringComparison.Ordinal)) existingSha = line.Substring(4).Trim();
+                    else if (line.StartsWith("branch=", StringComparison.Ordinal)) existingBranch = line.Substring(7).Trim();
+                }
+            }
+            string sha = RunGit("rev-parse --short HEAD") ?? existingSha;
+            string branch = RunGit("rev-parse --abbrev-ref HEAD") ?? existingBranch;
+            string unityVer = Application.unityVersion;
+            string content = $"version={TargetVersion}\nsha={sha}\nbranch={branch}\nunity={unityVer}\nurp={TargetUrp}\n";
+            string dir = Path.GetDirectoryName(BuildInfoAsset);
+            if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+            bool changed = !File.Exists(BuildInfoAsset) || File.ReadAllText(BuildInfoAsset, Encoding.UTF8) != content;
+            if (changed)
+            {
+                File.WriteAllText(BuildInfoAsset, content, new UTF8Encoding(false));
+                AssetDatabase.ImportAsset(BuildInfoAsset, ImportAssetOptions.ForceUpdate);
+            }
+            UnityEngine.Debug.Log($"[GenesisBuild] BuildInfo version={TargetVersion} sha={sha} branch={branch} unity={unityVer} urp={TargetUrp}");
+        }
         [InitializeOnLoadMethod]
         static void FirstOpen()
         {
@@ -54,6 +111,7 @@ namespace Genesis.Editor
             PlayerSettings.companyName = "Dizzelimon";
             PlayerSettings.productName = "Project Genesis";
             PlayerSettings.bundleVersion = "0.4.1";
+            StampBuildInfo();
             PlayerSettings.colorSpace = ColorSpace.Linear;
             PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow;
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Standalone, ScriptingImplementation.Mono2x);
@@ -64,7 +122,7 @@ namespace Genesis.Editor
                 bool untitled = string.IsNullOrEmpty(current.path);
                 if (untitled && current.isDirty && !Application.isBatchMode)
                 {
-                    Debug.LogWarning("Save the current scene and run Genesis / Prepare scene and URP.");
+                    UnityEngine.Debug.LogWarning("Save the current scene and run Genesis / Prepare scene and URP.");
                     return;
                 }
                 var mode = untitled ? NewSceneMode.Single : NewSceneMode.Additive;

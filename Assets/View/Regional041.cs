@@ -1,80 +1,212 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Genesis
 {
     public sealed partial class Inhabitants
     {
-        GameObject region041;
+        GameObject region041, regionWater041;
         Cell origin041, chunk041;
-        int hour041=-1, radius041, wall041, gate041;
+        int hour041 = -1, radius041, wall041 = -1, gate041 = -1, natureRev041 = -1, faithSig041 = -1;
+        View03 cachedView03;
+        View04 cachedView04;
+        readonly HashSet<Cell> wallLookup041 = new HashSet<Cell>();
+        readonly HashSet<Cell> campCells041 = new HashSet<Cell>();
+
+        void DisposeRegion041()
+        {
+            WorldView.Release(region041);
+            WorldView.Release(regionWater041);
+            region041 = null;
+            regionWater041 = null;
+            cachedView03 = null;
+            cachedView04 = null;
+            hour041 = -1;
+            natureRev041 = -1;
+            faithSig041 = -1;
+        }
+
+        int ComputeFaithSignature041()
+        {
+            if (w.beliefs04 == null || w.beliefs04.faiths == null) return 0;
+            int sig = w.beliefs04.faiths.Count * 31;
+            for (int i = 0; i < w.beliefs04.faiths.Count; i++)
+            {
+                var f = w.beliefs04.faiths[i];
+                if (f == null) continue;
+                int stage = f.faded ? 0 : f.authority >= 75 ? 3 : f.authority >= 45 ? 2 : 1;
+                sig = sig * 17 + stage + (i + 1) * 7;
+            }
+            return sig;
+        }
+
+        Cell PickShrineCell041(Cell center, bool isHome)
+        {
+            int d = isHome ? 13 : 7;
+            Cell[] candidates =
+            {
+                center.Offset(-d, d),
+                center.Offset(d, -d),
+                center.Offset(d, d),
+                center.Offset(-d, -d)
+            };
+            for (int i = 0; i < candidates.Length; i++)
+            {
+                var c = candidates[i];
+                if (simulation.atlas.Read(c, simulation.edits).Wet) continue;
+                bool blocked = wallLookup041.Contains(c);
+                if (!blocked && isHome)
+                {
+                    for (int h = 0; h < w.houses.Count; h++)
+                        if (w.houses[h].at.Distance(c) < 5) { blocked = true; break; }
+                }
+                if (!blocked) return c;
+            }
+            return candidates[0];
+        }
+
         void RegionalFrame041(int radius)
         {
-            var point=Flight04.Position(w.camera);
-            var chunk=Atlas.Chunk(point);
-            int hour=w.minute/60;
-            int wall=w.village041.wall.Count;
-            int gate=w.village041.gateRevision;
-            if(origin041.Equals(view.origin) && chunk041.Equals(chunk) && hour041==hour &&
-               radius041==radius && wall041==wall && gate041==gate)return;
-            gate041=gate;
-            hour041=hour;radius041=radius;wall041=wall;chunk041=chunk;origin041=view.origin;
-            int reach=(radius+1)*Atlas.Size;
-            var min=point.Offset(-reach,-reach);var max=point.Offset(reach,reach);
-            var m=new Voxels();
-            void Block(Vector3 p,float x,float y,float z,float a,float b,float d,int color)
-                =>m.Box(p.x+x,p.y+y,p.z+z,a,b,d,color);
-            foreach(var s in w.village041.wall)
+            var point = Flight04.Position(w.camera);
+            var chunk = Atlas.Chunk(point);
+            int hour = w.minute / 60;
+            int wall = w.village041.wall.Count;
+            int gate = w.village041.gateRevision;
+            int natureRev = w.nature04.revision;
+            int faithSig = ComputeFaithSignature041();
+
+            if (origin041.Equals(view.origin) && chunk041.Equals(chunk) && hour041 == hour &&
+                radius041 == radius && wall041 == wall && gate041 == gate &&
+                natureRev041 == natureRev && faithSig041 == faithSig)
+                return;
+
+            gate041 = gate;
+            hour041 = hour;
+            radius041 = radius;
+            wall041 = wall;
+            natureRev041 = natureRev;
+            faithSig041 = faithSig;
+            chunk041 = chunk;
+            origin041 = view.origin;
+
+            int reach = (radius + 1) * Atlas.Size;
+            var min = point.Offset(-reach, -reach);
+            var max = point.Offset(reach, reach);
+
+            var solid = new Voxels();
+            var floodWater = new Voxels();
+
+            // 1. Auto-joined Fortification Walls, Corner Watch-Bastions & Open/Closed Gatehouses!
+            if (wall > 0)
             {
-                if(s.condition<=0 || s.at.Distance(point)>reach*2)continue;
-                var p=Position(s.at);
-                bool vertical=Mathf.Abs(s.at.x-w.center.x)==16;
-                int wood=s.stone?0x96948B:0x805337;
-                for(int i=-1;i<=1;i++)
+                wallLookup041.Clear();
+                for (int i = 0; i < w.village041.wall.Count; i++)
                 {
-                    if(s.gate && !s.closed && i==0)continue;
-                    float dx=vertical?0:i*.33f,dz=vertical?i*.33f:0;
-                    float h=s.gate?1.56f:.38f+s.condition*.008f;
-                    Block(p,dx,0,dz,.29f,h,.29f,wood);
-                    Block(p,dx,h,dz,.17f,.12f,.17f,0xC69C6D);
+                    var seg = w.village041.wall[i];
+                    if (seg.condition > 0)
+                        wallLookup041.Add(seg.at);
                 }
-                if(s.gate)Block(p,0,1.56f,0,vertical?.42f:1.13f,.19f,vertical?1.13f:.42f,0x4F3A2D);
-            }
-            foreach(var q in simulation.FrontierView03(min,max).marks)
-            {
-                if(q.kind=="building" && q.id.StartsWith("c/"))
+                for (int i = 0; i < w.village041.wall.Count; i++)
                 {
-                    var p=Position(q.at);
-                    Block(p,0,0,0,1.95f,1.38f,1.8f,0xD5B58A);
-                    Block(p,0,0,-.92f,.51f,.98f,.08f,0x574339);
-                    for(int i=0;i<4;i++)Block(p,0,1.38f+i*.21f,0,2.4f,.22f,2.2f-.49f*i,
-                        q.key=="home"?0x9E4939:0x466A74);
-                }
-                if(q.kind=="cart" || q.kind=="army" || q.kind=="move")
-                {
-                    var p=Position(q.at);
-                    Block(p,0,.2f,0,.88f,.38f,1.24f,0x916640);
-                    foreach(float dx in new[]{-.47f,.47f})
-                        Block(p,dx,.05f,0,.14f,.46f,.49f,0x47372B);
-                    Block(p,0,.58f,0,.8f,.39f,.94f,0xF5D79F);
-                    Block(p,.36f,.59f,0,.07f,1.3f,.07f,0x56372B);
-                    Block(p,.59f,1.55f,0,.48f,.32f,.06f,q.kind=="army"?0xC33F32:0x208775);
-                }
-            }
-            foreach(var q in simulation.NatureView04(min,max).marks)
-            {
-                var p=Position(q.at);
-                if(q.kind=="ruin")
-                    for(int i=-1;i<=1;i++)Block(p,i*.39f,.08f,-.2f,.37f,i==0?.58f:.32f,.45f,0x66544A);
-                if(q.water>0)Block(p,0,.015f,0,1,.04f*q.water,1,0x4792A4);
-                else if(q.ash>0 || q.snow>0)Block(p,0,.01f,0,.96f,.03f,.96f,q.ash>0?0x514C49:0xE2EDF3);
-                if(q.burn>0)
-                {
-                    Block(p,0,0,0,.52f,.24f+q.burn*.014f,.48f,0xD84D1A);
-                    Block(p,.08f,.1f,.07f,.34f,.21f+q.burn*.018f,.35f,0xFFB338);
+                    var s = w.village041.wall[i];
+                    if (s.condition <= 0 || s.at.Distance(point) > reach * 2) continue;
+                    int mask =
+                        (wallLookup041.Contains(s.at.Offset(1, 0)) ? 1 : 0) |
+                        (wallLookup041.Contains(s.at.Offset(-1, 0)) ? 2 : 0) |
+                        (wallLookup041.Contains(s.at.Offset(0, 1)) ? 4 : 0) |
+                        (wallLookup041.Contains(s.at.Offset(0, -1)) ? 8 : 0);
+                    bool fallbackVertical = Mathf.Abs(s.at.x - w.center.x) == 16;
+                    var p = Position(s.at);
+                    Art04Models.WallSegment(solid, s, p.x, p.y, p.z, mask, fallbackVertical);
                 }
             }
+
+            // 2. Frontier03 Remote Cultural Settlements, Caravans, Family Migration Wagons & Armies!
+            cachedView03 = simulation.FrontierView03(min, max, cachedView03);
+            for (int i = 0; i < cachedView03.marks.Count; i++)
+            {
+                var q = cachedView03.marks[i];
+                if (q.kind == "building" && q.id.StartsWith("c/"))
+                {
+                    string cityId = Art04Models.ExtractCityId(q.id);
+                    int culture = Art04Models.CultureOfCity(cityId);
+                    var p = Position(q.at);
+                    int hash = (int)Dice.Hash(w.seed, q.at.x, q.at.z);
+                    Art04Models.CulturalBuilding(solid, culture, q.key, p.x, p.y, p.z, hash);
+                }
+                else if (q.kind == "cart" || q.kind == "army" || q.kind == "move")
+                {
+                    var p = Position(q.at);
+                    Art04Models.Traveler(solid, q.kind, q.key, q.amount, p.x, p.y, p.z);
+                }
+            }
+
+            // 3. Active Cultural Shrines & Sanctuaries from Beliefs04 (3 tiers + 3 distinct geometric symbols)!
+            if (w.beliefs04 != null && w.beliefs04.faiths != null && w.beliefs04.faiths.Count > 0)
+            {
+                for (int i = 0; i < w.beliefs04.faiths.Count; i++)
+                {
+                    var f = w.beliefs04.faiths[i];
+                    if (f == null || f.faded) continue;
+                    var city = w.frontier03.cities.Find(c => c.id == f.city);
+                    if (city == null) continue;
+                    int culture = Art04Models.CultureOfCity(f.city);
+                    int stage = f.authority >= 75 ? 2 : f.authority >= 45 ? 1 : 0;
+                    int symbolKind = f.symbol == "Серебряная капля" ? 1 : f.symbol == "Два кольца" ? 2 : 0;
+                    Cell shrineAt = PickShrineCell041(city.at, f.city == "c/1");
+                    if (shrineAt.x < min.x || shrineAt.z < min.z || shrineAt.x > max.x || shrineAt.z > max.z)
+                        continue;
+                    var p = Position(shrineAt);
+                    Art04Models.Shrine(solid, culture, stage, symbolKind, p.x, p.y, p.z);
+                }
+            }
+
+            // 4. Nature04 Hazards, Translucent Flood Pools, Ruins, Repair Scaffolding, Evacuation Camps & Wild Herds!
+            cachedView04 = simulation.NatureView04(min, max, cachedView04);
+            campCells041.Clear();
+            for (int i = 0; i < cachedView04.marks.Count; i++)
+            {
+                var q = cachedView04.marks[i];
+                int hash = (int)Dice.Hash(w.seed + 91, q.at.x, q.at.z);
+                if (q.kind == "ruin")
+                {
+                    var p = Position(q.at);
+                    Art04Models.RuinOrRepair(solid, q.key, q.phase, q.amount, p.x, p.y, p.z, hash);
+                }
+                else if (q.kind == "evacuation")
+                {
+                    // Deduplicate tents per shelter cell so displaced families form clean camp clusters!
+                    if (campCells041.Add(q.target))
+                    {
+                        var p = Position(q.target);
+                        Art04Models.EvacuationTent(solid, p.x + .95f, p.y, p.z + .95f, hash);
+                    }
+                }
+                else if (q.kind == "herd")
+                {
+                    var p = Position(q.at);
+                    Art04Models.WildHerd(solid, q.amount, p.x, p.y, p.z, hash);
+                }
+                else if (q.kind == "land")
+                {
+                    var p = Position(q.at);
+                    Art04Models.HazardLand(solid, floodWater, q.at, q.water, q.ash, q.snow, q.burn, p.x, p.y, p.z);
+                }
+                else if (q.kind == "front" && (q.key == "fire" || q.key == "eruption"))
+                {
+                    var p = Position(q.at);
+                    solid.surface = Voxels.Flame;
+                    solid.mat = Voxels.MatDefault;
+                    solid.Box(p.x, p.y + .05f, p.z, .54f, .52f, .50f, 0xe84b14, Voxels.FaceNoBottom);
+                    solid.Box(p.x + .08f, p.y + .18f, p.z - .06f, .32f, .64f, .32f, 0xffb838);
+                    solid.Reset();
+                }
+            }
+
             WorldView.Release(region041);
-            region041=m.points.Count==0?null:view.Draw("Region",m,view.solid,Vector3.zero);
+            WorldView.Release(regionWater041);
+            region041 = solid.points.Count == 0 ? null : view.Draw("Region", solid, view.solid, Vector3.zero);
+            regionWater041 = floodWater.points.Count == 0 ? null : view.Draw("RegionWater", floodWater, view.water, Vector3.zero);
         }
     }
 }

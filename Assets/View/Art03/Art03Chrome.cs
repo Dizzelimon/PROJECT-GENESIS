@@ -13,7 +13,8 @@ namespace Genesis
         Home, Roster, Journal, Back, Photo, Menu,
         Compass, Eye, HouseJump,
         Heart, Bolt, Smile, Grain, Drop,
-        Tool, Rest, Chat, Book, Close
+        Tool, Rest, Chat, Book, Close,
+        Crown, Shield, Fire, Tree, Raise, Lower, Heal, Road, Scroll, Map
     }
 
     // Unified PROJECT GENESIS 0.3.0 UI visual system:
@@ -356,6 +357,43 @@ namespace Genesis
                 GUI.color = prev;
             }
             DrawBorder(r, 1f, BrassDim);
+        }
+
+        public static void DrawTrustBar(Rect r, string labelText, int trust, GUIStyle style)
+        {
+            if (Event.current.type != EventType.Repaint) return;
+            float t = Mathf.Clamp01(trust / 100f);
+            Color fill = trust >= 60 ? HealthGreen : trust >= 35 ? EnergyAmber : new Color(0.84f, 0.36f, 0.28f, 1f);
+            float lw = 112f;
+            DrawTextShadow(new Rect(r.x, r.y, lw, r.height), labelText, style, Sage);
+            var barRect = new Rect(r.x + lw + 4f, r.y + (r.height - 10f) * 0.5f, Mathf.Max(40f, r.width - lw - 46f), 10f);
+            DrawProgressBar(barRect, t, fill);
+            DrawTextShadow(new Rect(barRect.xMax + 4f, r.y, 38f, r.height), trust + "%", style, fill);
+        }
+
+        public static void DrawEmotionBar(Rect r, string labelText, int value, Color fillColor, GUIStyle style)
+        {
+            if (Event.current.type != EventType.Repaint) return;
+            float t = Mathf.Clamp01(value / 100f);
+            float lw = 114f;
+            DrawTextShadow(new Rect(r.x, r.y, lw, r.height), labelText, style, Cream);
+            var barRect = new Rect(r.x + lw + 4f, r.y + (r.height - 9f) * 0.5f, Mathf.Max(40f, r.width - lw - 38f), 9f);
+            DrawProgressBar(barRect, t, fillColor);
+            DrawTextShadow(new Rect(barRect.xMax + 4f, r.y, 30f, r.height), value.ToString(), style, Sage);
+        }
+
+        public static void DrawCompassRose(float cx, float cy, float radius)
+        {
+            if (Event.current.type != EventType.Repaint) return;
+            Color bg = new Color(0.03f, 0.09f, 0.11f, 0.85f);
+            DrawSolid(new Rect(cx - radius, cy - radius, radius * 2f, radius * 2f), bg);
+            DrawBorder(new Rect(cx - radius, cy - radius, radius * 2f, radius * 2f), 1f, BrassDim);
+            float arm = radius - 3f;
+            DrawSolid(new Rect(cx - 1f, cy - arm, 2f, arm * 2f), Brass);
+            DrawSolid(new Rect(cx - arm, cy - 1f, arm * 2f, 2f), Brass);
+            // Bright north needle tip
+            DrawSolid(new Rect(cx - 2f, cy - arm, 4f, arm * 0.55f), BrassBright);
+            DrawSolid(new Rect(cx - 2.5f, cy - 2.5f, 5f, 5f), Cream);
         }
 
         public static void DrawIcon(Rect r, Art03Icon icon, Color? tint = null)
@@ -1240,6 +1278,216 @@ namespace Genesis
                         "...GG...........",
                         "..G.............",
                         "................",
+                        "................",
+                        "................",
+                        "................"
+                    }, GoldPal);
+
+                case Art03Icon.Crown:
+                    return BuildFromAscii("Ico_Crown", new[]
+                    {
+                        "................",
+                        ".......HH.......",
+                        "......HHHH......",
+                        ".HH...HGGH...HH.",
+                        ".HGH..HGGH..HGH.",
+                        ".HGGH.HGGH.HGGH.",
+                        ".HGGGHGGGGHGGGH.",
+                        ".HGGGGGGGGGGGGH.",
+                        ".HGRGGRGGRGGRGH.",
+                        ".HGGGGGGGGGGGGH.",
+                        ".GGGGGGGGGGGGGG.",
+                        "..BBBBBBBBBBBB..",
+                        "..HHHHHHHHHHHH..",
+                        "................",
+                        "................",
+                        "................"
+                    }, GoldPal);
+
+                case Art03Icon.Shield:
+                    return BuildFromAscii("Ico_Shield", new[]
+                    {
+                        "................",
+                        "..HHHHHHHHHHHH..",
+                        ".HGGGGGGGGGGGGH.",
+                        ".HGTTTTTTTTTTGH.",
+                        ".HGT..GHHG..TGH.",
+                        ".HGT.GHHHHG.TGH.",
+                        ".HGTGGGGGGGGTGH.",
+                        ".HGTTTTTTTTTTGH.",
+                        "..HGTTCCCCTTGH..",
+                        "..HGTCCCCCCTGH..",
+                        "...HGTTTTTTGH...",
+                        "....HGGTTGGH....",
+                        ".....HGGGGH.....",
+                        "......BBBB......",
+                        "................",
+                        "................"
+                    }, GoldPal);
+
+                case Art03Icon.Fire:
+                    return BuildFromAscii("Ico_Fire", new[]
+                    {
+                        "........R.......",
+                        ".......RR.......",
+                        "......RRR.......",
+                        ".....RRRRR......",
+                        "....RRRHRRR.....",
+                        "...RRRHHRRRR....",
+                        "...RRHHHHRRR....",
+                        "..RRRHHHHHRRR...",
+                        "..RRHHHHHHRRR...",
+                        "..RRHGGGGHHRR...",
+                        "...RGGGGGGGR....",
+                        "...RGGGGGGGR....",
+                        "....GGGGGGG.....",
+                        ".....BBBBB......",
+                        "................",
+                        "................"
+                    }, GoldPal);
+
+                case Art03Icon.Tree:
+                    return BuildFromAscii("Ico_Tree", new[]
+                    {
+                        ".......EE.......",
+                        "......EEEE......",
+                        ".....EEEEEE.....",
+                        "....EEEEEEEE....",
+                        ".....EETTEE.....",
+                        "...EEEEEEEEEE...",
+                        "..EEEEEEEEEEEE..",
+                        "....EEETTEEE....",
+                        "..EEEEEEEEEEEE..",
+                        ".EEEEEEEEEEEEEE.",
+                        "...TTTTTTTTTT...",
+                        "......DDDD......",
+                        "......DDDD......",
+                        ".....DDDDDD.....",
+                        "................",
+                        "................"
+                    }, GoldPal);
+
+                case Art03Icon.Raise:
+                    return BuildFromAscii("Ico_Raise", new[]
+                    {
+                        ".......HH.......",
+                        "......HHHH......",
+                        ".....HGGGGH.....",
+                        "....HGGGGGGH....",
+                        "...HGGHHHHGGH...",
+                        "......HGGH......",
+                        "......HGGH......",
+                        "......HGGH......",
+                        ".....GGGGGG.....",
+                        "....GGGGGGGG....",
+                        "...DDDDDDDDDD...",
+                        "..DDDDDDDDDDDD..",
+                        ".BBBBBBBBBBBBBB.",
+                        "................",
+                        "................",
+                        "................"
+                    }, GoldPal);
+
+                case Art03Icon.Lower:
+                    return BuildFromAscii("Ico_Lower", new[]
+                    {
+                        "................",
+                        "......HGGH......",
+                        "......HGGH......",
+                        "......HGGH......",
+                        "...HGGHHHHGGH...",
+                        "....HGGGGGGH....",
+                        ".....HGGGGH.....",
+                        "......HHHH......",
+                        ".......HH.......",
+                        ".DDDD......DDDD.",
+                        ".DDDDD....DDDDD.",
+                        ".DDDDDDDDDDDDDD.",
+                        "..BBBBBBBBBBBB..",
+                        "................",
+                        "................",
+                        "................"
+                    }, GoldPal);
+
+                case Art03Icon.Heal:
+                    return BuildFromAscii("Ico_Heal", new[]
+                    {
+                        "................",
+                        ".....EEEEEE.....",
+                        ".....EHHHHE.....",
+                        ".....EHHHHE.....",
+                        ".....EHHHHE.....",
+                        ".EEEEEHHHHEEEEE.",
+                        ".EHHHHHHHHHHHHE.",
+                        ".EHHHHHHHHHHHHE.",
+                        ".EHHHHHHHHHHHHE.",
+                        ".EEEEEHHHHEEEEE.",
+                        ".....EHHHHE.....",
+                        ".....EHHHHE.....",
+                        ".....EEEEEE.....",
+                        "......TTTT......",
+                        "................",
+                        "................"
+                    }, GoldPal);
+
+                case Art03Icon.Road:
+                    return BuildFromAscii("Ico_Road", new[]
+                    {
+                        "................",
+                        ".....GGGGGG.....",
+                        "....GDDDDDDG....",
+                        "....GDDWWDDG....",
+                        "...GDDDDDDDDG...",
+                        "...GDDWWWWDDG...",
+                        "..GDDDDDDDDDDG..",
+                        "..GDDDDWWDDDDG..",
+                        ".GDDDDDDDDDDDDG.",
+                        ".GDDDDWWWWDDDDG.",
+                        ".GDDDDDDDDDDDDG.",
+                        ".BBBBBBBBBBBBBB.",
+                        "................",
+                        "................",
+                        "................",
+                        "................"
+                    }, GoldPal);
+
+                case Art03Icon.Scroll:
+                    return BuildFromAscii("Ico_Scroll", new[]
+                    {
+                        "................",
+                        "...GGGGGGGGGG...",
+                        "..GWWWWWWWWWWG..",
+                        "..GWWWWWWWWWWG..",
+                        "...GWWWWWWWWG...",
+                        "...GWBBBBBBWG...",
+                        "...GWWWWWWWWG...",
+                        "...GWBBBBBBWG...",
+                        "...GWWWWWWWWG...",
+                        "...GWBBBBBBWG...",
+                        "...GWWWWWWWWG...",
+                        "..GWWWWWWWWWWG..",
+                        "..GGGGGGGGGGGG..",
+                        "...BBBBBBBBBB...",
+                        "................",
+                        "................"
+                    }, GoldPal);
+
+                case Art03Icon.Map:
+                    return BuildFromAscii("Ico_Map", new[]
+                    {
+                        "................",
+                        ".GGGG.GGGG.GGGG.",
+                        ".GEEG.GCCG.GEEG.",
+                        ".GEEG.GCCG.GEEG.",
+                        ".GEEEGCCCCGEEEG.",
+                        ".GEEG.GCCG.GEEG.",
+                        ".GDDG.GCCG.GEEG.",
+                        ".GDDG.GCCG.GDDG.",
+                        ".GEEG.GCCG.GDDG.",
+                        ".GEEG.GCCG.GEEG.",
+                        ".GEEG.GHHG.GEEG.",
+                        ".GGGG.GGGG.GGGG.",
+                        "..BBB..BBB..BB..",
                         "................",
                         "................",
                         "................"

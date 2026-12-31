@@ -1,6 +1,11 @@
 # PROJECT GENESIS 0.4.1 • Живое поселение
 
-Ветка `integration/0.4.1` объединяет графику Antigravity, исследование мира, память, торговлю, природу и развитие поселений. [Отчёт, воспроизведение и интерфейсы графики](Docs/Handoff-B-0.4.1.md). Итоговую проверку графики и установщик готовит Antigravity.
+Версия `0.4.1` объединяет графику и интерфейс Antigravity (`Art03` / `Art04`), исследование мира, память и династии, торговлю, природу, укрепления, совет и развитие поселений на **Unity 6000.3.31f1 (URP 17.3.0)**.
+Подробности: [передача и симуляция 0.4.1](Docs/Handoff-B-0.4.1.md) · [графика и замеры Art03](Docs/Art03.md) · [установщик Windows x64](Docs/Installer.md) · [журнал изменений](CHANGELOG.md).
+
+## Быстрый запуск для Windows x64 (без Unity)
+
+Скачайте **`Genesis-Setup-x64.exe`** (или переносимый **`Genesis-0.4.1-Windows-x64.zip`**) из [GitHub Releases](https://github.com/Dizzelimon/PROJECT-GENESIS/releases) и сверьте контрольную сумму по `SHA256SUMS.txt`. Установщик ставит игру для текущего пользователя в `%LOCALAPPDATA%\Programs\ProjectGenesis` и создаёт ярлыки в меню «Пуск» и на рабочем столе (двойной клик для запуска; сохранения хранятся отдельно в `%USERPROFILE%\AppData\LocalLow\Dizzelimon\Project Genesis`).
 
 ## Как отправиться в путешествие
 

@@ -32,6 +32,7 @@ static class Program
     static int failures;
     static int pending;
     static bool strictArt03;
+    static bool strictArt041;
 
     static void Check(bool ok, string detail)
     {
@@ -50,6 +51,17 @@ static class Program
         {
             pending++;
             Console.WriteLine("PENDING: " + detail);
+        }
+    }
+
+    static void Pending041(string detail)
+    {
+        if (strictArt041)
+            Check(false, "[strict-art041] " + detail);
+        else
+        {
+            pending++;
+            Console.WriteLine("PENDING-041: " + detail);
         }
     }
 
@@ -255,6 +267,99 @@ static class Program
                 Console.WriteLine($"PASS Building materials: {distinctMats} distinct material IDs used across lots");
         }
         Console.WriteLine($"PASS Buildings: {totalHouses} seed lots, {styleHashes.Count} home styles, {siteHashes.Count} site stages, {fieldHashes.Count} field stages, stores & fallback");
+    }
+
+    static void CheckArt041Core()
+    {
+        // 1. All 7 new 0.4.1 structures must be valid, within |x|,|z|<=2.5, doorway clear, and distinct!
+        var struct041 = new[]
+        {
+            Structure.MillHouse, Structure.Bakery, Structure.Workshop,
+            Structure.Market, Structure.Hall, Structure.Granary, Structure.Watchtower
+        };
+        var sHashes = new Dictionary<Structure, ulong>();
+        foreach (var kind in struct041)
+        {
+            var m = new Voxels();
+            Models.Building(m, new House { id = 500 + (int)kind, kind = kind, style = 2, integrity041 = 100 }, 0, 0, 0, 7841);
+            ValidateMesh(m, $"Structure041.{kind}");
+            foreach (var v in m.points)
+            {
+                Check(Math.Abs(v.x) <= 2.5f && Math.Abs(v.z) <= 2.5f && v.y >= -0.5f && v.y <= 14f,
+                    $"Structure041.{kind}: out of lot bounds ({v.x:F2},{v.y:F2},{v.z:F2})");
+                Check(!(v.z < -1.7f && Math.Abs(v.x) < 0.31f && v.y > 0.18f && v.y < 1.56f),
+                    $"Structure041.{kind}: doorway blocked at ({v.x:F2},{v.y:F2},{v.z:F2})");
+            }
+            sHashes[kind] = HashVoxels(m);
+        }
+        int distinctStruct = sHashes.Values.Distinct().Count();
+        if (distinctStruct < 7)
+            Pending041($"0.4.1 structures should all have distinct geometry (got {distinctStruct}/7 distinct)");
+        else
+            Console.WriteLine($"PASS 0.4.1 Structures: 7/7 distinct (MillHouse..Watchtower), all within bounds & doorway clear");
+
+        // 2. Integrity damage / ruin visual variation
+        var dmgHashes = new HashSet<ulong>();
+        foreach (int integ in new[] { 100, 55, 15 })
+        {
+            var m = new Voxels();
+            Models.Building(m, new House { id = 601, kind = Structure.Home, style = 1, integrity041 = integ }, 0, 0, 0, 7841);
+            ValidateMesh(m, $"Home integrity={integ}");
+            foreach (var v in m.points)
+            {
+                Check(Math.Abs(v.x) <= 2.5f && Math.Abs(v.z) <= 2.5f, $"Home integrity={integ}: lot bounds");
+                Check(!(v.z < -1.7f && Math.Abs(v.x) < 0.31f && v.y > 0.18f && v.y < 1.56f), $"Home integrity={integ}: doorway");
+            }
+            dmgHashes.Add(HashVoxels(m));
+        }
+        if (dmgHashes.Count < 2)
+            Pending041($"Building integrity041 damage overlay not yet visually distinct ({dmgHashes.Count}/3 states)");
+        else
+            Console.WriteLine($"PASS 0.4.1 Damage states: {dmgHashes.Count}/3 distinct visual integrity states");
+
+        // 3. Multi-stage 0.4.1 Field (tilled, seeded, partial cut, fallow)
+        var fieldStates = new[]
+        {
+            new House { id = 701, kind = Structure.Field, parcel041 = 1, cells041 = 20, tilled041 = 0, seeded041 = 0, cut041 = 0, growth = 0, soil041 = 90 },
+            new House { id = 701, kind = Structure.Field, parcel041 = 1, cells041 = 20, tilled041 = 20, seeded041 = 0, cut041 = 0, growth = 0, soil041 = 90 },
+            new House { id = 701, kind = Structure.Field, parcel041 = 1, cells041 = 20, tilled041 = 20, seeded041 = 20, cut041 = 0, growth = 150, soil041 = 90 },
+            new House { id = 701, kind = Structure.Field, parcel041 = 1, cells041 = 20, tilled041 = 20, seeded041 = 20, cut041 = 10, growth = 300, soil041 = 90 },
+            new House { id = 701, kind = Structure.Field, parcel041 = 1, cells041 = 20, tilled041 = 0, seeded041 = 0, cut041 = 0, growth = 0, soil041 = 45, fallow041 = 9999 },
+        };
+        var fHashes = new HashSet<ulong>();
+        foreach (var fh in fieldStates)
+        {
+            var m = new Voxels();
+            Models.Building(m, fh, 0, 0, 0, 7841);
+            ValidateMesh(m, $"Field041 tilled={fh.tilled041} seeded={fh.seeded041} cut={fh.cut041} fallow={fh.fallow041}");
+            foreach (var v in m.points)
+            {
+                Check(Math.Abs(v.x) <= 2.5f && Math.Abs(v.z) <= 2.5f, "Field041: lot bounds");
+                Check(!(v.z < -1.7f && Math.Abs(v.x) < 0.31f && v.y > 0.18f && v.y < 1.56f), "Field041: doorway");
+            }
+            fHashes.Add(HashVoxels(m));
+        }
+        if (fHashes.Count < 4)
+            Pending041($"Field041 multi-stage geometry needs >=4 distinct stages (got {fHashes.Count}/5)");
+        else
+            Console.WriteLine($"PASS 0.4.1 Field stages: {fHashes.Count}/5 distinct stages (unplowed/tilled/growing/partial-cut/fallow)");
+
+        // 4. Elder regalia & Art04Models (pure Core)
+        var regalia = typeof(Models).GetMethod("ElderRegalia", BindingFlags.Public | BindingFlags.Static);
+        if (regalia == null)
+            Pending041("Models.ElderRegalia() not yet landed");
+        else
+        {
+            var rm = InvokeShowcase(regalia);
+            ValidateMesh(rm, "Models.ElderRegalia");
+            Console.WriteLine($"PASS 0.4.1 ElderRegalia: verts={rm.points.Count}");
+        }
+
+        var art04Type = typeof(Models).Assembly.GetTypes().FirstOrDefault(t => t.Name == "Art04Models");
+        if (art04Type == null)
+            Pending041("Assets/Core/Geometry/Art04Models.cs (Art04Models) not yet landed");
+        else
+            Console.WriteLine($"PASS 0.4.1 Art04Models type present ({art04Type.GetMethods(BindingFlags.Public | BindingFlags.Static).Length} public static methods)");
     }
 
     static int PopCount(int x)
@@ -879,11 +984,14 @@ static class Program
     static int Main(string[] args)
     {
         strictArt03 = args.Any(a => a.Equals("--strict-art03", StringComparison.OrdinalIgnoreCase));
+        strictArt041 = args.Any(a => a.Equals("--strict-art041", StringComparison.OrdinalIgnoreCase));
+        if (strictArt041) strictArt03 = true;
         string root = FindRepoRoot();
-        Console.WriteLine($"ArtChecks root={root} strictArt03={strictArt03}");
+        Console.WriteLine($"ArtChecks root={root} strictArt03={strictArt03} strictArt041={strictArt041}");
 
         CheckVertexContract();
         CheckBuildingsAndDeterminism();
+        CheckArt041Core();
         CheckActorsAndAnimals();
         CheckLandMeshContinuity();
         CheckShowcaseModels();

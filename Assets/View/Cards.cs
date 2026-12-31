@@ -8,6 +8,15 @@ namespace Genesis
         static readonly Job[] jobs = (Job[])System.Enum.GetValues(typeof(Job));
         float row, extent;
 
+        bool IsElder041(int personId)
+        {
+            if (personId <= 0 || sim == null || W == null) return false;
+            var councils = W.village041.councils;
+            for (int i = 0; i < councils.Count; i++)
+                if (councils[i].elder == personId) return true;
+            return false;
+        }
+
         void Tab(float x, float y, float w, int index, string key)
         {
             if (!Art03Chrome.DrawTab(new Rect(x, y, w, 30f), ru[key], tabStyle, page == index)) return;
@@ -74,7 +83,7 @@ namespace Genesis
                 Art03Chrome.DrawSolid(r, hover ? Art03Chrome.SurfaceHover : Art03Chrome.Surface);
                 Art03Chrome.DrawBorder(r, 1f, hover ? Art03Chrome.Brass : Art03Chrome.BrassDim);
                 int age = frame.ageYears.TryGetValue(p.id, out int a) ? a : p.Age(W.Day);
-                Art03Portraits.DrawMiniPortrait(new Rect(r.x + 5f, r.y + 5f, 34f, 34f), p, age, hover);
+                Art03Portraits.DrawMiniPortrait(new Rect(r.x + 5f, r.y + 5f, 34f, 34f), p, age, hover, IsElder041(p.id));
 
                 float rightW = string.IsNullOrEmpty(rightTag) ? 0f : 56f;
                 float textW = r.width - 46f - rightW - 6f;
@@ -145,7 +154,7 @@ namespace Genesis
                         Art03Chrome.DrawSolid(r, hover ? Art03Chrome.SurfaceHover : new Color(0.055f, 0.140f, 0.168f, 0.90f));
                         Art03Chrome.DrawBorder(r, 1f, hover ? Art03Chrome.BrassBright : Art03Chrome.BrassDim);
                         int age = frame.ageYears.TryGetValue(p.id, out int a) ? a : p.Age(W.Day);
-                        Art03Portraits.DrawMiniPortrait(new Rect(r.x + (cellW - portSz) * 0.5f, r.y + 5f, portSz, portSz), p, age, hover);
+                        Art03Portraits.DrawMiniPortrait(new Rect(r.x + (cellW - portSz) * 0.5f, r.y + 5f, portSz, portSz), p, age, hover, IsElder041(p.id));
                         string shortName = p.first + (p.dead ? " †" : "");
                         Text(r.x + 2f, r.y + portSz + 7f, cellW - 4f, 22f, shortName, centerSmall,
                             p.dead ? Art03Chrome.Muted : Art03Chrome.Cream);
@@ -292,8 +301,9 @@ namespace Genesis
         void Profile(Person p, float h)
         {
             int age = frame.ageYears.TryGetValue(p.id, out int value) ? value : p.Age(W.Day);
-            // 1. High-Detail 48x48 Voxel Portrait synced 1-to-1 with 3D villager (02-Evening.png!)
-            Art03Portraits.DrawPortrait(new Rect(14f, 18f, 78f, 78f), p, age, true);
+            bool elder = IsElder041(p.id);
+            // 1. High-Detail 48x48 Voxel Portrait synced 1-to-1 with 3D villager + Golden Elder Crown when Mayor!
+            Art03Portraits.DrawPortrait(new Rect(14f, 18f, 78f, 78f), p, age, true, elder);
 
             // 2. Identity Header (dynamically measures wrapped Name + Nickname so subtitle NEVER collides!)
             float infoX = 100f;
@@ -302,7 +312,7 @@ namespace Genesis
             bool multiLineName = header.CalcHeight(new GUIContent(baseName), infoW) > 26f;
             var nameStyle = multiLineName ? label : header;
             float nameH = Mathf.Max(22f, nameStyle.CalcHeight(new GUIContent(baseName), infoW) + 2f);
-            Text(infoX, 16f, infoW, nameH, baseName, nameStyle, Art03Chrome.Cream);
+            Text(infoX, 16f, infoW, nameH, baseName, nameStyle, elder ? Art03Chrome.BrassBright : Art03Chrome.Cream);
 
             float infoY = 16f + nameH + 1f;
             if (p.nick.Length > 0)
@@ -311,9 +321,19 @@ namespace Genesis
                 float nickW = infoW + 24f;
                 float nickH = Mathf.Max(18f, nickStyle.CalcHeight(new GUIContent(nickLine), nickW) + 4f);
                 Text(infoX, infoY, nickW, nickH, nickLine, nickStyle, Art03Chrome.BrassBright);
-                infoY += nickH + 3f;
+                infoY += nickH + 2f;
             }
-            else
+
+            if (elder)
+            {
+                var badge = new Rect(infoX, infoY + 1f, 108f, 20f);
+                Art03Chrome.DrawSolid(badge, new Color(0.24f, 0.19f, 0.07f, 0.94f));
+                Art03Chrome.DrawBorder(badge, 1f, Art03Chrome.BrassBright);
+                Art03Chrome.DrawIcon(new Rect(badge.x + 4f, badge.y + 3f, 14f, 14f), Art03Icon.Crown);
+                Text(badge.x + 22f, badge.y, badge.width - 24f, 20f, ru["elder041"], small, Art03Chrome.BrassBright);
+                infoY += 23f;
+            }
+            else if (p.nick.Length == 0)
             {
                 infoY = Mathf.Max(infoY + 6f, 56f);
             }
@@ -326,14 +346,17 @@ namespace Genesis
             Art03Chrome.DrawDivider(14f, curY, 316f);
             curY += 6f;
 
-            // 3. Highlighted Current Activity Ribbon (matching 02-Evening.png!)
-            string state = p.dead ? ru["lost"] : (p.goal == ActionKind.Deliver && p.path.Count == 0 ? ru["unload"] : Caption(p.goal));
-            var actRect = new Rect(14f, curY, 316f, 30f);
-            Art03Chrome.DrawSolid(actRect, new Color(0.062f, 0.168f, 0.198f, 0.92f));
-            Art03Chrome.DrawBorder(actRect, 1f, Art03Chrome.BrassHair);
-            Art03Chrome.DrawIcon(new Rect(actRect.x + 8f, actRect.y + 6f, 18f, 18f), p.dead ? Art03Icon.Rest : Art03Chrome.ActivityIcon(p.goal));
-            Text(actRect.x + 32f, actRect.y, actRect.width - 38f, actRect.height, state, label, p.dead ? Art03Chrome.Muted : Art03Chrome.Cream);
-            curY += 36f;
+            // 3. Highlighted Current Activity / Memorial Ribbon (matching 02-Evening.png!)
+            string state = p.dead
+                ? (p.female ? "Умерла · " : "Умер · ") + Date(p.deathDay) + (string.IsNullOrEmpty(p.cause) ? "" : " · " + p.cause)
+                : (p.goal == ActionKind.Deliver && p.path.Count == 0 ? ru["unload"] : Caption(p.goal));
+            float actH = p.dead ? Mathf.Max(30f, small.CalcHeight(new GUIContent(state), 274f) + 10f) : 30f;
+            var actRect = new Rect(14f, curY, 316f, actH);
+            Art03Chrome.DrawSolid(actRect, p.dead ? new Color(0.11f, 0.09f, 0.11f, 0.92f) : new Color(0.062f, 0.168f, 0.198f, 0.92f));
+            Art03Chrome.DrawBorder(actRect, 1f, p.dead ? Art03Chrome.BrassDim : Art03Chrome.BrassHair);
+            Art03Chrome.DrawIcon(new Rect(actRect.x + 8f, actRect.y + (actH - 18f) * 0.5f, 18f, 18f), p.dead ? Art03Icon.Scroll : Art03Chrome.ActivityIcon(p.goal));
+            Text(actRect.x + 32f, actRect.y, actRect.width - 38f, actH, state, p.dead ? small : label, p.dead ? Art03Chrome.Muted : Art03Chrome.Cream);
+            curY += actH + 6f;
 
             // 4. Quick Camera & Home Action Buttons (compact icon + 12px bold so Приблизить / Отпустить / К дому NEVER clip!)
             if (!p.dead)
@@ -389,7 +412,16 @@ namespace Genesis
                 SectionHeading(ru["bio"]);
                 Line(p.Name);
                 Line(p.origin + "  •  " + Date(p.birth), true);
-                if(p.dead)Line("Умер"+(p.female?"ла ":" ")+Date(p.deathDay)+" · "+p.cause,true);
+                if (p.dead)
+                {
+                    Line((p.female ? "Умерла · " : "Умер · ") + Date(p.deathDay) + " · " + p.cause, true);
+                    if (p.heirId > 0)
+                    {
+                        SectionHeading(ru["heir04"]);
+                        Link(p.heirId, "", true);
+                        if (selected != p.id) { EndRows(); return; }
+                    }
+                }
 
                 if (!p.dead)
                 {
@@ -442,23 +474,53 @@ namespace Genesis
             }
             else if (page == 3)
             {
-                Line(frame.decisionReason, true);
-                if(!p.dead) Line(p.Progress041());
-                for(int d=p.decisions041.Count-1;d>=0;d--) Line(p.decisions041[d]);
-                if (!p.dead && p.goal != ActionKind.Decide)
+                if (!string.IsNullOrWhiteSpace(frame.decisionReason))
                 {
-                    row += 4f;
-                    Line(ru["destination"] + ":  " + p.target);
-                    Line(p.path.Count > 0 ? ru["moving"] : ru["remaining"] + ":  " + p.remaining);
-                    row += 4f;
-                    if (RowButton(ru["location"])) Focus(p.target);
-                    if (p.subject != 0 && W.HouseById(p.subject) is House site &&
-                        RowButton(Caption(site.kind)))
+                    float rh = Mathf.Max(30f, small.CalcHeight(new GUIContent(frame.decisionReason), 274f) + 12f);
+                    var rr = new Rect(2f, row, 288f, rh);
+                    Art03Chrome.DrawSolid(rr, new Color(0.060f, 0.165f, 0.195f, 0.92f));
+                    Art03Chrome.DrawBorder(rr, 1f, Art03Chrome.Brass);
+                    Text(rr.x + 8f, rr.y + 4f, rr.width - 16f, rh - 8f, frame.decisionReason, small, Art03Chrome.BrassBright);
+                    row += rh + 8f;
+                }
+                if (!p.dead)
+                {
+                    if (p.path.Count == 0 && p.duration041 > 0)
                     {
-                        Select(site.id);
-                        Focus(site.at, 11);
+                        float frac = Mathf.Clamp01((p.duration041 - p.remaining) / (float)p.duration041);
+                        Art03Chrome.DrawProgressBar(new Rect(2f, row, 288f, 10f), frac, Art03Chrome.Mint);
+                        row += 15f;
                     }
-                    if (p.subject > 0) Link(p.subject);
+                    Line(p.Progress041());
+                    if (p.goal != ActionKind.Decide)
+                    {
+                        row += 4f;
+                        Line(ru["destination"] + ":  " + p.target, true);
+                        Line(p.path.Count > 0 ? ru["moving"] : ru["remaining"] + ":  " + p.remaining);
+                        row += 4f;
+                        if (RowButton(ru["location"])) Focus(p.target);
+                        if (p.subject != 0 && W.HouseById(p.subject) is House site &&
+                            RowButton(Caption(site.kind)))
+                        {
+                            Select(site.id);
+                            Focus(site.at, 11);
+                        }
+                        if (p.subject > 0) Link(p.subject);
+                    }
+                }
+                if (p.decisions041.Count > 0)
+                {
+                    SectionHeading("Последние решения");
+                    for (int d = p.decisions041.Count - 1; d >= 0; d--)
+                    {
+                        string entry = p.decisions041[d];
+                        float eh = Mathf.Max(24f, small.CalcHeight(new GUIContent(entry), 278f) + 8f);
+                        var er = new Rect(2f, row, 288f, eh);
+                        Art03Chrome.DrawSolid(er, new Color(0.045f, 0.122f, 0.148f, 0.85f));
+                        Art03Chrome.DrawBorder(er, 1f, Art03Chrome.BrassHair);
+                        Text(er.x + 6f, er.y + 3f, er.width - 12f, eh - 6f, entry, small, Art03Chrome.Sage);
+                        row += eh + 4f;
+                    }
                 }
             }
             EndRows();
@@ -510,22 +572,26 @@ namespace Genesis
                     int pct = Mathf.Clamp(house.growth / 3, 0, 100);
                     Line(ru["growth"] + ":  " + pct + "%", true);
                     Art03Chrome.DrawProgressBar(new Rect(2f, row, 288f, 12f), pct / 100f, Art03Chrome.EnergyAmber);
-                    row += 20f;
+                    row += 18f;
+                    var fr = new Rect(2f, row, 288f, 66f);
+                    Art03Chrome.DrawSolid(fr, new Color(0.048f, 0.130f, 0.156f, 0.90f));
+                    Art03Chrome.DrawBorder(fr, 1f, Art03Chrome.BrassHair);
+                    Text(fr.x + 8f, fr.y + 4f, fr.width - 16f, 19f, $"Поле №{house.parcel041}  •  полоса №{house.id}", small, Art03Chrome.BrassBright);
+                    Text(fr.x + 8f, fr.y + 23f, fr.width - 16f, 19f, $"Пашня {house.tilled041} • посев {house.seeded041} • жатва {house.cut041}/{house.cells041}", small, Art03Chrome.Cream);
+                    Text(fr.x + 8f, fr.y + 42f, fr.width - 16f, 19f, $"Плодородие {house.soil041}%  •  качество {house.quality041}%", small, Art03Chrome.Mint);
+                    row += 72f;
                 }
-                if(house.kind==Structure.Field)
+                Color intCol = house.integrity041 >= 80 ? Art03Chrome.HealthGreen : house.integrity041 >= 40 ? Art03Chrome.EnergyAmber : new Color(0.84f, 0.36f, 0.28f);
+                Line($"Прочность {house.integrity041}%  •  вход {house.Door}", true);
+                Art03Chrome.DrawProgressBar(new Rect(2f, row, 288f, 10f), house.integrity041 / 100f, intCol);
+                row += 18f;
+                if (house.ordered041 > 0)
                 {
-                    Line($"Поле №{house.parcel041} · полоса №{house.id}");
-                    Line($"Вспахано {house.tilled041} · посев {house.seeded041} · жатва {house.cut041} из {house.cells041}");
-                    Line($"Плодородие {house.soil041}% · качество {house.quality041}%");
-                }
-                Line($"Прочность {house.integrity041}% · вход {house.Door}");
-                if(house.ordered041>0)
-                {
-                    Line(Caption(house.planned)+" · "+house.reason041,true);
-                    Line($"Заказ {house.ordered041} · ввод {(house.opened041>0?house.opened041.ToString():"в работе")}");
-                    if(house.buyer041>0)Link(house.buyer041);
-                    if(house.builder041>0)Link(house.builder041);
-                    if(house.sponsor041>0)Link(house.sponsor041);
+                    SectionHeading(Caption(house.planned) + " • " + house.reason041);
+                    Line($"Заказ {house.ordered041}  •  ввод {(house.opened041 > 0 ? house.opened041.ToString() : "в работе")}");
+                    if (house.buyer041 > 0) Link(house.buyer041);
+                    if (house.builder041 > 0) Link(house.builder041);
+                    if (house.sponsor041 > 0) Link(house.sponsor041);
                 }
                 if (house.kind == Structure.Site)
                 {

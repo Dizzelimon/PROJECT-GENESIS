@@ -75,6 +75,34 @@ namespace Genesis
             }
         }
 
+        // Distinct Golden Elder Sunrise Circlet & Chain-of-Office Medallion (rendered via GPU instancing
+        // on active settlement Elder W.Mayor041()?.elder — transfers automatically on leadership change!).
+        public static Voxels ElderRegalia()
+        {
+            var m = new Voxels();
+            const int gold = 0xdfb14b, goldHi = 0xf7d56a, tealGem = 0x2d7f87, chain = 0xc99636;
+            m.mat = Voxels.MatMetal;
+            // Stepped Golden Sunrise Circlet perched above hair/headscarf/cap (y = 1.48..1.64).
+            m.BoxAO(0, 1.48f, 0, .45f, .055f, .45f, gold, Voxels.FaceAll, 210, 255);
+            // Front stepped sunrise crown crest facing +Z!
+            m.BoxAO(0, 1.53f, .21f, .30f, .075f, .05f, goldHi, Voxels.FaceAll, 220, 255);
+            m.BoxAO(0, 1.60f, .21f, .14f, .075f, .05f, 0xffe284, Voxels.FaceAll, 230, 255);
+            m.Box(-.18f, 1.53f, .18f, .06f, .06f, .06f, gold);
+            m.Box(.18f, 1.53f, .18f, .06f, .06f, .06f, gold);
+            // Turquoise valley jewel inset on crown brow!
+            m.surface = Voxels.Lantern;
+            m.mat = Voxels.MatGlass;
+            m.Box(0, 1.545f, .235f, .075f, .065f, .028f, tealGem);
+            m.surface = 0;
+            // Golden Chain-of-Office draped across shoulders & chest medallion!
+            m.mat = Voxels.MatMetal;
+            m.Box(0, .86f, 0, .42f, .048f, .30f, chain);
+            m.Box(0, .75f, .155f, .14f, .14f, .035f, goldHi);
+            m.Box(0, .775f, .172f, .07f, .07f, .022f, tealGem);
+            m.Reset();
+            return m;
+        }
+
         // Origins are the local joint pivots. Parts are shared via GPU instancing.
         public static Voxels Piece(Part part, int k, Job job, Species animal, int stage)
         {
@@ -173,14 +201,17 @@ namespace Genesis
             m.mat = Voxels.MatMetal;
             m.Box(0, .505f, .155f, .086f, .056f, .028f, brass);
 
-            // Neck & sculpted voxel head (adult 0.36u, child slightly larger ratio 0.42u).
+            // Neck, shoulder yoke & sculpted voxel head (refined close-up proportions: adult 0.35u, child 0.41u).
+            m.mat = Voxels.MatFabric;
+            m.BoxAO(0, .84f, 0, .42f, .065f, .265f, female ? shirt : coat, Voxels.FaceAll, 210, 255);
             m.mat = Voxels.MatSkin;
-            m.Box(0, .89f, 0, .16f, .08f, .16f, Voxels.Dye(skin, .92f), Voxels.FaceNoBottom);
-            float head = stage == 0 ? .42f : .36f;
-            float hy = .94f;
+            m.Box(0, .89f, 0, .145f, .085f, .145f, Voxels.Dye(skin, .92f), Voxels.FaceNoBottom);
+            float head = stage == 0 ? .41f : .35f;
+            float hy = .945f;
             m.BoxAO(0, hy, 0, head, .34f, head, skin, Voxels.FaceAll, 212, 255);
-            // Tiny nose bridge & warm ears.
-            m.Box(0, hy + .11f, head * .5f + .018f, .052f, .062f, .034f, Voxels.Dye(skin, .94f));
+            // Sculpted chin contour, tiny nose bridge & warm ears.
+            m.Box(0, hy - .015f, head * .12f, head * .74f, .04f, head * .72f, Voxels.Dye(skin, .94f), Voxels.FaceAll);
+            m.Box(0, hy + .11f, head * .5f + .018f, .050f, .060f, .034f, Voxels.Dye(skin, .94f));
             for (int i = -1; i <= 1; i += 2)
                 m.Box(i * (head * .5f + .015f), hy + .11f, -.01f, .034f, .075f, .06f, Voxels.Dye(skin, .93f));
 
@@ -301,25 +332,26 @@ namespace Genesis
 
         static void BuildHumanBoot(Voxels m, int k, bool female, int hide)
         {
-            // Upper trouser/legging + cuffed sturdy leather boot.
+            // Articulated trouser calf + cuffed sturdy leather boot with dark sole.
             m.mat = Voxels.MatFabric;
             int trouser = female ? 0x3b312d : (Idx(k, 2) == 0 ? 0x4b3b34 : 0x3c4348);
-            m.BoxAO(0, -.26f, 0, .145f, .26f, .155f, trouser, Voxels.FaceAll, 195, 248);
+            m.BoxAO(0, -.25f, 0, .140f, .25f, .150f, trouser, Voxels.FaceAll, 195, 248);
             m.mat = Voxels.MatWood;
-            m.BoxAO(0, -.42f, .026f, .158f, .17f, .225f, hide, Voxels.FaceAll, 175, 238);
-            m.Box(0, -.27f, .01f, .168f, .048f, .175f, Voxels.Dye(hide, 1.15f));
+            m.BoxAO(0, -.385f, .024f, .154f, .135f, .220f, hide, Voxels.FaceAll, 180, 240);
+            m.Box(0, -.42f, .030f, .162f, .042f, .236f, 0x32221a);
+            m.Box(0, -.26f, .008f, .164f, .045f, .170f, Voxels.Dye(hide, 1.15f));
         }
 
         static void BuildHumanSleeve(Voxels m, int k, Job job, bool female, int coat, int shirt, int skin)
         {
-            // Puffed linen or tunic upper sleeve + cuff + sculpted voxel hand (zero torso clip!).
+            // Articulated shoulder cap + puffed linen/tunic sleeve + tapered wrist cuff + sculpted hand!
             int sleeveCol = female ? shirt : coat;
             m.mat = Voxels.MatFabric;
-            m.BoxAO(0, -.18f, 0, .135f, .22f, .155f, sleeveCol, Voxels.FaceAll, 205, 255);
-            m.BoxAO(0, -.30f, 0, .118f, .13f, .135f, Voxels.Dye(sleeveCol, .92f), Voxels.FaceAll, 200, 248);
-            m.Box(0, -.32f, 0, .132f, .045f, .148f, female ? coat : Voxels.Dye(coat, .72f));
+            m.BoxAO(0, -.16f, 0, .134f, .20f, .152f, sleeveCol, Voxels.FaceAll, 205, 255);
+            m.BoxAO(0, -.29f, 0, .114f, .135f, .130f, Voxels.Dye(sleeveCol, .92f), Voxels.FaceAll, 200, 248);
+            m.Box(0, -.315f, 0, .128f, .042f, .144f, female ? coat : Voxels.Dye(coat, .72f));
             m.mat = Voxels.MatSkin;
-            m.BoxAO(0, -.41f, .01f, .112f, .105f, .125f, skin, Voxels.FaceAll, 210, 255);
+            m.BoxAO(0, -.405f, .012f, .106f, .098f, .118f, skin, Voxels.FaceAll, 210, 255);
         }
 
         static void BuildTool(Voxels m, Job job, int handle, int iron, int hide)

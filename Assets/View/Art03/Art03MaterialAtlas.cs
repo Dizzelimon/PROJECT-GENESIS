@@ -17,6 +17,7 @@ namespace Genesis
 
         public Texture2DArray AlbedoArray { get; private set; }
         public Texture2DArray MaskArray { get; private set; }
+        public bool IsBound => !disposed && AlbedoArray && MaskArray && Shader.GetGlobalFloat(PropReady) > 0.5f;
         bool disposed;
 
         public Art03MaterialAtlas()

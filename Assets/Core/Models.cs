@@ -39,29 +39,24 @@ namespace Genesis
                             int sc = (i + j) % 2 == 0 ? stone : 0x9e978e;
                             BAO(i * off, 0, j * off, corner ? .38f : .46f, bh, corner ? .38f : .46f, sc, Voxels.FaceNoBottom, 165, 245);
                         }
-                    // Warm hearth cobble apron ring.
                     m.mat = Voxels.MatCobble;
                     BAO(0, 0, 0, 1.56f, .06f, 1.56f, 0x76726d, Voxels.FaceNoBottom, 185, 235);
-                    // Ash & glowing coal bed.
                     m.mat = Voxels.MatSoil;
                     B(0, .06f, 0, .74f, .06f, .74f, 0x3b3532, Voxels.FaceNoBottom);
                     m.surface = Voxels.Flame;
                     m.mat = Voxels.MatDefault;
                     B(0, .11f, 0, .54f, .06f, .54f, 0xe84a16, Voxels.FaceNoBottom);
-                    // Crisscrossed split logs.
                     m.surface = 0;
                     m.mat = Voxels.MatBark;
                     B(0, .12f, -.05f, .24f, .18f, .96f, timber);
                     B(.05f, .18f, 0, .94f, .17f, .23f, oak);
                     B(-.14f, .22f, .12f, .20f, .26f, .54f, 0x6b4128);
-                    // Layered dancing flame tongues.
                     m.surface = Voxels.Flame;
                     m.mat = Voxels.MatDefault;
                     B(0, .30f, 0, .48f, .56f, .44f, 0xff6b1c);
                     B(.09f, .48f, -.10f, .26f, .64f, .26f, 0xffcf54);
                     B(-.11f, .42f, .08f, .20f, .46f, .20f, 0xff922b);
                     m.Reset();
-                    // Four rustic timber benches around the central square (within |x|,|z| <= 1.58).
                     for (int i = -1; i <= 1; i += 2)
                     {
                         m.mat = Voxels.MatTimber;
@@ -84,33 +79,27 @@ namespace Genesis
                     return;
 
                 case Structure.Well:
-                    // Stepped mossy stone plinth & circular-stepped masonry parapet.
                     m.mat = Voxels.MatStone;
                     BAO(0, 0, 0, 1.98f, .12f, 1.98f, stoneDark, Voxels.FaceNoBottom, 160, 240);
                     for (int i = -1; i <= 1; i += 2)
                     {
                         BAO(i * .68f, .12f, 0, .34f, .68f, 1.56f, stone, Voxels.FaceNoBottom, 175, 248);
                         BAO(0, .12f, i * .68f, 1.06f, .68f, .34f, 0xa89f92, Voxels.FaceNoBottom, 175, 248);
-                        // Stone coping rim & mossy accents.
                         BAO(i * .69f, .78f, 0, .39f, .10f, 1.64f, 0xa49d92, Voxels.FaceAll, 215, 255);
                         BAO(0, .78f, i * .69f, 1.08f, .10f, .39f, 0x999286, Voxels.FaceAll, 215, 255);
                     }
-                    // Mossy base corners (WetStone).
                     m.surface = Voxels.WetStone;
                     BAO(-.76f, .12f, -.72f, .24f, .26f, .24f, 0x566b56, Voxels.FaceNoBottom, 165, 235);
                     BAO(.74f, .12f, .70f, .24f, .22f, .24f, 0x5c7159, Voxels.FaceNoBottom, 165, 235);
-                    // Water surface inside well.
                     m.surface = 0;
                     m.mat = Voxels.MatGlass;
                     B(0, .54f, 0, 1.04f, .05f, 1.04f, 0x35879c, Voxels.FaceTop);
-                    // Timber roof support posts & knee braces.
                     m.mat = Voxels.MatTimber;
                     for (int i = -1; i <= 1; i += 2)
                     {
                         BAO(i * .70f, .86f, 0, .16f, 1.24f, .18f, timber, Voxels.FaceNoBottom, 195, 245);
                         B(i * .56f, 1.78f, 0, .16f, .22f, .12f, timber);
                     }
-                    // Windlass axle, iron crank, rope, and iron-hooped bucket.
                     m.mat = Voxels.MatWood;
                     m.flow = Voxels.PackFlow(1, 0);
                     B(0, 1.66f, 0, 1.54f, .12f, .12f, oak);
@@ -126,7 +115,6 @@ namespace Genesis
                     m.mat = Voxels.MatMetal;
                     B(0, .92f, 0, .30f, .045f, .30f, 0x4d5459);
                     B(0, 1.06f, 0, .30f, .045f, .30f, 0x4d5459);
-                    // Stepped verdigris copper shingled gable roof.
                     m.mat = Voxels.MatCopper;
                     BAO(0, 2.02f, 0, 2.18f, .18f, 1.74f, 0x457369, Voxels.FaceAll, 195, 255);
                     BAO(0, 2.19f, 0, 2.18f, .18f, 1.24f, 0x528277, Voxels.FaceAll, 210, 255);
@@ -137,64 +125,7 @@ namespace Genesis
                     return;
 
                 case Structure.Field:
-                    // Terraced dark fertile soil bed (z in [-1.42..2.22], |x| <= 2.32 — strictly clear of doorway!).
-                    m.surface = Voxels.Soil;
-                    m.mat = Voxels.MatSoil;
-                    BAO(0, 0, .40f, 4.44f, .08f, 3.60f, 0x6b432b, Voxels.FaceNoBottom, 185, 240);
-                    int stage = Growth(h);
-                    if(h.parcel041!=0 && h.cut041>=h.cells041)
-                        for(int sheaf=-1;sheaf<=1;sheaf++) B(sheaf,0.12f,1.3f,.45f,.68f,.42f,0xe9b43b);
-                    for (int r = -3; r <= 3; r++)
-                    {
-                        float rx = r * .59f;
-                        m.surface = Voxels.Soil;
-                        m.mat = Voxels.MatSoil;
-                        BAO(rx, .08f, .40f, .42f, .09f, 3.48f, r % 2 == 0 ? 0x875333 : 0x7c4b2d, Voxels.FaceNoBottom, 190, 245);
-                        if (h.parcel041!=0 && h.growth==0 && (r+3)*h.cells041<7*h.tilled041)
-                            B(rx,.175f,.4f,.37f,.04f,3.3f,(r+3)*h.cells041<7*h.seeded041?0xbbaa64:0x493523);
-                        if (h.growth <= 0 || (r+3)*h.cells041 < 7*h.cut041) continue;
-
-                        m.surface = Voxels.Crop;
-                        m.mat = h.growth < 225 ? Voxels.MatFoliage : Voxels.MatStraw;
-                        for (int j = -3; j <= 3; j++)
-                        {
-                            uint hash = Dice.Hash(seed + h.id, r, j);
-                            float s = .10f + stage * .066f + (hash % 9) * .012f;
-                            float dx = rx + ((int)(hash % 7) - 3) * .025f;
-                            float dz = .40f + j * .48f + ((int)((hash >> 4) % 5) - 2) * .018f;
-                            int stalkCol = h.growth < 110 ? 0x699b3c : h.growth < 225 ? 0x8db242 : h.growth < 290 ? 0xdba034 : 0xe9b43b;
-                            BAO(dx, .17f, dz, .115f, s, .115f, stalkCol, Voxels.FaceNoBottom, 185, 255);
-                            BAO(dx + .10f, .17f, dz + .08f, .082f, s * .78f, .088f, Voxels.Dye(stalkCol, .92f), Voxels.FaceNoBottom, 185, 250);
-                            if (h.growth >= 225)
-                            {
-                                // Plump golden wheat ear heads matching 01-Morning.png foreground fields.
-                                int ear = h.growth >= 300 ? ((hash & 1) == 0 ? 0xffdf76 : 0xf4c84e) : 0xe4b848;
-                                BAO(dx, .16f + s, dz, .165f, .21f, .155f, ear, Voxels.FaceAll, 225, 255);
-                                BAO(dx + .10f, .16f + s * .78f, dz + .08f, .12f, .15f, .12f, Voxels.Dye(ear, .94f), Voxels.FaceAll, 220, 255);
-                            }
-                        }
-                    }
-                    if(h.parcel041!=0){m.Reset();return;}
-                    // Rustic post-and-double-rail fence along back & partial sides (leaving -Z entry open).
-                    m.Reset();
-                    m.mat = Voxels.MatTimber;
-                    for (int i = -2; i <= 2; i++)
-                        BAO(i * 1.08f, 0, 2.26f, .14f, .78f, .14f, timber, Voxels.FaceNoBottom, 175, 248);
-                    for (int s = -1; s <= 1; s += 2)
-                    {
-                        BAO(s * 2.22f, 0, 1.15f, .14f, .76f, .14f, timber, Voxels.FaceNoBottom, 175, 248);
-                        BAO(s * 2.22f, 0, -.05f, .14f, .74f, .14f, timber, Voxels.FaceNoBottom, 175, 248);
-                    }
-                    m.mat = Voxels.MatWood;
-                    m.flow = Voxels.PackFlow(1, 0);
-                    B(0, .54f, 2.26f, 4.44f, .10f, .09f, oak);
-                    B(0, .28f, 2.26f, 4.44f, .10f, .09f, Voxels.Dye(oak, .92f));
-                    m.flow = Voxels.PackFlow(0, 1);
-                    for (int s = -1; s <= 1; s += 2)
-                    {
-                        B(s * 2.22f, .52f, 1.10f, .09f, .10f, 2.34f, oak);
-                        B(s * 2.22f, .26f, 1.10f, .09f, .10f, 2.34f, Voxels.Dye(oak, .92f));
-                    }
+                    BuildField041(m, h, x, y, z, seed, timber, oak);
                     m.Reset();
                     return;
 
@@ -209,14 +140,6 @@ namespace Genesis
                 case Structure.Depot:
                 case Structure.Home:
                     Cottage(m, h, x, y, z, seed);
-                    if(h.kind==Structure.MillHouse)
-                    {
-                        B(0,0,-1.34f,.18f,4.6f,.2f,oak);
-                        B(0,3,-1.34f,3.8f,.17f,.18f,oak);
-                        for(int d=-1;d<=1;d+=2){B(d*1.22f,3,-1.37f,1.05f,.44f,.13f,0xeccf91); B(0,3+d*1.1f,-1.37f,.44f,1.02f,.13f,0xeccf91);}
-                    }
-                    if(h.kind==Structure.Market)for(int a=-3;a<=3;a++)B(a*.5f,2,-1.46f,.5f,.14f,1,a%2==0?0xc85539:0xffdd9c);
-                    if(h.kind==Structure.Watchtower){B(0,1,0,1.8f,4,1.8f,oak);B(0,5,0,2.8f,.3f,2.8f,0xa54a32);}
                     m.Reset();
                     break;
 
@@ -232,13 +155,157 @@ namespace Genesis
             }
         }
 
+        // True multi-stage 0.4.1 field strip: reflects parcel041, cells041, tilled041, seeded041, cut041,
+        // growth, soil041 fertility, and fallow041 resting state — NEVER draws wheat on unplowed cells or paths!
+        static void BuildField041(Voxels m, House h, float x, float y, float z, int seed, int timber, int oak)
+        {
+            void B(float a, float b, float c, float w, float t, float d, int col, int faces = Voxels.FaceAll) =>
+                m.Box(x + a, y + b, z + c, w, t, d, col, faces);
+            void BAO(float a, float b, float c, float w, float t, float d, int col, int faces, byte aoB, byte aoT = 255) =>
+                m.BoxAO(x + a, y + b, z + c, w, t, d, col, faces, aoB, aoT);
+
+            bool parcel = h.parcel041 != 0;
+            int totalCells = Math.Max(1, h.cells041);
+            int stage = Growth(h);
+            bool restingFallow = parcel && h.fallow041 > 0 && h.growth == 0 && h.tilled041 == 0;
+
+            // Fertility-tinted dark soil bed (strictly z in [-1.42..+2.26], leaving j==-2 front road path open!).
+            float fert = Math.Max(0f, Math.Min(1f, (h.soil041 - 55) / 45f));
+            int bedCol = restingFallow ? 0x7d6c4d : Voxels.Mix(0x7c5a3d, 0x5c3a24, fert);
+            int furrowEven = restingFallow ? 0x897654 : Voxels.Mix(0x8c6340, 0x74492c, fert);
+            int furrowOdd = Voxels.Dye(furrowEven, .91f);
+            int freshTilled = Voxels.Mix(0x5b3b24, 0x452b19, fert);
+
+            m.surface = Voxels.Soil;
+            m.mat = Voxels.MatSoil;
+            BAO(0, 0, .42f, parcel ? 4.64f : 4.44f, .075f, 3.64f, bedCol, Voxels.FaceNoBottom, 185, 240);
+
+            for (int r = -3; r <= 3; r++)
+            {
+                int rowIdx = r + 3; // 0..6
+                float rx = r * .60f;
+                bool isCut = parcel && h.cut041 > 0 && (rowIdx * totalCells < 7 * h.cut041);
+                bool isSeeded = !parcel || (h.seeded041 > 0 && (rowIdx * totalCells < 7 * h.seeded041));
+                bool isTilled = !parcel || (h.tilled041 > 0 && (rowIdx * totalCells < 7 * h.tilled041));
+
+                // Furrow ridge geometry (raised dark freshly turned ridge when tilled/growing, flat resting ridge when fallow).
+                m.surface = Voxels.Soil;
+                m.mat = Voxels.MatSoil;
+                float ridgeH = restingFallow ? .055f : (isTilled || h.growth > 0) ? .095f : .065f;
+                int ridgeCol = (isTilled && h.growth == 0) ? freshTilled : (r % 2 == 0 ? furrowEven : furrowOdd);
+                BAO(rx, .075f, .42f, .43f, ridgeH, 3.50f, ridgeCol, Voxels.FaceNoBottom, 190, 245);
+
+                // Harvested / Cut row: short golden cut wheat stubble + tied hand-bundled wheat sheaves resting on furrow!
+                if (isCut)
+                {
+                    m.surface = 0;
+                    m.mat = Voxels.MatStraw;
+                    for (int j = -3; j <= 3; j += 2)
+                    {
+                        uint hash = Dice.Hash(seed + h.id, r + 19, j);
+                        float dx = rx + ((int)(hash % 5) - 2) * .028f;
+                        float dz = .42f + j * .48f;
+                        BAO(dx, .165f, dz, .11f, .095f + (hash % 4) * .014f, .11f, 0xc7993c, Voxels.FaceNoBottom, 195, 248);
+                        BAO(dx + .10f, .165f, dz + .11f, .085f, .075f, .085f, 0xb88930, Voxels.FaceNoBottom, 195, 245);
+                    }
+                    // Tied golden harvested wheat sheaf lying neatly along every other cut row!
+                    if (rowIdx % 2 == 1)
+                    {
+                        float sz = .42f + ((rowIdx % 4 == 1) ? .68f : -.45f);
+                        BAO(rx, .17f, sz, .28f, .19f, .52f, 0xe8b43c, Voxels.FaceNoBottom, 200, 255);
+                        BAO(rx, .20f, sz + .24f, .34f, .16f, .18f, 0xf6cf60, Voxels.FaceAll, 215, 255);
+                        m.mat = Voxels.MatWood;
+                        B(rx, .17f, sz, .31f, .21f, .07f, timber);
+                    }
+                    continue;
+                }
+
+                // Seeded (before sprouting): pale golden seed dots & tiny green shoots along freshly plowed furrow!
+                if (parcel && h.growth == 0)
+                {
+                    if (isSeeded)
+                    {
+                        m.surface = Voxels.Crop;
+                        m.mat = Voxels.MatStraw;
+                        for (int j = -3; j <= 3; j += 2)
+                        {
+                            uint hash = Dice.Hash(seed + h.id, r + 7, j);
+                            float dz = .42f + j * .48f;
+                            B(rx + ((int)(hash % 5) - 2) * .03f, .17f, dz, .08f, .045f, .08f, 0xd8c16c, Voxels.FaceNoBottom);
+                            B(rx - .07f, .17f, dz + .16f, .06f, .06f, .06f, 0x76a642, Voxels.FaceNoBottom);
+                        }
+                    }
+                    else if (restingFallow && (r & 1) == 0)
+                    {
+                        // Sparse dry meadow/fallow clover tufts while resting.
+                        m.surface = Voxels.Blade;
+                        m.mat = Voxels.MatFoliage;
+                        B(rx, .13f, .42f + r * .22f, .09f, .09f, .09f, 0x7a9648, Voxels.FaceNoBottom);
+                    }
+                    continue;
+                }
+
+                // Growing / Ripe standing wheat stalks (NEVER drawn if h.growth <= 0 or unseeded!).
+                if (h.growth <= 0 || !isSeeded) continue;
+
+                m.surface = Voxels.Crop;
+                m.mat = h.growth < 225 ? Voxels.MatFoliage : Voxels.MatStraw;
+                for (int j = -3; j <= 3; j++)
+                {
+                    uint hash = Dice.Hash(seed + h.id, r, j);
+                    float s = .10f + stage * .066f + (hash % 9) * .012f;
+                    float dx = rx + ((int)(hash % 7) - 3) * .025f;
+                    float dz = .42f + j * .48f + ((int)((hash >> 4) % 5) - 2) * .018f;
+                    int stalkCol = h.growth < 110 ? 0x699b3c : h.growth < 225 ? 0x8db242 : h.growth < 290 ? 0xdba034 : 0xe9b43b;
+                    BAO(dx, .17f, dz, .115f, s, .115f, stalkCol, Voxels.FaceNoBottom, 185, 255);
+                    BAO(dx + .10f, .17f, dz + .08f, .082f, s * .78f, .088f, Voxels.Dye(stalkCol, .92f), Voxels.FaceNoBottom, 185, 250);
+                    if (h.growth >= 225)
+                    {
+                        int ear = h.growth >= 300 ? ((hash & 1) == 0 ? 0xffdf76 : 0xf4c84e) : 0xe4b848;
+                        BAO(dx, .16f + s, dz, .165f, .21f, .155f, ear, Voxels.FaceAll, 225, 255);
+                        BAO(dx + .10f, .16f + s * .78f, dz + .08f, .12f, .15f, .12f, Voxels.Dye(ear, .94f), Voxels.FaceAll, 220, 255);
+                    }
+                }
+            }
+
+            // Parcel strip boundary stakes at rear corners (keeps adjacent multi-strip farmland seamless!),
+            // or full rustic rail fence on standalone village gardens (parcel041 == 0).
+            m.Reset();
+            if (parcel)
+            {
+                m.mat = Voxels.MatTimber;
+                BAO(-2.26f, 0, 2.26f, .12f, .52f, .12f, timber, Voxels.FaceNoBottom, 180, 248);
+                BAO(2.26f, 0, 2.26f, .12f, .52f, .12f, timber, Voxels.FaceNoBottom, 180, 248);
+                return;
+            }
+            m.mat = Voxels.MatTimber;
+            for (int i = -2; i <= 2; i++)
+                BAO(i * 1.08f, 0, 2.26f, .14f, .78f, .14f, timber, Voxels.FaceNoBottom, 175, 248);
+            for (int s = -1; s <= 1; s += 2)
+            {
+                BAO(s * 2.22f, 0, 1.15f, .14f, .76f, .14f, timber, Voxels.FaceNoBottom, 175, 248);
+                BAO(s * 2.22f, 0, -.05f, .14f, .74f, .14f, timber, Voxels.FaceNoBottom, 175, 248);
+            }
+            m.mat = Voxels.MatWood;
+            m.flow = Voxels.PackFlow(1, 0);
+            B(0, .54f, 2.26f, 4.44f, .10f, .09f, oak);
+            B(0, .28f, 2.26f, 4.44f, .10f, .09f, Voxels.Dye(oak, .92f));
+            m.flow = Voxels.PackFlow(0, 1);
+            for (int s = -1; s <= 1; s += 2)
+            {
+                B(s * 2.22f, .52f, 1.10f, .09f, .10f, 2.34f, oak);
+                B(s * 2.22f, .26f, 1.10f, .09f, .10f, 2.34f, Voxels.Dye(oak, .92f));
+            }
+        }
+
         public static int Growth(House h) => h.growth <= 0 ? 0 : 1 + Math.Min(12, h.growth / 25);
 
-        // Unified Art 0.3 villager appearance palettes (synced 1-to-1 with Art03Portraits.cs).
+        // Unified Art 0.3/0.4.1 villager appearance palettes (synced 1-to-1 with Art03Portraits.cs).
         static readonly int[] coats = { 0x2d5863, 0xb44d38, 0x4b638f, 0xc78d38, 0x6c4c6e, 0x546e42 };
         static readonly int[] skins = { 0xf2c59b, 0xe8b489, 0xd49a6e, 0xb87852 };
         static readonly int[] hairs = { 0xb9532b, 0x5e3a28, 0x362824, 0xcf9b4d, 0x7b4c30, 0xc76734 };
         static readonly int[] shirts = { 0xefe1ca, 0xe6d5ba, 0xdac8ad };
+        static readonly int[] crests = { 0x2d6b76, 0xb44d38, 0x4a6994, 0xc99238, 0x6d4e78, 0x4f7848, 0x8f4c3a, 0x3c7d6e };
 
         static int Idx(int k, int len)
         {
@@ -251,6 +318,19 @@ namespace Genesis
         public static int Hair(int k) => hairs[Idx(k, hairs.Length)];
         public static int Shirt(int k) => shirts[Idx(k, shirts.Length)];
         public static int EyeColor(int k) => 0x261e26;
+
+        // Shared 0.4.1 leadership & family continuity helpers (synced with Art03Portraits & Cards).
+        public static bool IsMayor(World w, Person p, string city = "c/1") =>
+            w != null && p != null && (w.Mayor041(city)?.elder == p.id);
+
+        public static int FamilyCrestColor(string clan)
+        {
+            if (string.IsNullOrEmpty(clan)) return crests[0];
+            uint h = 2166136261u;
+            for (int i = 0; i < clan.Length; i++)
+                h = unchecked((h ^ clan[i]) * 16777619u);
+            return crests[h % (uint)crests.Length];
+        }
 
         public static int Apron(int k, Job job)
         {
@@ -297,7 +377,7 @@ namespace Genesis
             for (int i = -1; i <= 1; i += 2)
             {
                 Add(Part.Boot, i * .10f, .42f, i * step * .09f);
-                Add(Part.Sleeve, i * .265f, .82f, -i * step * .07f);
+                Add(Part.Sleeve, i * .25f, .82f, -i * step * .07f);
             }
             return m;
         }

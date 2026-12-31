@@ -303,41 +303,62 @@ namespace Genesis
             float snow = air.Snow;
             float fogWeather = air.Fog;
             float cloud = air.Cloud;
+            float drought = air.Drought;
+            float frost = air.Frost;
+            float ash = air.Ash;
             float fogRange = Mathf.Max(24f, radius * Atlas.Size);
 
             TuneShadows(sun, range, quality);
-            ApplyCore(sun, eye, hour, rain, snow, fogWeather, cloud, target, focusElevation, fogRange, quality, origin);
+            ApplyCore(sun, eye, hour, rain, snow, fogWeather, cloud, drought, frost, ash, target, focusElevation, fogRange, quality, origin);
         }
 
         static void ApplyCore(Light sun, Camera eye, float hour, float rain, float snow, float fogWeather, float cloud,
-            Vector3 target, float focusElevation, float fogRange, int quality, Cell origin)
+            float drought, float frost, float ash, Vector3 target, float focusElevation, float fogRange, int quality, Cell origin)
         {
             var k = EvaluateCurve(hour);
             float storminess = Mathf.Clamp01(Mathf.Max(rain, cloud * 0.85f));
+            float winterAir = Mathf.Clamp01(Mathf.Max(snow, frost * 0.85f));
 
-            // Weather modulation over base time-of-day palette
+            // Weather & 0.4.1 live hazard atmosphere modulation over base time-of-day palette
             Color overcastSky = Color.Lerp(Hex(0x2B3B54), Hex(0x6D7E92), k.dayFactor);
             Color snowSky = Color.Lerp(Hex(0x314566), Hex(0xB4C8DC), k.dayFactor);
             Color fogTint = Color.Lerp(Hex(0x2B3F5E), Hex(0xB8CCDC), k.dayFactor);
+            Color droughtHaze = Color.Lerp(Hex(0x4C3D2D), Hex(0xDEC089), k.dayFactor);
+            Color frostAir = Color.Lerp(Hex(0x28436A), Hex(0xC2DCF2), k.dayFactor);
+            Color ashPall = Color.Lerp(Hex(0x262223), Hex(0x685B55), k.dayFactor);
 
             Color zenith = Color.Lerp(k.zenith, overcastSky * 0.86f, storminess * 0.62f);
-            zenith = Color.Lerp(zenith, snowSky * 0.92f, snow * 0.55f);
+            zenith = Color.Lerp(zenith, snowSky * 0.92f, winterAir * 0.55f);
             zenith = Color.Lerp(zenith, fogTint, fogWeather * 0.50f);
+            zenith = Color.Lerp(zenith, droughtHaze * 0.92f, drought * 0.34f);
+            zenith = Color.Lerp(zenith, frostAir * 0.94f, frost * 0.36f);
+            zenith = Color.Lerp(zenith, ashPall * 0.88f, ash * 0.46f);
 
             Color horizon = Color.Lerp(k.horizon, overcastSky, storminess * 0.66f);
-            horizon = Color.Lerp(horizon, snowSky, snow * 0.55f);
+            horizon = Color.Lerp(horizon, snowSky, winterAir * 0.55f);
             horizon = Color.Lerp(horizon, fogTint * 1.06f, fogWeather * 0.62f);
+            horizon = Color.Lerp(horizon, droughtHaze * 1.05f, drought * 0.48f);
+            horizon = Color.Lerp(horizon, frostAir * 1.06f, frost * 0.42f);
+            horizon = Color.Lerp(horizon, ashPall, ash * 0.52f);
 
             Color groundBounce = Color.Lerp(k.groundBounce, overcastSky * 0.58f, storminess * 0.55f);
-            groundBounce = Color.Lerp(groundBounce, snowSky * 0.72f, snow * 0.50f);
+            groundBounce = Color.Lerp(groundBounce, snowSky * 0.72f, winterAir * 0.50f);
+            groundBounce = Color.Lerp(groundBounce, droughtHaze * 0.76f, drought * 0.36f);
+            groundBounce = Color.Lerp(groundBounce, ashPall * 0.64f, ash * 0.35f);
 
             Color fogFar = Color.Lerp(k.fogFar, overcastSky, storminess * 0.65f);
-            fogFar = Color.Lerp(fogFar, snowSky * 0.96f, snow * 0.55f);
+            fogFar = Color.Lerp(fogFar, snowSky * 0.96f, winterAir * 0.55f);
             fogFar = Color.Lerp(fogFar, fogTint, fogWeather * 0.72f);
+            fogFar = Color.Lerp(fogFar, droughtHaze, drought * 0.52f);
+            fogFar = Color.Lerp(fogFar, frostAir, frost * 0.45f);
+            fogFar = Color.Lerp(fogFar, ashPall, ash * 0.55f);
 
             Color sunCol = Color.Lerp(k.sunColor, Color.Lerp(Hex(0x9BB0CA), Hex(0xDCE6F2), k.dayFactor), storminess * 0.48f);
-            sunCol = Color.Lerp(sunCol, Hex(0xE8F1FA), snow * 0.35f);
-            float sunInt = k.sunIntensity * (1f - 0.46f * storminess) * (1f - 0.25f * fogWeather);
+            sunCol = Color.Lerp(sunCol, Hex(0xE8F1FA), winterAir * 0.35f);
+            sunCol = Color.Lerp(sunCol, Hex(0xFFD78C), drought * 0.32f * k.dayFactor);
+            sunCol = Color.Lerp(sunCol, Hex(0xE8B48A), ash * 0.38f);
+            float sunInt = k.sunIntensity * (1f - 0.46f * storminess) * (1f - 0.25f * fogWeather) * (1f - 0.22f * ash);
+            sunInt *= (1f + 0.08f * drought * k.dayFactor);
 
             if (sun)
             {
@@ -352,10 +373,10 @@ namespace Genesis
             if (eye)
                 eye.backgroundColor = skyBackdrop;
 
-            // Keep night glow active slightly earlier during dark storms so village lanterns welcome the viewer
-            float nightGlow = Mathf.Clamp01(Mathf.Max(k.nightGlow, storminess * 0.42f * (1f - k.dayFactor * 0.5f)));
-            float scatterStr = k.scatterStrength * (1f - 0.70f * storminess) * (1f - 0.45f * fogWeather);
-            float mistDensity = Mathf.Clamp01(k.mistDensity + fogWeather * 0.58f + rain * 0.16f + snow * 0.12f);
+            // Keep night glow active slightly earlier during dark storms or heavy volcanic ash so village lanterns welcome the viewer
+            float nightGlow = Mathf.Clamp01(Mathf.Max(k.nightGlow, Mathf.Max(storminess, ash) * 0.45f * (1f - k.dayFactor * 0.5f)));
+            float scatterStr = (k.scatterStrength + drought * 0.24f) * (1f - 0.70f * storminess) * (1f - 0.45f * fogWeather);
+            float mistDensity = Mathf.Clamp01(k.mistDensity + fogWeather * 0.58f + rain * 0.16f + winterAir * 0.14f + drought * 0.16f + ash * 0.26f);
 
             // World origin modulo 256 prevents float precision loss at extreme coordinates while keeping tiling seamless
             int ox = ((origin.x % 256) + 256) % 256;
@@ -367,7 +388,8 @@ namespace Genesis
             Shader.SetGlobalColor(PropSkyHorizon, ToShaderColor(horizon));
             Shader.SetGlobalColor(PropGroundBounce, ToShaderColor(groundBounce));
             Shader.SetGlobalColor(PropFogFar, ToShaderColor(fogFar));
-            Color scatterLin = ToShaderColor(k.sunScatter);
+            Color scatterCol = Color.Lerp(k.sunScatter, Hex(0xF6C978), drought * 0.45f);
+            Color scatterLin = ToShaderColor(scatterCol);
             Shader.SetGlobalVector(PropSunScatter, new Vector4(scatterLin.r, scatterLin.g, scatterLin.b, scatterStr));
             Shader.SetGlobalVector(PropMistParams, new Vector4(focusElevation - 2.5f, 1f / 14f, mistDensity, nightGlow));
             Shader.SetGlobalVector(PropLightParams, new Vector4(k.dayFactor, k.twilight, 1f, quality));
@@ -395,7 +417,7 @@ namespace Genesis
             var helper = new Art03Lighting();
             helper.TuneShadows(sun, cam ? Vector3.Distance(cam.transform.position, Vector3.zero) : 12f, quality);
             ApplyCore(sun, cam, hour, rain, 0f, evening ? 0.22f : 0.08f, evening ? 0.30f : 0.08f,
-                Vector3.zero, 0f, 96f, quality, default);
+                0f, 0f, 0f, Vector3.zero, 0f, 96f, quality, default);
 
             // Showcase-specific lighting angles matched to Art03ShowcasePreview camera quadrant (-X, -Z):
             // Morning: warm golden dawn key from upper-left (-X, -Z -> illuminates mill facade, waterwheel & villager!)

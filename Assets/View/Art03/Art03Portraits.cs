@@ -40,30 +40,31 @@ namespace Genesis
             return tex;
         }
 
-        public static void DrawPortrait(Rect rect, Person p, int age, bool highlight = false)
+        public static void DrawPortrait(Rect rect, Person p, int age, bool highlight = false, bool isElder = false)
         {
             if (Event.current.type != EventType.Repaint || p == null) return;
-            DrawFramedPortrait(rect, Get(p, age), highlight);
+            DrawFramedPortrait(rect, Get(p, age), highlight || isElder, false, isElder);
         }
 
-        public static void DrawMiniPortrait(Rect rect, Person p, int age, bool hover = false)
+        public static void DrawMiniPortrait(Rect rect, Person p, int age, bool hover = false, bool isElder = false)
         {
             if (Event.current.type != EventType.Repaint || p == null) return;
-            DrawFramedPortrait(rect, Get(p, age), hover, true);
+            DrawFramedPortrait(rect, Get(p, age), hover || isElder, true, isElder);
         }
 
-        static void DrawFramedPortrait(Rect rect, Texture2D tex, bool highlight, bool mini = false)
+        static void DrawFramedPortrait(Rect rect, Texture2D tex, bool highlight, bool mini = false, bool isElder = false)
         {
             if (!tex) return;
             Art03Chrome.DrawSolid(rect, Art03Chrome.Trough);
             var inner = new Rect(rect.x + 2f, rect.y + 2f, rect.width - 4f, rect.height - 4f);
             GUI.DrawTexture(inner, tex, ScaleMode.ScaleToFit, false);
 
-            Color border = highlight ? Art03Chrome.BrassBright : Art03Chrome.Brass;
-            Art03Chrome.DrawBorder(rect, mini ? 1.2f : 1.8f, border);
+            Color border = isElder ? Art03Chrome.BrassBright : highlight ? Art03Chrome.BrassBright : Art03Chrome.Brass;
+            Art03Chrome.DrawBorder(rect, isElder ? 2.2f : mini ? 1.2f : 1.8f, border);
             if (!mini)
             {
-                Art03Chrome.DrawBorder(new Rect(rect.x + 3f, rect.y + 3f, rect.width - 6f, rect.height - 6f), 1f, Art03Chrome.BrassHair);
+                Art03Chrome.DrawBorder(new Rect(rect.x + 3f, rect.y + 3f, rect.width - 6f, rect.height - 6f), 1f,
+                    isElder ? Art03Chrome.Brass : Art03Chrome.BrassHair);
                 // Crisp stepped corner dots matching 02-Evening.png portrait bezel
                 Color hi = Art03Chrome.BrassBright;
                 Art03Chrome.DrawSolid(new Rect(rect.x, rect.y, 4f, 2f), hi);
@@ -74,6 +75,14 @@ namespace Genesis
                 Art03Chrome.DrawSolid(new Rect(rect.x, rect.yMax - 4f, 2f, 4f), hi);
                 Art03Chrome.DrawSolid(new Rect(rect.xMax - 4f, rect.yMax - 2f, 4f, 2f), hi);
                 Art03Chrome.DrawSolid(new Rect(rect.xMax - 2f, rect.yMax - 4f, 2f, 4f), hi);
+            }
+            if (isElder)
+            {
+                float badge = mini ? 15f : 20f;
+                var br = new Rect(rect.xMax - badge - 1f, rect.y + 1f, badge, badge);
+                Art03Chrome.DrawSolid(br, new Color(0.05f, 0.14f, 0.17f, 0.94f));
+                Art03Chrome.DrawBorder(br, 1f, Art03Chrome.BrassBright);
+                Art03Chrome.DrawIcon(new Rect(br.x + 2f, br.y + 2f, badge - 4f, badge - 4f), Art03Icon.Crown);
             }
         }
 

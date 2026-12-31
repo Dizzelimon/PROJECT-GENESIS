@@ -264,9 +264,9 @@ Shader "Genesis/Clay" {
      albedo = lerp(albedo, albedo * half3(0.76h, 0.96h, 0.78h), moss * 0.38h);
     }
 
-    // Snow cap on upward surfaces (respects dry biomes, lanterns, flames, windows, people)
+    // Snow cap on upward surfaces (respects dry biomes, lanterns, flames, windows, people, brush markers)
     half snowDrive = saturate((half)_Season.w * 0.88h + (half)_Weather.y * 0.82h);
-    if (snowDrive > 0.01h && tag != 4 && tag != 5 && tag != 8 && tag != 12 && matId != 13 && matId != 8) {
+    if (snowDrive > 0.01h && tag != 4 && tag != 5 && tag != 8 && tag != 12 && tag != 13 && matId != 13 && matId != 8) {
      half snowCover = snowDrive * smoothstep(0.32h, 0.80h, N.y) * smoothstep(0.18h, 0.68h, microH + 0.35h * snowDrive);
      half snowStrength = (tag == 1 || tag == 2 || tag == 3 || tag == 6) ? 0.90h : (tag == 9 || matId == 10) ? 0.58h : 0.76h;
      half snowAmt = saturate(snowCover * snowStrength);
@@ -292,8 +292,8 @@ Shader "Genesis/Clay" {
      puddle = saturate(rawPuddle * 2.5h) * wetEff * upMask;
     }
 
-    // Darken porous wet surfaces physically (preserving metals & emissive glass)
-    if (damp > 0.01h && tag != 4 && tag != 5 && tag != 12) {
+    // Darken porous wet surfaces physically (preserving metals, emissive glass & brush markers)
+    if (damp > 0.01h && tag != 4 && tag != 5 && tag != 12 && tag != 13) {
      half porosity = (1.0h - metallic) * (matId == 15 ? 0.15h : 1.0h);
      albedo *= lerp(1.0h, 0.62h, damp * porosity * (0.62h + 0.38h * puddle));
      smoothness = lerp(smoothness, max(smoothness, 0.78h), damp * 0.76h);
@@ -423,6 +423,10 @@ Shader "Genesis/Clay" {
      half flicker = (half)(0.92 + 0.08 * sin(_Motion * 7.5 + wp.x * 3.1));
      half lanPower = 0.40h + 1.35h * nightGlow;
      rgb += half3(1.45h, 0.74h, 0.16h) * (lanPower * flicker);
+    } else if (tag == 13) {
+     // Nature God-mode target brush ring: crisp self-luminous terrain marker with gentle pulse
+     half pulse = (half)(0.86 + 0.18 * sin(_Motion * 4.8 + (wp.x + wp.y) * 0.55));
+     rgb = i.rgb * (1.26h * pulse);
     }
 
     // Peak-channel filmic shoulder preserves hue & plaster micro-detail without clipping warm amber to flat yellow!
