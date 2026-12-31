@@ -7,7 +7,7 @@ namespace Genesis
     public sealed class Note04
     {
         public long id, cause, order;
-        public int minute, x, z, amount;
+        public int minute, x, z, amount, brush041=-1;
         public string kind = "", actor = "", target = "", city = "", key = "";
         public List<string> people = new List<string>();
     }

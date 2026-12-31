@@ -40,7 +40,7 @@ namespace Genesis
         public List<Council041> councils=new List<Council041>();
         public List<Barrier041> wall=new List<Barrier041>();
         public List<int> applicants=new List<int>();
-        public int alarmUntil, nextSegment, maintenance, roads, tolls;
+        public int gateRevision, alarmUntil, nextSegment, maintenance, roads, tolls;
         public string obstacle="";
         public bool initialized;
     }

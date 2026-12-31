@@ -46,7 +46,7 @@ namespace Genesis
         {
             var e=w.exchange04;
             var threat=N04.hazards.FindLast(h=>h.town==city && h.end==0 && (h.kind=="fire"||h.kind=="drought") && h.at.Equals(at));
-            var m=new Note04{id=e.nextId++,actor="player",minute=w.minute,kind="Intervention",key=kind,
+            var m=new Note04{id=e.nextId++,brush041=N04.radius,actor="player",minute=w.minute,kind="Intervention",key=kind,
                 x=at.x,z=at.z,amount=strength,target=target,city=city,cause=threat?.signal??0};
             e.requests.Add(m);
             if(kind=="rain")Beliefs04.TrackRain(m);
@@ -56,7 +56,7 @@ namespace Genesis
         {
             if(d.status!=null && d.status!="Accepted")return;
             var m=Report04(status,"", "",d.town,key,n,d.at,
-                d.key=="rain" && d.cause!=0?d.cause:d.accepted!=0?d.accepted:d.id,d.id);
+                d.key=="rain" && d.mitigated && d.cause!=0?d.cause:d.accepted!=0?d.accepted:d.id,d.id);
             d.status=status;d.result=key;d.last=m.id;
             if(status=="Accepted")d.accepted=m.id;
         }
@@ -73,15 +73,22 @@ namespace Genesis
             if(x.key=="restore")
             {
                 var r=N04.ruins.Find(q=>q.restored==0 && q.town==c.id && (x.target==q.Key || x.target==q.target));
-                if(r!=null && Repair04(r))Result04(d,"Completed","success",1);
+                if(r!=null && !r.settlement && !N04.receipts.Exists(a=>a.key=="restore" && a.site==r.id && a.status=="Accepted"))
+                {
+                    d.site=r.id;d.index=r.work;
+                    Result04(d,"Accepted","success",1);
+                }
                 else Result04(d,"Rejected","blocked");
             }
             else if(x.key=="shelter")
             {
-                int n=Math.Min(Math.Max(0,c.beds-BedsUsed03(c)),x.amount);
+                int n=Math.Min(Math.Max(0,12-c.shelter041),x.amount);
+                var site=c.id=="c/1"?null:Plot03(c,"camp");
+                if(c.id!="c/1" && site==null){Result04(d,"Rejected","blocked");return;}
                 if(n<1 || Free03(c.id,"wood")<n){Result04(d,"Rejected","no_stock");return;}
                 Post03(c.id,"","wood",n,"shelter",x.id);
-                c.shelter041+=n;
+                if(site!=null){site.beds041=n;c.buildings.Add(site);}
+                c.shelter041+=n;c.beds+=n;
                 Result04(d,"Completed","success",n);
             }
             else if(x.key=="relief")
@@ -103,6 +110,12 @@ namespace Genesis
                 {
                     if(d.delivered!=0)Result04(d,d.delivered>0?"Completed":"Cancelled",d.delivered>0?"success":"blocked",Math.Max(0,d.delivered));
                 }
+                else if(d.key=="restore")
+                {
+                    var r=N04.ruins.Find(q=>q.id==d.site);
+                    if(r!=null && r.work>d.index)Result04(d,"Completed","success",1);
+                    else if(r==null || w.minute-d.minute>4320)Result04(d,"Cancelled","blocked");
+                }
                 else Apply04(d);
             }
             foreach(var x in exchange.requests.OrderBy(q=>q.id))
@@ -113,7 +126,10 @@ namespace Genesis
                 if(x.id<1 || x.minute>w.minute || (long)w.minute-x.minute>60){Result04(d,"Rejected","stale");continue;}
                 if(x.kind=="Petition"){Petition04(x,d);continue;}
                 if(x.kind!="Intervention" || x.actor!="player"){Result04(d,"Rejected","unknown_kind");continue;}
-                var p=PreviewNature04(x.key,d.at,x.amount,N04.radius);
+                if(!new[]{"fire","rain","plant","raise","lower","heal"}.Contains(x.key))
+                {Result04(d,"Rejected","unknown_kind");continue;}
+                if(FrontierCity03(d.town)==null){Result04(d,"Rejected","invalid");continue;}
+                var p=PreviewNature04(x.key,d.at,x.amount,x.brush041>=0?x.brush041:N04.radius);
                 if(p.risk=="blocked"||p.risk=="no_stock"||p.risk=="invalid"){Result04(d,"Rejected",p.risk);continue;}
                 if(x.key=="heal")
                 {
@@ -139,6 +155,7 @@ namespace Genesis
                     var g=GroundAt04(u);g.moisture=Math.Min(100,g.moisture+1+d.amount/10);g.burn=0;
                     foreach(var h in N04.hazards.Where(q=>q.end==0 && q.at.Equals(u) && (q.kind=="fire"||q.kind=="drought")))
                     {
+                        if(h.strength>0 && h.signal==d.cause)d.mitigated=true;
                         h.strength=Math.Max(0,h.strength-d.amount);
                         if(h.strength==0)h.phase="recovery";
                     }
@@ -146,8 +163,14 @@ namespace Genesis
                 }
                 else if(d.key=="fire")
                 {
-                    if(!u.Equals(d.at) || atlas.Read(u,edits).Wet)continue;
-                    StartThreat04("fire",d.town,u,d.amount,d.id);
+                    if(atlas.Read(u,edits).Wet)continue;
+                    var spark=N04.hazards.Find(q=>q.order==d.id && q.kind=="fire");
+                    if(spark==null)
+                    {
+                        if(atlas.Read(d.at,edits).Wet)continue;
+                        spark=StartThreat04("fire",d.town,d.at,d.amount,d.id);
+                    }
+                    if(spark.end==0 && !spark.reached.Contains(u) && spark.front.Count<16){spark.front.Add(u);spark.reached.Add(u);}
                     d.delivered++;
                 }
                 else if(Modify04(d,u))d.delivered++;

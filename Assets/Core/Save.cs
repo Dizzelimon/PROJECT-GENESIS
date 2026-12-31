@@ -16,7 +16,7 @@ namespace Genesis
             new XmlReaderSettings
             {
                 CloseInput = true,
-                MaxCharactersInDocument = 64000000,
+                MaxCharactersInDocument = 192000000,
                 DtdProcessing = DtdProcessing.Prohibit,
                 XmlResolver = null
             });
@@ -53,7 +53,8 @@ namespace Genesis
             using (var buffer = new MemoryStream())
             {
                 using (var stream = new GZipStream(buffer, CompressionLevel.Fastest, true))
-                    codec.Serialize(stream, w);
+                using (var xml = XmlWriter.Create(stream, new XmlWriterSettings { Indent = false, NewLineHandling = NewLineHandling.Entitize }))
+                    codec.Serialize(xml, w);
                 return buffer.ToArray();
             }
         }

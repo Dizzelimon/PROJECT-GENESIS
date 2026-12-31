@@ -74,6 +74,13 @@ namespace Genesis
                 if (F03.facts.Count >= 256)
                 {
                     var q = F03.facts[0];
+                    // Older summaries are a bounded observer cache. Receipts and causal links live separately.
+                    if(F03.archive.Count>=4096)
+                    {
+                        int n=F03.archive.Count-3584;
+                        F03.retiredFacts041+=n;
+                        F03.archive.RemoveRange(0,n);
+                    }
                     F03.archive.Add(new FactSummary03
                     {
                         id = q.id,
@@ -174,13 +181,25 @@ namespace Genesis
                 if (r.status == null)
                     Reject03(r, "unknown_kind");
             }
+            if(w.Hour==0)
+            {
+                foreach(var trip in F03.trips)
+                    foreach(var p in trip.party.ToArray())
+                    {
+                        if(p.dead || p.Age(w.Day)<64+Dice.Hash(w.seed,p.id,620)%23)continue;
+                        var home=FrontierCity03(trip.from);
+                        trip.party.Remove(p);
+                        Residents03(home).Add(p);
+                        Death03(p,home,"OldAge",trip.cause,trip.chain);
+                    }
+            }
             foreach (var t in F03.trips.Where(t => t.type == "move").ToArray())
                 Migrate03(t);
             foreach (var c in F03.cities)
             {
                 if (c.id == "c/1")
                 {
-                    c.beds = w.houses.Count(h => h.kind == Structure.Home) * 5;
+                    c.beds = w.houses.Count(h => h.kind == Structure.Home && h.integrity041>=50) * 5 + c.shelter041;
                     c.store = w.Capacity;
                 }
                 int n = Head03(c);

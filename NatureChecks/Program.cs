@@ -69,19 +69,35 @@ partial class Program
                 if(i==2)w.exchange03.commands.Add(x);
                 Hour(s);
 
+                if(i==rain){
+                    var d=n.receipts.Single(q=>q.id==order);
+                    var memory=w.beliefs04.accounts.FirstOrDefault(q=>q.topic=="rain" && q.fact==d.last && q.direct);
+                    Check(memory!=null,"missing direct memory");
+                    var reaction=w.beliefs04.profiles.First(q=>q.id==memory.person);
+                    Console.WriteLine($"hazard #{fire.signal} rain #{order} completed #{d.last} memory p/{memory.person} {memory.story} hope={reaction.hope} gratitude={reaction.gratitude}");
+                }
                 if(i==2)Check(w.frontier03.roads[0].closed==(rain!=1),"crossing");
                 if(i==3||i==7){s=Resume(s);w=s.w;n=w.nature04;}
             }
             Check((rain==1?n.damage==0:n.damage>0 && n.restored>0),"free="+s.Free03("c/1","stone")+"/"+s.Free03("c/1","wood")+" work="+n.ruins.FirstOrDefault()?.work+" damage/repair "+n.damage+"/"+n.restored);
             Check(n.displaced.All(q=>q.returned>0),"return");
             Check(order==0 || n.receipts.Count(q=>q.id==order && q.status=="Completed")==1,"rain");
+            Check(w.frontier03.orders.First(q=>q.id==x.id).result==(rain==1?"delivered":"blocked"),"physical delivery");
             Check(w.frontier03.orders.Count(q=>q.id==x.id)==1,"repeat");
             Console.WriteLine($"rain={rain} road={w.frontier03.roads[0].id} losses={n.damage} restored={n.restored} wood={n.wood} stone={n.stone} wages={n.money} labor={n.labor} displaced={n.displaced.Count} rainOrder={order} cargo={w.frontier03.orders.First(q=>q.id==x.id).result}");
         }
     }
     static void Main(string[] args)
     {
-        string mode=args.FirstOrDefault()??"ash";Ash();
+        string mode=args.FirstOrDefault()??"ash";
+        switch(mode)
+        {
+            case "ash": Ash();Sight();break;
+            case "seams": Seams();break;
+            case "replay": Replay();break;
+            case "sweep": Sweep();break;
+            default: throw new ArgumentException(mode);
+        }
         Console.WriteLine("PASS "+mode);
     }
 }

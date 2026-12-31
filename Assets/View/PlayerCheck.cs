@@ -45,6 +45,17 @@ namespace Genesis
             File.WriteAllBytes(Path.Combine(folder, name + ".png"), image.EncodeToPNG());
             Destroy(image);
         }
+#if UNITY_EDITOR
+        public string CheckPlay041()
+        {
+            Open(Village.Found(7841,20));
+            paused=true;
+            for(int i=0;i<720;i++)sim.AdvanceAge04();
+            if(sim.Audit03()!="" || W.Mayor041()?.elder<=0 || W.frontier03.cities.Count<2 ||
+                sim.Beliefs04.Profile(W.people[0].id)==null)throw new Exception("Incomplete region");
+            return $"minute={W.minute} cities={W.frontier03.cities.Count} mayor={W.Mayor041().elder} alive={W.Alive}";
+        }
+#endif
         IEnumerator Smoke()
         {
             Application.runInBackground = true;
@@ -126,6 +137,15 @@ namespace Genesis
             if (minute != W.minute || W.camera.follow != id || farmer.goal != ActionKind.Harvest ||
                 sim.Beliefs04.Profile(id) == null || W.story03.lastHour < 0)
             { Application.Quit(6); yield break; }
+            if(!proof)
+            {
+                hidden=false;
+                Select(farmer.subject);W.camera.yaw=12;W.camera.pitch=49;Focus(W.HouseById(farmer.subject).at,23);
+                yield return Capture("Strips",1);
+                district041=true;tab041=1;
+                yield return Capture("Region");
+                district041=false;Select(id);Follow(id);
+            }
             var file = Path.Combine(folder, "smoke.genesis");
             Save.Write(file, W);
             Open(Save.Load(file));
@@ -143,7 +163,7 @@ namespace Genesis
             yield return Capture("Carrying", .48f);
             while (farmer.goal == ActionKind.Deliver && farmer.path.Count > 0 && Time.realtimeSinceStartup < until)
                 yield return null;
-            if (!farmer.at.Equals(W.Find(Structure.Depot).Door)) { Application.Quit(13); yield break; }
+            if (!W.houses.Exists(b=>b.kind==Structure.Depot && farmer.at.Equals(b.Door))) { Application.Quit(13); yield break; }
             W.camera.yaw = -45;
             yield return Capture("Depot", .36f);
             while (farmer.grain > 0 && Time.realtimeSinceStartup < until) yield return null;
@@ -193,6 +213,45 @@ namespace Genesis
             yield return new WaitForSecondsRealtime(1.5f);
             if (view.origin.Distance(W.center) > 5 || !view.grid.Contains(Atlas.Chunk(W.center)))
             { Application.Quit(9); yield break; }
+            // Isolated UI exercise. Only the application, alarm and vote are injected.
+            if(!proof)
+            {
+                Open(Village.Found(7841,40));paused=true;hidden=false;
+                void Steps(int count){for(int i=0;i<count;i++)sim.AdvanceAge04();}
+                Steps(90);
+                int elder=W.Mayor041().elder;
+                var applicant=W.people.Find(p=>p.id!=elder);
+                int previous=applicant.home;
+                W.village041.applicants.Add(applicant.id);
+                W.village041.alarmUntil=W.minute+7200;
+                House site=null;
+                for(int i=0;i<96 && site==null;i++)
+                {
+                    Steps(60);site=W.houses.Find(b=>b.kind==Structure.Site && b.planned==Structure.Home);
+                }
+                if(site==null){Application.Quit(31);yield break;}
+                Select(site.id);Focus(site.at,13);
+                yield return Capture("Request",1);
+                W.Mayor041().trust=0;
+                Steps(60);
+                for(int i=0;i<96 && site.kind==Structure.Site;i++)Steps(60);
+                if(site.kind!=Structure.Home || applicant.home!=site.id || W.Mayor041().elder==elder)
+                {Application.Quit(32);yield break;}
+                Select(site.id);Focus(site.at,11);
+                yield return Capture("NewHome");
+                district041=true;tab041=0;
+                yield return Capture("Council");
+                var gate=W.village041.wall.Find(b=>b.gate);
+                if(gate==null || !sim.Gate041(gate.at,true)){Application.Quit(33);yield break;}
+                Focus(gate.at,8);W.camera.pitch=30;W.camera.yaw=75;
+                yield return Capture("GateClosed",1);
+                if(!sim.Gate041(gate.at,false)){Application.Quit(34);yield break;}
+                yield return Capture("GateOpen");
+                tab041=2;
+                yield return Capture("Nature");
+                report+=$" fixture p/{applicant.id} home {previous}->{site.id}@{site.at} order={site.ordered041} opened={site.opened041} mayor={elder}->{W.Mayor041().elder} gate={gate.at} time={W.minute}";
+                Debug.Log(report);
+            }
             foreach (int seed in new[] { 3559, -721 })
             {
                 var oldSolid = view.solid;

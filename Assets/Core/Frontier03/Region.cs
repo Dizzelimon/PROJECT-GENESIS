@@ -20,6 +20,7 @@ namespace Genesis
         public List<Trip03> trips = new List<Trip03>();
         public List<Balance03> accounts = new List<Balance03>();
         public List<Receipt03> orders = new List<Receipt03>();
+        public long retiredFacts041;
         public List<FactSummary03> archive = new List<FactSummary03>();
         public List<Signal03> facts = new List<Signal03>();
         public List<Entry03> journal = new List<Entry03>();
@@ -94,7 +95,7 @@ namespace Genesis
     [Serializable]
     public sealed class Site03
     {
-        public int id, hours;
+        public int id, hours, beds041;
         public string kind, district;
         public Cell at;
     }

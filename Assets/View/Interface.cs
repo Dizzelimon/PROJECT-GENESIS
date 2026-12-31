@@ -463,6 +463,8 @@ namespace Genesis
             Art03Chrome.DrawFramedPanel(new Rect(12f, height - 243f, 170f, 170f), false, true, 0.95f);
             MiniMap();
             ExplorationBadge();
+            if(Tap(16,height-326,162,31,"G   ·   Регион",district041))district041=!district041;
+            if(district041){District041();return;}
             if (!journal && !roster && selected == 0) return;
 
             var person = W.Citizen(selected);

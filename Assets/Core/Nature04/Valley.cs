@@ -14,6 +14,7 @@ namespace Genesis
     {
         public int revision, next=1, power=1200, cost=1, radius=2, dry, restored, damage, wood, stone, labor, money;
         public bool sandbox;
+        public int nextRepair, cursor, runoff, waterReserve=100, domestic, wild, births, deaths;
         public List<Threat04> hazards=new List<Threat04>();
         public List<Recovery04> ruins=new List<Recovery04>();
         public List<Decision04> receipts=new List<Decision04>();
@@ -27,6 +28,7 @@ namespace Genesis
     public sealed class Ground04
     {
         public Cell at;
+        public Cover regrow;
         public int moisture, fuel, soil=100, snow, water, ash, burn, damage, stamp, stampDay;
     }
     [Serializable]
@@ -54,7 +56,8 @@ namespace Genesis
         public string town, target, type, reason, name;
         public Cell at;
         public long cause;
-        public bool bridge, pier;
+        public bool bridge, pier, settlement;
+        public List<Cell> traces=new List<Cell>();
         public string Key => "site/"+id;
     }
     [Serializable]
@@ -68,7 +71,8 @@ namespace Genesis
     {
         public long id, cause, accepted, last;
         public string status, key, result, town;
-        public int amount, delivered, minute, index, radius, price;
+        public bool mitigated;
+        public int amount, delivered, minute, index, radius, price, site;
         public Cell at;
         public List<Cell> cells=new List<Cell>();
     }
@@ -116,7 +120,7 @@ namespace Genesis
             Evacuate04(h);
         }
 
-        void Evacuate04(Threat04 h)
+        void Evacuate04(Threat04 h,House hit=null)
         {
             var c=FrontierCity03(h.town);
             if(c.id!="c/1")
@@ -125,7 +129,7 @@ namespace Genesis
                 if(safe!=null)Relocate03(c,safe,3);
                 return;
             }
-            var home=w.houses.Where(b=>b.kind==Structure.Home && w.people.Exists(p=>!p.dead && p.home==b.id))
+            var home=hit??w.houses.Where(b=>b.kind==Structure.Home && w.people.Exists(p=>!p.dead && p.home==b.id))
                 .OrderBy(b=>b.at.Distance(h.at)).FirstOrDefault();
             if(home==null || home.at.Distance(h.at)>34)return;
             var group=w.people.Where(p=>!p.dead && p.home==home.id).ToList();
@@ -136,7 +140,8 @@ namespace Genesis
                 if(group.Contains(parent) && !group.Contains(kid))group.Add(kid);
                 if(group.Contains(kid)&&!group.Contains(parent))group.Add(parent);
             }
-            var shelter=w.houses.Where(b=>b.kind==Structure.Home && b.integrity041>0 && b!=home && b.at.Distance(h.at)>6)
+            var shelter=w.houses.Where(b=>b.kind==Structure.Home && b.integrity041>=50 && b!=home && b.at.Distance(h.at)>6 &&
+                w.people.Count(p=>!p.dead && p.home==b.id)+group.Count<=6)
                 .OrderByDescending(b=>group.Any(p=>p.family.Exists(id=>w.Citizen(id)?.home==b.id)))
                 .ThenBy(b=>w.people.Count(p=>p.home==b.id && !p.dead)).FirstOrDefault();
             Cell dest=shelter?.Door??fire.Door;
@@ -147,6 +152,7 @@ namespace Genesis
                 N04.displaced.Add(new Escape04{person=p.id,home=p.home,hazard=h.id,start=w.minute,
                     shelter=shelter?.id??0,at=dest});
                 if(shelter!=null)MoveIn(p,shelter.id,"Убежище у соседей");
+                else MoveIn(p,fire.id,"Временный лагерь у очага");
                 EvacuationWalk04(p,dest);
                 moved.Add(P03(p));
             }
@@ -185,7 +191,7 @@ namespace Genesis
         bool Repair04(Recovery04 r)
         {
             var c=FrontierCity03(r.town);
-            if(c==null || r.restored!=0 || w.minute<r.ready ||
+            if(r.settlement || c==null || r.restored!=0 || w.minute<r.ready ||
                 N04.hazards.Exists(x=>x.end==0 && x.kind!="drought" && x.kind!="frost" && x.kind!="illness" && x.at.Distance(r.at)<6 && x.phase=="active"))return false;
             var worker=Residents03(c).Find(p=>p.id==r.assigned && !p.dead);
             if(worker!=null && !r.done && worker.goal==ActionKind.Repair)return false;
@@ -239,7 +245,7 @@ namespace Genesis
                 if(h.kind=="fire")
                 {
                     if(w.weather.kind==WeatherKind.Rain || w.weather.kind==WeatherKind.Storm)h.strength=Math.Max(0,h.strength-200);
-                    if(h.age==2 && h.strength>=450)
+                    if(h.age==2 && h.strength>=450 && GroundAt04(h.at).ash>0)
                         foreach(var road in F03.roads.Where(r=>r.path.Any(p=>p.Distance(h.at)<=3)))Break04(h,road);
                 }
                 Effects04(h);
@@ -249,12 +255,21 @@ namespace Genesis
             foreach(var c in F03.cities)
                 c.pressure041=Math.Min(8,N04.ruins.Count(r=>r.town==c.id && r.restored==0)*3+
                     N04.hazards.Count(h=>h.town==c.id && h.end==0)*2);
-            foreach(var r in N04.ruins.Where(q=>q.restored==0).Take(4).ToArray())Repair04(r);
+            // Rotate the queue so that abandoned or resource-starved towns cannot block every other job.
+            int budget=4;
+            for(int i=0;i<N04.ruins.Count && budget>0;i++)
+            {
+                if(N04.nextRepair>=N04.ruins.Count)N04.nextRepair=0;
+                var r=N04.ruins[N04.nextRepair++];
+                if(r.restored!=0 || r.settlement || w.minute<r.ready)continue;
+                if(Repair04(r))budget--;
+            }
             ReturnFamilies04();
             LandscapeHour04();
+            if(N04.history.Any(m=>m.minute==w.minute && m.kind=="Loss" && m.key=="life")){CensusHour041();CouncilHour041();}
         }
         partial void LandscapeHour04();
         partial void Effects04(Threat04 h);
-        int Duration04(Threat04 h)=>h.kind=="frost"?w.daysPerYear*12:h.kind=="drought"?48:h.kind=="quake"?1:6;
+        int Duration04(Threat04 h)=>h.kind=="frost"?w.daysPerYear*14:h.kind=="drought"?48:h.kind=="quake"?1:6;
     }
 }

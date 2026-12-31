@@ -22,6 +22,7 @@ namespace Genesis
             public int xp, hours;
         }
         List<Idea03> ideas03 = Parse03(Discoveries03);
+        public string DiscoveryName03(string key)=>ideas03.Find(x=>x.key==key)?.name??key;
         public void LoadFrontier03(string rows) => ideas03 = Parse03(rows);
         static List<Idea03> Parse03(string rows)
         {

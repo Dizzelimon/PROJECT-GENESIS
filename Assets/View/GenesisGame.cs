@@ -69,6 +69,7 @@ namespace Genesis
             population = new Inhabitants(sim, view);
             selected = W.camera.follow;
             menu = options = journal = paused = false;
+            district041=false;city041=tab041=trip041=0;order041="";
             speed = 1;
             saveAt = Time.realtimeSinceStartup + 120;
             seed = W.seed.ToString();
@@ -178,6 +179,7 @@ namespace Genesis
             if (!smoking && Input.GetKeyDown(KeyCode.Escape))
             {
                 if (surveying) CloseSurvey();
+                else if (district041) district041=false;
                 else if (confirm != null) confirm = null;
                 else if (typing) Select(0);
                 else if (hidden) ToggleOverlay();
@@ -206,6 +208,7 @@ namespace Genesis
                     if (Input.GetKeyDown(KeyCode.Backspace)) ReturnToMark();
                     if (!photo && Input.GetKeyDown(KeyCode.Space))
                         paused = !paused;
+                    if (!hidden && Input.GetKeyDown(KeyCode.G)) district041=!district041;
                     if (Input.GetKeyDown(KeyCode.F3))
                         metrics = !metrics;
                     if (metrics && Input.GetKeyDown(KeyCode.F8))
@@ -223,7 +226,7 @@ namespace Genesis
                 if (view.Fly(dt, sensitivity, blocked, smoking || typing || surveying))
                     destination = null;
                 if (Input.GetMouseButtonDown(0) && !blocked)
-                    Select(population.Pick(m));
+                {district041=false;Select(population.Pick(m));}
                 ticks += clock.Advance(dt, paused ? 0 : speed, sim.AdvanceAge04);
                 Travel(dt);
                 if (!smoking && Time.realtimeSinceStartup >= saveAt)

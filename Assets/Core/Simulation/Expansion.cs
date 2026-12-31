@@ -14,7 +14,7 @@ namespace Genesis
             var civic=w.village041;
             var council=w.Mayor041();
             civic.applicants.RemoveAll(id=>w.Citizen(id)?.dead!=false);
-            foreach(var vacant in w.houses.Where(h=>h.kind==Structure.Home && h.integrity041>0 &&
+            foreach(var vacant in w.houses.Where(h=>h.kind==Structure.Home && h.integrity041>=50 &&
                 !w.people.Exists(p=>!p.dead && p.home==h.id)))
             {
                 if(civic.applicants.Count==0)break;

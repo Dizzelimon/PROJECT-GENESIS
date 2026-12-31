@@ -103,7 +103,7 @@ namespace Genesis
             if(gate==null)return false;
             bool old=gate.closed;
             gate.closed=closed;
-            if(Reconnect041())return true;
+            if(Reconnect041()){V041.gateRevision++;return true;}
             gate.closed=old;
             return false;
         }

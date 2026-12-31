@@ -15,7 +15,7 @@ namespace Genesis
             .Concat(F03.trips.Where(t => t.from == c.id).SelectMany(t => t.party));
         int BedsUsed03(City03 c) => Housed03(c).Count();
         int Bed03(City03 c, IEnumerable<Person> arriving) => c.buildings
-            .First(x => x.kind == "home" && Housed03(c).Concat(arriving).Count(q => q.home == x.id) < 5).id;
+            .First(x => (x.kind == "home" || x.kind=="camp") && Housed03(c).Concat(arriving).Count(q => q.home == x.id) < (x.kind=="home"?5:x.beds041)).id;
 
         City03 Survey03(Cell at)
         {

@@ -30,7 +30,7 @@ if ($test.ExitCode -ne 0) {throw "Player failed. See $runlog"}
 $proof=Join-Path $out 'Proof'
 $frames = @('Village.png','Expedition.png','Homecoming.png','Citizen.png','Farmer.png','Night.png','Carrying.png','Depot.png',
     'Preview-Snow.png','Preview-Fog.png','Preview-Storm.png','Preview-Rain.png')
-if (!$Offscreen) { $frames += @('Menu.png','Atlas.png','Profile.png','Family.png','Journal.png','Roster.png') }
+if (!$Offscreen) { $frames += @('Menu.png','Atlas.png','Profile.png','Family.png','Journal.png','Roster.png','Request.png','NewHome.png','Council.png','GateOpen.png','GateClosed.png','Strips.png','Region.png','Nature.png') }
 foreach ($file in ($frames + @('result.txt','smoke.genesis'))) {
     if (!(Test-Path (Join-Path $proof $file))) {throw "Missing $file. See $runlog"}
 }
@@ -47,7 +47,7 @@ foreach ($file in $frames) {
         if ($colors.Count -lt 24) {throw "Frame looks empty. Inspect $file"}
     } finally { $pic.Dispose() }
 }
-$zip=Join-Path $build 'Genesis-0.4.0-Windows-x64.zip'
+$zip=Join-Path $build 'Genesis-0.4.1-Windows-x64.zip'
 $files=Get-ChildItem $out | Where-Object { $_.Name -notlike '*DoNotShip*' -and $_.Name -notlike '*DontShip*' -and $_.Name -ne 'Proof' }
 Compress-Archive -LiteralPath $files.FullName -DestinationPath $zip -Force
 Get-Content "$proof\result.txt"

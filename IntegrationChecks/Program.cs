@@ -71,6 +71,23 @@ partial class Program
                 moves[p.id]=(p.at,m.last,p.goal,cargo,p.work,need);
             }
         }
+        if(days>=1200)
+        {
+            Console.WriteLine($"sites open={w.nature04.ruins.Count(x=>x.restored==0)} remaining={string.Join(",",w.nature04.ruins.Where(x=>x.restored==0).GroupBy(x=>x.town+"/"+x.type).Select(g=>g.Key+"="+g.Count()))} hazards={w.nature04.hazards.Count} year={w.YearAt(w.Day)}");
+            var data=Save.Encode(w);
+            using(var zip=new System.IO.Compression.GZipStream(new MemoryStream(data),System.IO.Compression.CompressionMode.Decompress)){
+                var tmp=new byte[32768];int length=0,read;
+                while((read=zip.Read(tmp))>0)length+=read;
+                Console.WriteLine($"slot bytes={data.Length} xml={length} archive={w.frontier03.archive.Count} orders={w.frontier03.orders.Count} retired={w.frontier03.retiredFacts041}");
+            }
+            var resumed=Load(Save.Decode(data));
+            Audit(resumed);
+            Check(resumed.w.rng==w.rng && resumed.w.minute==w.minute,"century slot");
+            Step(resumed,1440);
+            Console.WriteLine($"PASS century restart +day {resumed.w.minute}");
+            resumed=null;
+            data=null;
+        }
         samples.Sort();
         double Us(int q)=>samples[samples.Count*q/100]*1e6/Stopwatch.Frequency;
         string causes=string.Join(",",w.people.Where(p=>p.dead).GroupBy(p=>p.cause).Select(g=>g.Key+"="+g.Count()));
@@ -94,6 +111,20 @@ partial class Program
     }
     static void Main(string[] args)
     {
+        if(args.Length>=4 && args[0]=="resume")
+        {
+            var w=Save.Load(args[1]);
+            var copy=Save.Decode(Save.Encode(w));
+            Check(w.minute==copy.minute && w.rng==copy.rng && w.nextId==copy.nextId &&
+                w.people.Select(p=>(p.id,p.guardianId,p.home,p.partnerId)).SequenceEqual(copy.people.Select(p=>(p.id,p.guardianId,p.home,p.partnerId))),"migration");
+            var s=Load(copy);
+            int steps=int.Parse(args[3]);
+            Console.WriteLine($"seed={w.seed} start={w.minute} year={w.daysPerYear} alive={w.Alive} next={w.nextId} rng={w.rng}");
+            Step(s,steps);
+            Audit(s);Save.Write(args[2],s.w);
+            Console.WriteLine($"PASS end={s.w.minute} live={s.w.Alive} rng={s.w.rng} ledger={s.w.ledger.Balanced(s.w)}");
+            return;
+        }
         if(args.Contains("replay")) {Matrix();return;}
         if(args.Contains("handoff")) {DualHarvest();Mortality();Construction();Console.WriteLine("PASS joint");return;}
         Door();

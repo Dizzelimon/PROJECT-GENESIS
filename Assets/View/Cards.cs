@@ -382,6 +382,7 @@ namespace Genesis
                 SectionHeading(ru["bio"]);
                 Line(p.Name);
                 Line(p.origin + "  •  " + Date(p.birth), true);
+                if(p.dead)Line("Умер"+(p.female?"ла ":" ")+Date(p.deathDay)+" · "+p.cause,true);
 
                 if (!p.dead)
                 {
@@ -510,8 +511,18 @@ namespace Genesis
                     Line($"Вспахано {house.tilled041} · посев {house.seeded041} · жатва {house.cut041} из {house.cells041}");
                     Line($"Плодородие {house.soil041}% · качество {house.quality041}%");
                 }
+                Line($"Прочность {house.integrity041}% · вход {house.Door}");
+                if(house.ordered041>0)
+                {
+                    Line(Caption(house.planned)+" · "+house.reason041,true);
+                    Line($"Заказ {house.ordered041} · ввод {(house.opened041>0?house.opened041.ToString():"в работе")}");
+                    if(house.buyer041>0)Link(house.buyer041);
+                    if(house.builder041>0)Link(house.builder041);
+                    if(house.sponsor041>0)Link(house.sponsor041);
+                }
                 if (house.kind == Structure.Site)
                 {
+                    Line($"Готово этапов {house.progress}/4 · смета 16 дерева, 8 камня");
                     int pct = Mathf.Clamp(house.progress * 25, 0, 100);
                     Line(ru["progress"] + ":  " + pct + "%", true);
                     Art03Chrome.DrawProgressBar(new Rect(2f, row, 288f, 12f), pct / 100f, Art03Chrome.HealthGreen);

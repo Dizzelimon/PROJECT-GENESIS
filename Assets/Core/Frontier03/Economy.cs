@@ -205,8 +205,8 @@ namespace Genesis
                 if (p.job == Job.Child && p.Age(w.Day) >= 16)
                     p.job = (Job)Next03(5);
                 p.health = Math.Min(100, p.health + (meal < need ? -10 : 3));
-                if (p.health <= 0 || p.Age(w.Day) >= 72 && Next03(w.daysPerYear) < 1)
-                    Death03(p, c, p.health <= 0 ? "Голод" : "Старость", 0, 0);
+                if (p.health <= 0 || p.Age(w.Day) >= 64 + Dice.Hash(w.seed,p.id,620)%23)
+                    Death03(p, c, p.health <= 0 ? "Голод" : "OldAge", 0, 0);
             }
             if (BedsUsed03(c) < c.beds && n < 38 && Free03(c.id, "food") >= n * 3 && Next03(w.daysPerYear) < 2)
             {
@@ -309,7 +309,16 @@ namespace Genesis
                 p.dead = true;
                 p.health = 0;
                 p.deathDay = w.Day;
-                p.cause = reason;
+                p.cause = reason=="OldAge" || reason=="Disaster"?text[reason]:reason;
+                p.home=0;
+                var mate=Person03(p.partnerId);
+                if(mate!=null && mate.partnerId==p.id)mate.partnerId=0;
+                p.partnerId=0;
+                var heir=p.childIds.Select(Person03).FirstOrDefault(q=>q!=null && !q.dead)??mate;
+                if(heir!=null && !heir.dead){p.heirId=heir.id;heir.heirlooms+=p.heirlooms;}
+                p.heirlooms=0;
+                foreach(var q in F03.trips.SelectMany(t=>t.party).Where(q=>q.guardianId==p.id))
+                    q.guardianId=F03.trips.Find(t=>t.party.Contains(q))?.party.Find(a=>!a.dead && a.Adult(w.Day))?.id??0;
                 c.jobs.RemoveAll(q => q.worker == p.id);
                 c.deaths++;
                 foreach (var child in c.locals.Where(q => q.guardianId == p.id && !q.dead))

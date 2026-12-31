@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace Genesis
 {
-    public sealed class Inhabitants : System.IDisposable
+    public sealed partial class Inhabitants : System.IDisposable
     {
         public int Visible { get; private set; }
         readonly Plane[] planes = new Plane[6];
@@ -42,6 +42,12 @@ namespace Genesis
         {
             if (!town) town = new GameObject("Village");
             town.transform.position = view.Local(w.center.x, w.center.z, 0);
+            if(lots.Count>w.houses.Count)
+                foreach(var id in new List<int>(lots.Keys))
+                    if(w.HouseById(id)==null)
+                    {
+                        WorldView.Release(lots[id].facade);WorldView.Release(lots[id].goods);lots.Remove(id);
+                    }
             foreach (var h in w.houses)
             {
                 if (!lots.TryGetValue(h.id, out var lot))
@@ -387,6 +393,7 @@ namespace Genesis
 
         public void Frame(float dt, int radius, PresentationFrame frame, int speed)
         {
+            RegionalFrame041(radius);
             Visible = 0;
             eyePos = view.eye.transform.position;
             GeometryUtility.CalculateFrustumPlanes(view.eye, planes);
@@ -517,6 +524,7 @@ namespace Genesis
         public void Dispose()
         {
             simulation.TerrainChanged = null;
+            WorldView.Release(region041);
             WorldView.Release(town);
             foreach (var b in batches.Values)
                 Object.Destroy(b.mesh);

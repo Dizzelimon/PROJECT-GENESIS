@@ -116,6 +116,9 @@ namespace Genesis
                 GUI.DrawTexture(new Rect(offset.x,offset.y,MapWidth,MapWidth),paper);
                 if (!shifting)
                 {
+                    foreach(var city in W.frontier03.cities)Pin(city.at,Mint);
+                    foreach(var trip in W.frontier03.trips)Pin(sim.Position03(trip),trip.type=="army"?Color.red:Gold);
+                    foreach(var h in W.nature04.hazards)if(h.end==0)Pin(h.at,new Color(1f,.36f,.18f));
                     Pin(W.center,Gold);
                     Pin(where,Light);
                 }
