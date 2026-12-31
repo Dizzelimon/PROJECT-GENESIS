@@ -45,8 +45,9 @@ namespace Genesis.Sound
         struct Voice
         {
             public bool active, blocked;
+            public Channel? preview;
             public SoundEvent note;
-            public float remaining, gain, filter, lease;
+            public float remaining, gain, filter, lease, level, pan;
         }
         struct History
         {
@@ -62,7 +63,7 @@ namespace Genesis.Sound
         readonly ISoundOutput output;
         public readonly Levels levels;
         int count, written, probe, revision = -1;
-        float dt, untilProbe;
+        float dt, untilProbe, headroom = 1;
         double now;
         Ear ear;
         uint rng;
@@ -87,6 +88,7 @@ namespace Genesis.Sound
             for (int i = 0; i < Slots; i++)
                 Stop(i);
             count = written = probe = 0;
+            headroom = 1;
             untilProbe = 0;
             open = false;
             Array.Clear(recent, 0, recent.Length);
@@ -128,7 +130,7 @@ namespace Genesis.Sound
         public bool Submit(in SoundEvent e, Trigger via, bool advanced = false)
         {
             SoundRule rule = Catalog.Rule(e.cue);
-            if (!open || levels.Mute || (uint)e.cue >= (uint)Cue.Count || output.Variants(e.cue) == 0 || rule.trigger != via ||
+            if (!open || levels.Mute || (uint)e.cue >= (uint)Cue.Count || e.cue==Cue.LevelCheck || output.Variants(e.cue) == 0 || rule.trigger != via ||
                 e.minute != ear.minute || !(e.power > 0) || e.power > 1 ||
                 (rule.material != Surface.None && rule.material != e.material) ||
                 (rule.Spatial && (e.source == 0 || Gain(e) < .001f)) ||
@@ -233,6 +235,20 @@ namespace Genesis.Sound
             return Priority(e) > weak + .015f || rule.group == Channel.UI ? weakest : -1;
         }
 
+        // The level button reuses a single dry wooden tap. It is not a new bank entry.
+        internal void Preview(Channel group)
+        {
+            if (!open || levels.Mute || output.Variants(Cue.Mallet)==0) return;
+            int slot = voices[0].active ? 1 : 0;
+            Stop(slot);
+            float duration = output.Start(slot,Cue.Mallet,1,1,0);
+            if (!(duration>0)) { Missing++; return; }
+            voices[slot] = new Voice {active=true, preview=group, remaining=duration, filter=22000,
+                note=new SoundEvent(Cue.LevelCheck,-41,default,ear.minute,1)};
+            Started++;
+            Peak = Math.Max(Peak, ++Active);
+        }
+
         float Random01()
         {
             rng ^= rng << 13;
@@ -275,6 +291,7 @@ namespace Genesis.Sound
                 }
             count = 0;
             if (world != null) Probe(world);
+            float sum = 0;
             float master = levels[Channel.Master] * (!ear.focused && levels.DuckOnBlur ? .18f : 1);
             for (int i = 0; i < Slots; i++)
             {
@@ -294,9 +311,21 @@ namespace Genesis.Sound
                 v.gain += (volume - v.gain) * blend;
                 v.filter += ((v.blocked ? 3300 : 22000) - v.filter) * Math.Min(1, dt * 12);
                 if (volume == 0 && v.gain <= .0005f) { Stop(i); continue; }
-                float final = master * levels[rule.group] * v.gain;
+                var bus = v.preview ?? rule.group;
+                float final = master * (bus==Channel.Master ? 1 : levels[bus]) * v.gain;
                 if (levels.Night) final /= 1 + 4 * final;
-                output.Set(i, at, final, pan, v.filter);
+                v.level = final;
+                v.pan = pan;
+                sum += final;
+            }
+            // Conservative overload protection on this pool only. Measured asset peak < .65.
+            // No write to the listener or global mixer. Short release avoids sudden gain jumps.
+            float safe = sum > 1.20f ? 1.20f / sum : 1;
+            headroom = Math.Min(safe,headroom + dt*1.8f);
+            for (int i = 0; i < Slots; i++)
+            {
+                ref Voice v = ref voices[i];
+                if (v.active) output.Set(i, v.note.at, v.level*headroom, v.pan, v.filter);
             }
         }
 

@@ -56,7 +56,7 @@ for row in manifest:
     check(abs(len(data)/c/48000-float(row["seconds"]))<.02, p)
     mx = max(map(abs,data))
     power = sum(v*v for v in data)/len(data)
-    check(.01<mx<.94 and power>1e-8, p)
+    check(.01<mx<.65 and power>1e-8, p)
     peak=max(peak,mx)
     if c==2:
         mono=sum((x+y)**2*.25 for x,y in zip(data[::2],data[1::2]))*2/len(data)

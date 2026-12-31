@@ -16,6 +16,7 @@ namespace Genesis.Sound
         LandscapeSound environment;
         PoseContacts poses;
         WorldSignals signals;
+        MenuSound ui;
         WorldView view;
         bool inFrame;
         int diagnostics;
@@ -42,6 +43,7 @@ namespace Genesis.Sound
                 environment = new LandscapeSound();
                 poses = new PoseContacts();
                 signals = new WorldSignals();
+                ui = new MenuSound();
                 return true;
             }
             catch (Exception ex) { Fail(ex); return false; }
@@ -71,6 +73,7 @@ namespace Genesis.Sound
                 bool reset = stage.Begin(ear,dt);
                 if (reset) { environment.Reset(w.seed); signals.Reset(); }
                 poses.Begin(reset);
+                ui.Apply(stage);
                 signals.Read(w,stage,dt,view.grid);
                 // F8 changes the view snapshot, never the physical weather.
                 bool live = !preview && frame.season == w.Season && frame.intensity == w.weather.Intensity;
@@ -87,6 +90,9 @@ namespace Genesis.Sound
 
         public bool Contact(in SoundEvent e, bool advanced) =>
             inFrame && stage.Submit(e, Trigger.Contact, advanced);
+        public bool Accept(Cue cue, long acceptedId) =>
+            Running && !Settings.Mute && ui.Accept(cue,acceptedId);
+        public void Test(Channel group) => ui?.Test(group);
         public bool Flash(in SoundEvent e) => inFrame && signals.Flash(stage,e);
         public bool Result(in SoundEvent e) => inFrame && stage.Submit(e, Trigger.Result);
 
@@ -101,6 +107,7 @@ namespace Genesis.Sound
         public void Relocate()
         {
             inFrame = false;
+            ui?.Clear();
             stage?.Close();
         }
 
@@ -121,6 +128,7 @@ namespace Genesis.Sound
                 environment = null;
                 poses = null;
                 signals = null;
+                ui = null;
                 device?.Dispose();
                 device = null;
             }
@@ -135,6 +143,8 @@ namespace Genesis.Sound
         public bool Observe(int id, double x, double z, bool walking, bool working, ActionKind goal,
             float stride, float tool, Surface surface) => false;
         public bool Contact(in SoundEvent e, bool advanced) => false;
+        public bool Accept(Cue cue, long acceptedId) => false;
+        public void Test(Channel group) { }
         public bool Flash(in SoundEvent e) => false;
         public bool Result(in SoundEvent e) => false;
         public void End(World w) { }

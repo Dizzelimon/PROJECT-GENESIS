@@ -21,6 +21,8 @@ namespace Genesis.Sound
         Thunder, Gate, Bolt, Formation, Bow, Shield, Armor,
         WallHit, Breach, Echo, Alarm, BrushFire, Blaze, Flood,
         Crack, Collapse, Rockfall, Quench,
+        Select, Deselect, Atlas, Page, Setting, Pause, Speed,
+        Error, Confirm, LevelCheck,
         Count
     }
 
@@ -173,6 +175,17 @@ namespace Genesis.Sound
                 case Cue.Collapse: return new SoundRule(Channel.Danger, Trigger.Result, 0, 85, .44f, 1, 2);
                 case Cue.Rockfall: return new SoundRule(Channel.Danger, Trigger.Result, 0, 66, .38f, .8f, 2);
                 case Cue.Quench: return new SoundRule(Channel.Danger, Trigger.Result, 0, 28, .25f, .6f, 2);
+                // No variants until the corresponding isolated takes pass audition.
+                case Cue.Select: return new SoundRule(Channel.UI, Trigger.Interface, 0, 0, .11f, .06f, 1);
+                case Cue.Deselect: return new SoundRule(Channel.UI, Trigger.Interface, 0, 0, .09f, .06f, 1);
+                case Cue.Atlas: return new SoundRule(Channel.UI, Trigger.Interface, 0, 0, .12f, .09f, 1);
+                case Cue.Page: return new SoundRule(Channel.UI, Trigger.Interface, 0, 0, .10f, .09f, 1);
+                case Cue.Setting: return new SoundRule(Channel.UI, Trigger.Interface, 0, 0, .09f, .06f, 1);
+                case Cue.Pause: return new SoundRule(Channel.UI, Trigger.Interface, 0, 0, .11f, .09f, 1);
+                case Cue.Speed: return new SoundRule(Channel.UI, Trigger.Interface, 0, 0, .09f, .07f, 1);
+                case Cue.Error: return new SoundRule(Channel.UI, Trigger.Interface, 0, 0, .14f, .16f, 1);
+                case Cue.Confirm: return new SoundRule(Channel.UI, Trigger.Interface, 0, 0, .11f, .12f, 1);
+                case Cue.LevelCheck: return new SoundRule(Channel.UI, Trigger.Interface, 0, 0, .21f, .15f, 1);
                 default: return default;
             }
         }
