@@ -117,6 +117,15 @@ namespace Genesis
                 else WarOrder03(x, r);
                 if (r.status == null) Reject03(r, "unknown_kind");
             }
+            foreach (var t in F03.trips.Where(t=>t.type=="move").ToArray()) Migrate03(t);
+            foreach (var c in F03.cities)
+            {
+                if (c.id=="c/1") { c.beds=w.houses.Count(h=>h.kind==Structure.Home)*5; c.store=w.Capacity; }
+                int n=Head03(c);
+                c.rank=n==0?"Пустошь":n<10?"Хутор":n<20?"Деревня":
+                    n>=26 && c.exports>=500 && F03.roads.Count(q=>Open03(q) && (q.a==c.id || q.b==c.id))>=2
+                    ? "Торговый центр":"Город";
+            }
             Develop03();
             Armies03();
             foreach (var t in F03.trips.ToArray())

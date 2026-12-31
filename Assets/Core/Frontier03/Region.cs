@@ -23,6 +23,7 @@ namespace Genesis
         public List<Signal03> facts = new List<Signal03>();
         public List<Entry03> journal = new List<Entry03>();
         public List<string> diagnostics = new List<string>();
+        public List<Move03> moves = new List<Move03>();
         public List<int> deceased = new List<int>();
         public List<Signal03> stops = new List<Signal03>();
     }
@@ -35,9 +36,27 @@ namespace Genesis
         public int beds, water, soil, forest, rock, store = 360, moneyTax, foodTax, population, dated;
         public long exports, imports;
         public bool hungry;
+        public List<Site03> buildings = new List<Site03>();
+        public List<Site03> queue = new List<Site03>();
         public List<int> founders = new List<int>();
         // Empty for c/1. Its inhabitants belong to World.people.
         public List<Person> locals = new List<Person>();
+    }
+
+    [Serializable]
+    public sealed class Move03
+    {
+        public int person, minute, previousHome, address;
+        public string from, to;
+        public Job job;
+    }
+
+    [Serializable]
+    public sealed class Site03
+    {
+        public int id, hours;
+        public string kind, district;
+        public Cell at;
     }
 
     [Serializable]
