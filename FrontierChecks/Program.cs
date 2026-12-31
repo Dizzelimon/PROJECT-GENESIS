@@ -161,6 +161,9 @@ partial class Program
     static void Main(string[] args)
     {
         string mode = args.FirstOrDefault() ?? "fast";
+        if (mode=="sweep") { Sweep(); Console.WriteLine("PASS sweep"); return; }
+        Legacy(); Views();
+        if (mode=="replay") { Replay(); return; }
         WinterCases(mode=="winter");
         Warfare(mode=="winter");
         if (mode!="winter") { Geography(); Economy(); Science(); }

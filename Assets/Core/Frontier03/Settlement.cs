@@ -169,7 +169,7 @@ namespace Genesis
             int packs=days/1440+1;
             if (Free03(a.id,"food")<packs+2 || Free03(a.id,"wood")<2) return;
             var t=new Trip03 {id=F03.nextTrip++,type="move",from=a.id,node=a.id,to=b.id,goal=b.id,
-                speed=8,due=w.minute+60,nextMeal=w.minute+1440,rations=packs,receiver=Control(b)};
+                speed=8,due=w.minute+60,nextMeal=w.minute+1440,rations=packs,item="food",amount=2,receiver=Control(b)};
             F03.trips.Add(t);
             foreach(var p in movers) Board03(a,t,p);
             Post03(a.id,t.Account,"food",packs+2,"pack");

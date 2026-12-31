@@ -51,6 +51,7 @@ namespace Genesis
     [Serializable]
     public sealed class Study03
     {
+        public Study03 Copy() => (Study03)MemberwiseClone();
         public string key, source;
         public int xp, carrier, mentor, due, learned;
         public long cause;
@@ -98,6 +99,7 @@ namespace Genesis
     [Serializable]
     public sealed class Battle03
     {
+        public Battle03 Copy() => (Battle03)MemberwiseClone();
         public long id,order;
         public int minute, men, morale, skill, gear, defenders, terrain, weather, walls, attack, defence, siege;
         public string city, side, outcome;

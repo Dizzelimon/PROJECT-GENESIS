@@ -7,14 +7,7 @@ namespace Genesis
     public sealed partial class Life
     {
 
-        public int Price03(string owner, string item, int minutes)
-        {
-            var c = City(owner);
-            int want = Math.Max(1, Residents03(c).Count(p => !p.dead) * (item == "food" ? 6 : 2));
-            int scarcity = Math.Max(-4, 8 - (int)Math.Min(12L, 8L * Free03(owner,item) / want));
-            return Math.Max(2, Math.Min(30, 8 + scarcity + (item == "food" && w.Season == 3 ? 3 : 0)
-                + Math.Min(5, minutes / 360) + c.moneyTax / 2500));
-        }
+        public int Price03(string owner,string item,int minutes) => QuoteFrontier03(owner,item,minutes).price;
 
         void Transfer03(Signal03 x, Receipt03 r)
         {
