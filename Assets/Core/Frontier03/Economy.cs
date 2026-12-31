@@ -7,7 +7,7 @@ namespace Genesis
     public sealed partial class Life
     {
 
-        static bool Knows03(City03 c,string key) => false;
+        static bool Knows03(City03 c,string key) => c!=null && c.knowledge.Exists(k=>k.key==key && k.learned>0);
         partial void Study03(City03 c,string field,int worker,int points);
         partial void ExchangeIdeas03(City03 a,City03 b,int trader);
         partial void Adopt03();

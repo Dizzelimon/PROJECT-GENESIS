@@ -8,6 +8,8 @@ namespace Genesis
 {
     public sealed partial class Life
     {
+        public void Teach(City03 c,string field,int id,int n) => Study03(c,field,id,n);
+        public int YieldTest(City03 c) => Yield03(c,crafts03.Single(x=>x.item=="grain"));
         public void Spend(string c,string item,int n) => Post03(c,"",item,n,"fixture");
         public void MoveTest(City03 a,City03 b) => Relocate03(a,b,1);
         public Action<Life, Exchange03> story;
@@ -160,7 +162,7 @@ partial class Program
     {
         string mode = args.FirstOrDefault() ?? "fast";
         WinterCases(mode=="winter");
-        if (mode!="winter") { Geography(); Economy(); }
+        if (mode!="winter") { Geography(); Economy(); Science(); }
         Console.WriteLine("PASS "+mode);
     }
 }

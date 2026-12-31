@@ -55,6 +55,9 @@ namespace Genesis
                 sender = Control(a), receiver = Control(b), escrow = n * (price+fee), rations = packs,
                 guards = crew.Length-1, due = w.minute+60, nextMeal = w.minute+1440,
                 expires = item == "food" ? w.minute+2880 : 0, order = r?.id ?? 0, chain = r?.chain ?? 0 };
+            if (Knows03(a,"wheel")) t.speed+=2;
+            if (Knows03(a,"axle")) t.speed+=3;
+            if (Knows03(a,"escort")) t.guards++;
             if (Free03(a.id,"cart")>0)
             {
                 Post03(a.id,"","cart",1,"harness",r?.id??0);

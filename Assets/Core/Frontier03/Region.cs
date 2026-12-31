@@ -38,12 +38,21 @@ namespace Genesis
         public bool hungry;
         public int nextTax, output, deaths, births;
         public string taxpayer = "";
+        public List<Study03> knowledge = new List<Study03>();
         public List<Work03> jobs = new List<Work03>();
         public List<Site03> buildings = new List<Site03>();
         public List<Site03> queue = new List<Site03>();
         public List<int> founders = new List<int>();
         // Empty for c/1. Its inhabitants belong to World.people.
         public List<Person> locals = new List<Person>();
+    }
+
+    [Serializable]
+    public sealed class Study03
+    {
+        public string key, source;
+        public int xp, carrier, mentor, due, learned;
+        public long cause;
     }
 
     [Serializable]
