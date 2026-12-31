@@ -99,7 +99,7 @@ namespace Genesis
                 if (contact != null) r.second = contact.culture;
                 r.moved = false;
             }
-            var p = find(r.id);
+            var p = FindPerson(r.id);
             var a = Custom(r.culture);
             var b = Custom(r.second);
             if (a == null || b == null || a == b || a.parent != null && a.parent != "" ||
@@ -161,7 +161,9 @@ namespace Genesis
                 if (!Here(r.id,r.home)) continue;
                 Mix(r);
                 if (r.sceptic >= 68 || !Adult(r.id,r.home)) continue;
-                var theme = groups[r.id].GroupBy(a => a.topic).FirstOrDefault(g => g.Select(x => x.fact).Distinct().Count() >= 2);
+                if (!groups.Contains(r.id) || groups[r.id].Count() < 2) continue;
+                // Remember enforces one entry per (person, fact).
+                var theme = groups[r.id].GroupBy(a => a.topic).FirstOrDefault(g => g.Count() >= 2);
                 if (theme == null) continue;
                 var v = Voice(r.id);
                 var faith = data.faiths.Find(f => !f.faded && f.city == r.home && f.topic == theme.Key && f.parent == "");

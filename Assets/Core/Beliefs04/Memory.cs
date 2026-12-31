@@ -209,9 +209,19 @@ namespace Genesis
             return true;
         }
 
+        Account04 Latest(int id,int threshold = 0)
+        {
+            for (int i = data.accounts.Count-1; i >= 0; i--)
+            {
+                var a = data.accounts[i];
+                if (a.person == id && a.confidence >= threshold) return a;
+            }
+            return null;
+        }
+
         void Learn(Profile04 r,Exchange04 exchange)
         {
-            var p = find(r.id);
+            var p = FindPerson(r.id);
             var v = Voice(r.id);
             r.grief = Limit(r.grief - 1 - r.recovery);
             r.fear = Limit(r.fear - 2);
@@ -224,14 +234,16 @@ namespace Genesis
                 r.values += Math.Sign(parent.values-r.values);
                 if (p.Age(Day) < 16 && p.guardianId == mentor) r.culture = parent.culture;
                 else if (parent.culture != r.culture) r.second = parent.culture;
-                var tale = data.accounts.FindLast(a => a.person == mentor && a.confidence >= 40);
+                var tale = Latest(mentor,40);
                 if (tale != null) Tell(mentor,r.id,tale.fact);
             }
             if (!Adult(r.id,r.home)) return;
-            var account = data.accounts.FindLast(a => a.person == r.id);
+            var account = Latest(r.id);
             if (account != null && Day % 3 == r.id % 3)
             {
-                var contact = p.bonds.Where(b => b.affinity > 15 && Here(b.id,r.home)).OrderByDescending(b => b.affinity).FirstOrDefault();
+                Bond contact = null;
+                foreach (var bond in p.bonds)
+                    if (bond.affinity > (contact?.affinity ?? 15) && Here(bond.id,r.home)) contact = bond;
                 if (contact != null) Tell(r.id,contact.id,account.fact,v.caution > 60,
                     v.drive > 70 && r.values < 40 && account.day == Day-1);
             }

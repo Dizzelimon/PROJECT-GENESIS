@@ -69,7 +69,7 @@ namespace Genesis
             {
                 var node = queue.Dequeue();
                 if (node.id <= 0 || !seen.Add(node.id)) continue;
-                var p = find(node.id);
+                var p = FindPerson(node.id);
                 if (p == null) { result.Add(new Family04 { id = node.id, missing = true, children = Array.Empty<int>() }); continue; }
                 var item = new Family04 { id = p.id, mother = p.motherId, father = p.fatherId, guardian = p.guardianId,
                     partner = p.partnerId, children = p.childIds.ToArray(), heir = p.heirId };
@@ -85,7 +85,7 @@ namespace Genesis
         }
         public bool Follow(int id,bool inherit)
         {
-            if (find(id) == null || data.watches.Count >= 32 || data.watches.Any(w => w.id == id)) return false;
+            if (FindPerson(id) == null || data.watches.Count >= 32 || data.watches.Any(w => w.id == id)) return false;
             data.watches.Add(new Watch04 { id = id, inherit = inherit });
             return true;
         }
@@ -142,7 +142,7 @@ namespace Genesis
             {
                 foreach (var r in data.profiles)
                 {
-                    var p = find(r.id);
+                    var p = FindPerson(r.id);
                     if (p != null) Update("kin",P(r.id),r.house,$"{p.motherId}/{p.fatherId}/{p.guardianId}/{p.partnerId}/{p.heirId}/{p.deathDay}");
                 }
                 recorded = data.profiles.Count;
@@ -154,7 +154,7 @@ namespace Genesis
                     foreach (var e in world.story03.pages.Where(e => e.minute > data.lastWatch && e.audience.Count == 0 &&
                         e.certainty == "fact" && e.actors.Contains(P(watch.id))))
                         Event("watch",P(watch.id),e.town,e.line,0,page:e.id);
-                    var p = find(watch.id);
+                    var p = FindPerson(watch.id);
                     if (watch.inherit && p?.dead == true)
                     {
                         int next = p.childIds.FirstOrDefault(Alive);

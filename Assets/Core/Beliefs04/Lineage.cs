@@ -55,19 +55,21 @@ namespace Genesis
         readonly Legacy04 data;
         readonly Dictionary<int,Profile04> profiles = new Dictionary<int,Profile04>();
         readonly Dictionary<int,Voice03> voices = new Dictionary<int,Voice03>();
-        Func<int, Person> find;
+        Func<int, Person> lookup;
+        readonly Dictionary<int,Person> local = new Dictionary<int,Person>();
+        Person FindPerson(int id) => local.TryGetValue(id,out var cached) ? cached : lookup(id);
         int Day => world.Day;
         int Year => world.daysPerYear;
         static string P(int id) => "p/" + id;
         static int Id(string key) => key != null && key.StartsWith("p/", StringComparison.Ordinal) &&
-            int.TryParse(key.Substring(2), out int n) && n > 0 ? n : 0;
+            int.TryParse(key.AsSpan(2), out int n) && n > 0 ? n : 0;
         static int Limit(int x) => Math.Max(0, Math.Min(100, x));
         int Draw(int id, int salt, int count) => (int)(Dice.Hash(world.seed, id, salt) % count);
         Profile04 Get(int id) => profiles.TryGetValue(id, out var p) ? p : null;
         Voice03 Voice(int id) => voices.TryGetValue(id, out var v) ? v : null;
-        bool Alive(int id) => Voice(id) is Voice03 v && v.status != "dead" && find(id)?.dead == false;
+        bool Alive(int id) => Voice(id) is Voice03 v && v.status != "dead" && FindPerson(id)?.dead == false;
         bool Here(int id, string town) => Voice(id)?.town == town && Voice(id)?.status == "resident" && Alive(id);
-        bool Adult(int id, string town) => Here(id, town) && find(id).Age(Day) >= 18;
+        bool Adult(int id, string town) => Here(id, town) && FindPerson(id).Age(Day) >= 18;
 
         internal LegacyDirector04(World w, StoryDirector03 stories)
         {
@@ -77,8 +79,8 @@ namespace Genesis
             foreach (var row in data.profiles) profiles.Add(row.id,row);
             foreach (var v in w.story03.voices) voices[Id(v.id)] = v;
             recorded = data.profiles.Count;
-            find = w.Citizen;
-            stories.PersonLookup04 = id => find(id);
+            lookup = w.Citizen;
+            stories.PersonLookup04 = id => FindPerson(id);
             stories.Experience04 = Weight;
             stories.Support04 = Support;
             stories.Council04 = Council;
@@ -86,7 +88,7 @@ namespace Genesis
 
         public void Configure(string customs, Func<int,Person> lookup = null)
         {
-            find = lookup ?? world.Citizen;
+            this.lookup = lookup ?? world.Citizen;
             traditions = Parse(customs);
         }
 
@@ -101,14 +103,23 @@ namespace Genesis
                 Sync();
             if (exchange.facts.Count > 0)
                 foreach (var fact in exchange.facts.OrderBy(x => x.minute).ThenBy(x => x.id)) Receive(fact);
-            if (daily)
+            // The local list is stable only inside this simulation step. Caravans still use the global lookup.
+            try
             {
-                Families();
-                Community(exchange);
-                foreach (var row in data.profiles)
-                    if (Here(row.id,row.home)) Learn(row,exchange);
+                if (daily)
+                {
+                    foreach (var person in world.people) local[person.id] = person;
+                    Families();
+                    Community(exchange);
+                    foreach (var row in data.profiles)
+                        if (Here(row.id,row.home)) Learn(row,exchange);
+                }
+                Record();
             }
-            Record();
+            finally
+            {
+                if (daily) local.Clear();
+            }
             data.last = world.minute;
         }
 
@@ -126,7 +137,7 @@ namespace Genesis
                     }
                     continue;
                 }
-                var p = find(id);
+                var p = FindPerson(id);
                 if (p == null) continue;
                 var m = Get(p.motherId);
                 var f = Get(p.fatherId);
@@ -166,10 +177,10 @@ namespace Genesis
         void Families()
         {
             foreach (var pact in data.contracts.Where(c => c.end < 0))
-                if (!Alive(pact.a) || !Alive(pact.b) || find(pact.a).partnerId != pact.b) pact.end = Day;
+                if (!Alive(pact.a) || !Alive(pact.b) || FindPerson(pact.a).partnerId != pact.b) pact.end = Day;
             foreach (var r in data.profiles)
             {
-                var p = find(r.id);
+                var p = FindPerson(r.id);
                 if (p == null || r.deceased) continue;
                 if (p.dead || Voice(r.id)?.status == "dead")
                 {
@@ -193,7 +204,7 @@ namespace Genesis
                 int mate = p.partnerId;
                 if (mate <= r.id || !Adult(r.id,r.home) || !Adult(mate,r.home) ||
                     data.contracts.Any(c => c.a == r.id && c.b == mate && c.end < 0)) continue;
-                var q = find(mate);
+                var q = FindPerson(mate);
                 if (q.partnerId != r.id || world.Related(p,q) || p.Affinity(mate) < 30 || q.Affinity(r.id) < 30) continue;
                 var union = new Marriage04 { a = r.id, b = mate, day = Day };
                 data.contracts.Add(union);

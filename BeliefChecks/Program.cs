@@ -52,8 +52,38 @@ static partial class Program
         }
         if (mode == "sweep")
         {
+            // Warm both schedulers outside the recorded interval.
+            var warm = Load(Village.Found(7841,20));
+            Hours(warm,72);
             Horizon(7841,28,40);
             foreach (int n in new[]{20,40,100}) Horizon(2027,n,3);
+            Compare();
+        }
+    }
+
+    static void Compare()
+    {
+        foreach (bool enhanced in new[]{false,true,true,false})
+        {
+            var w = Village.Found(2027,100);
+            var life = new Life(w,Russian,new Names(File.ReadAllText("Assets/Resources/Cultures.txt"),Russian));
+            life.Stories03.Configure(Rules);
+            if (enhanced) life.Beliefs04.Configure(Customs);
+            Action tick = enhanced ? life.AdvanceAge04 : life.AdvanceAge03;
+            var costs = new long[864];
+            int i = 0;
+            long allocated = GC.GetAllocatedBytesForCurrentThread();
+            var timer = Stopwatch.StartNew();
+            for (int j=0;j<51840;j++)
+            {
+                long t = Stopwatch.GetTimestamp();
+                tick();
+                if (w.minute%60 == 0) costs[i++] = Stopwatch.GetTimestamp()-t;
+            }
+            timer.Stop();
+            allocated = GC.GetAllocatedBytesForCurrentThread()-allocated;
+            Array.Sort(costs);
+            Console.WriteLine($"enhanced={enhanced} total={timer.ElapsedMilliseconds}ms allocated={allocated}B hourlyP95={costs[820]*1000.0/Stopwatch.Frequency:F4}ms");
         }
     }
 
