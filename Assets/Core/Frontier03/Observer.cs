@@ -111,7 +111,7 @@ namespace Genesis
                 haul = 1 + minutes / 360
             };
             q.scarcity = Math.Max(-4, 8 - (int)Math.Min(12L, 8L * q.supply / q.demand));
-            q.price = Math.Max(2, Math.Min(30, q.basePrice + q.scarcity + q.season + q.distance + q.duty));
+            q.price = Math.Max(2, Math.Min(30, q.basePrice + q.scarcity + q.season + q.distance + q.duty + (item=="food"?c.pressure041:0)));
             return q;
         }
 

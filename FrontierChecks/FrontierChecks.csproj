@@ -4,5 +4,5 @@
     <OutputType>Exe</OutputType>
     <LangVersion>9</LangVersion>
   </PropertyGroup>
-  <ItemGroup><Compile Include="../Assets/Core/**/*.cs" Exclude="../Assets/Core/Stories03/**/*.cs;../Assets/Core/Beliefs04/**/*.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../Assets/Core/**/*.cs" Exclude="../Assets/Core/Stories03/**/*.cs;../Assets/Core/Beliefs04/**/*.cs;../Assets/Core/Nature04/**/*.cs" /></ItemGroup>
 </Project>

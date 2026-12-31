@@ -45,6 +45,7 @@ namespace Genesis
         public Cell at;
         public int beds, water, soil, forest, rock, store = 360, moneyTax, foodTax, population, dated;
         public long exports, imports;
+        public int pressure041, shelter041;
         public bool hungry;
         public int nextTax, output, deaths, births;
         public int harvestMark, flourMark, toolMark, buildMark;
@@ -126,7 +127,9 @@ namespace Genesis
         public int amount, rations, escrow;
         public string war, side, enemy;
         public int gear, morale = 80, experience, siege, daily, assembled;
-        public long returning;
+        public long returning, petition041;
+        public bool aid041, settled041;
+        public string Payer041 => aid041 ? from : recipient;
         public List<Person> party = new List<Person>();
         public string Account => "v/" + id;
     }

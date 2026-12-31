@@ -231,7 +231,9 @@ namespace Genesis
                 }
                 if (Address03(source) != c.id)
                 {
-                    Send03(FrontierCity03(Address03(source)), c, source, x.target, "food", n, r);
+                    var donor=FrontierCity03(Address03(source));
+                    if(!Commerce03(Controller03(donor),Controller03(c))) {Reject03(r,"no_access");return;}
+                    Send03(donor, c, source, x.target, "food", n, r, true);
                     return;
                 }
                 Post03(source, x.target, "food", n, "relief", x.id);

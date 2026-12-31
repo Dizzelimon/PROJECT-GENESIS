@@ -21,7 +21,7 @@ partial class Program
             Check(s.Free03(t.Account, "food") == t.rations + (t.item == "food" ? t.amount : 0), "pack " + t.id);
         }
         foreach (var b in f.accounts.Where(x => x.item == "money"))
-            Check(b.held == f.trips.Where(q => q.recipient == b.owner).Sum(q => q.escrow), "escrow " + b.owner);
+            Check(b.held == f.trips.Where(q => q.Payer041 == b.owner).Sum(q => q.escrow), "escrow " + b.owner);
     }
 
     static void RunRegion(int seed, int people, int days, bool report = true)

@@ -74,7 +74,7 @@ partial class Program
         samples.Sort();
         double Us(int q)=>samples[samples.Count*q/100]*1e6/Stopwatch.Frequency;
         string causes=string.Join(",",w.people.Where(p=>p.dead).GroupBy(p=>p.cause).Select(g=>g.Key+"="+g.Count()));
-        Console.WriteLine(FormattableString.Invariant($"seed={seed} n={n} days={days} live={w.Alive} idle={stalled} aba={loops} harvest={w.ledger.harvested} built={w.ledger.completed} births={w.births} deaths={w.deaths} moves={w.frontier03.migrants} p50={Us(50):F2} p95={Us(95):F2} MiB={GC.GetTotalMemory(true)/1048576d:F2} causes={causes}"));
+        Console.WriteLine(FormattableString.Invariant($"seed={seed} n={n} days={days} live={w.Alive} idle={stalled} aba={loops} harvest={w.ledger.harvested} built={w.ledger.completed} births={w.births} deaths={w.deaths} moves={w.frontier03.migrants} p50={Us(50):F2} p95={Us(95):F2} MiB={GC.GetTotalMemory(true)/1048576d:F2} lost={w.lostGrain041} elections={w.village041.councils.Sum(x=>x.changes)} damage={w.nature04.damage} repairs={w.nature04.restored} causes={causes}"));
         GC.KeepAlive(w);
     }
     static void Door()

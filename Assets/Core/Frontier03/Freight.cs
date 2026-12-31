@@ -39,7 +39,7 @@ namespace Genesis
             Send03(a, b, x.actor, x.target, x.key, n, r);
         }
 
-        bool Send03(City03 a, City03 b, string source, string recipient, string item, int n, Receipt03 r)
+        bool Send03(City03 a, City03 b, string source, string recipient, string item, int n, Receipt03 r, bool gift=false, long petition=0)
         {
             bool Fail(string key)
             {
@@ -51,12 +51,13 @@ namespace Genesis
             if (minutes < 0 || F03.trips.Exists(q => q.type == "cart" && q.item == item &&
                 q.from == b.id && q.to == a.id && q.amount > 0))
                 return Fail("blocked");
-            bool sale = source == a.id && recipient == b.id;
-            int price = sale ? Price03(source, item, minutes) : 0, fee = sale ? 1 + minutes / 360 : 0;
+            bool sale = !gift && source == a.id && recipient == b.id;
+            string payer = gift ? a.id : recipient;
+            int price = sale ? Price03(source, item, minutes) : 0, fee = sale || gift ? 1 + minutes / 360 : 0;
             int packs = minutes / 1440;
             if (n > 64 || n > Room03(recipient, item) || Free03(source, item) < n ||
                 Free03(a.id, "food") < packs + (source == a.id && item == "food" ? n : 0) ||
-                Free03(recipient, "money") < n * (price + fee))
+                Free03(payer, "money") < n * (price + fee))
                 return Fail("no_stock");
             var crew = Residents03(a).Where(p => Eligible03(a, p)).OrderBy(p => p.id).Take(n >= 24 ? 2 : 1).ToArray();
             if (crew.Length == 0 || crew.Length >= Residents03(a).Count(p => !p.dead))
@@ -68,7 +69,7 @@ namespace Genesis
                 to = b.id,
                 goal = b.id,
                 node = a.id,
-                source = source,
+                aid041=gift, petition041=petition, source = source,
                 recipient = recipient,
                 item = item,
                 amount = n,
@@ -111,7 +112,7 @@ namespace Genesis
                 t.expires = Math.Min(t.expires, Account03(t.Account, item).lots[0].expiry);
             Post03(a.id, t.Account, "food", packs, "provisions", t.cause);
             if (t.escrow > 0)
-                Account03(recipient, "money").held += t.escrow;
+                Account03(payer, "money").held += t.escrow;
             return true;
         }
 
@@ -138,18 +139,22 @@ namespace Genesis
             }
         }
 
+        partial void AidArrived041(Trip03 t,int delivered);
         void SettleCart03(Trip03 t, int delivered)
         {
+            if(t.settled041)return;
+            t.settled041=true;
+            if(t.petition041!=0)AidArrived041(t,delivered);
             if (t.escrow > 0)
-                Account03(t.recipient, "money").held -= t.escrow;
+                Account03(t.Payer041, "money").held -= t.escrow;
             t.escrow = 0;
             if (delivered > 0)
             {
                 Post03(t.Account, t.recipient, t.item, delivered, "unload", t.cause);
                 Post03(t.recipient, t.source, "money", delivered * t.price, "sale", t.cause);
-                Post03(t.recipient, P03(t.party[0]), "money", delivered * t.fee, "haul", t.cause);
+                Post03(t.Payer041, P03(t.party[0]), "money", delivered * t.fee, "haul", t.cause);
                 FrontierCity03(t.from).exports += delivered * t.price;
-                FrontierCity03(t.to).imports += delivered * (t.price + t.fee);
+                if(!t.aid041) FrontierCity03(t.to).imports += delivered * (t.price + t.fee);
                 t.amount -= delivered;
                 ExchangeIdeas03(FrontierCity03(t.from), FrontierCity03(t.to), t.party[0].id);
                 F03.deliveries++;
@@ -175,7 +180,7 @@ namespace Genesis
                 Lose03(t, t.amount, "crew");
             if (t.goal == t.from && t.escrow > 0)
             {
-                Account03(t.recipient, "money").held -= t.escrow;
+                Account03(t.Payer041, "money").held -= t.escrow;
                 t.escrow = 0;
             }
             if (t.expires > 0 && w.minute >= t.expires && t.amount > 0)
@@ -219,7 +224,7 @@ namespace Genesis
         void Incident03(Signal03 x, Receipt03 r)
         {
             var c = FrontierCity03(x.place);
-            if (c == null || x.actor != "" && x.actor != Controller03(c) && Address03(x.actor) != c.id)
+            if (c == null || x.key!="relief" && x.actor != "" && x.actor != Controller03(c) && Address03(x.actor) != c.id)
             {
                 Reject03(r, "no_access");
                 return;

@@ -364,6 +364,7 @@ namespace Genesis
             if (level == 10 || level == 50)
                 w.Record(text, level == 10 ? "Meet" : "Friend", p, other);
         }
+        partial void FinishRepair041(Person p);
         void Finish(Person p)
         {
             int beforeWork = p.work;
@@ -393,6 +394,9 @@ namespace Genesis
                         w.ledger.eaten++;
                         p.hunger = 0;
                     }
+                    break;
+                case ActionKind.Repair:
+                    FinishRepair041(p);
                     break;
                 case ActionKind.Rest:
                     p.fatigue = Math.Max(0, p.fatigue - 78);

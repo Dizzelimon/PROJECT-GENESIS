@@ -253,6 +253,7 @@ namespace Genesis
                     case ActionKind.Chop:
                     case ActionKind.Mine:
                     case ActionKind.Forge:
+                    case ActionKind.Repair:
                     case ActionKind.Build:
                         tool = goal == ActionKind.Chop ? Job.Woodcutter : goal == ActionKind.Mine ? Job.Mason : Job.Builder;
                         rightArm = 80f + workWave * 54f;

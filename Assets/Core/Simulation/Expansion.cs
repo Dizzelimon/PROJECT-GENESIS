@@ -217,6 +217,8 @@ namespace Genesis
                        w.houses.Any(b=>b.kind==Structure.Field && Math.Abs(b.at.x-cell.x)<=2 && Math.Abs(b.at.z-cell.z)<2))continue;
                     edit.cover=Cover.Road;
                     edit.restore=0;
+                    edits[cell]=edit;
+                    w.changes[w.changes.FindIndex(q=>q.at.Equals(cell))]=edit;
                     w.village041.roads++;
                     TerrainChanged?.Invoke(cell);
                 }
