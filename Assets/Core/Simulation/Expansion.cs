@@ -6,6 +6,13 @@ namespace Genesis
 {
     public sealed partial class Life
     {
+        partial void CheckRegionalSite042(Cell center, ref bool taken);
+        bool OutsideDistrict042(Cell center)
+        {
+            bool taken=false;
+            CheckRegionalSite042(center,ref taken);
+            return taken;
+        }
         void PlanSite(int homes)
         {
             int n=w.Alive;
@@ -31,10 +38,11 @@ namespace Genesis
             bool risk=civic.alarmUntil>w.minute;
             var plans=new List<(Structure kind,string reason,int priority)>();
             if(risk && !Has(Structure.Watchtower)) plans.Add((Structure.Watchtower,"Охрана торговой дороги",160));
-            if(fields*10<n || fields*7<n && w.food<3*n)
+            bool settled=w.Day>=w.daysPerYear && n>=24;
+            if(fields*(settled?7:10)<n || fields*7<n && w.food<3*n)
                 plans.Add((Structure.Field,"Не хватает хлеба до следующего урожая",155));
-            if(applicant!=0 || homes*4<=n+1)
-                plans.Add((Structure.Home,applicant==0?"Переполнены дома":"Семье нужен отдельный двор",140));
+            if(applicant!=0 || homes*(settled?3:4)<=n+1)
+                plans.Add((Structure.Home,applicant==0?"Нужен новый жилой квартал":"Семье нужен отдельный двор",140));
             if(capacity<n*13 || w.food+w.grain+w.flour>capacity*9/10)
                 plans.Add((Structure.Depot,"Длинная доставка и нехватка мест",128));
             if(w.houses.Count(h=>h.kind==Structure.Well)*30<n)plans.Add((Structure.Well,"Очередь за водой",115));
@@ -43,6 +51,10 @@ namespace Genesis
             if(w.ledger.wear>8 && !Has(Structure.Workshop))plans.Add((Structure.Workshop,"Износ инструмента",85));
             if(w.grain>2*n && !Has(Structure.Granary))plans.Add((Structure.Granary,"Сохранить урожай",80));
             if(n>=15 && w.ledger.baked>=3 && !Has(Structure.Market))plans.Add((Structure.Market,"Обмен с соседями",70));
+            if(settled && w.houses.Count(h=>h.kind==Structure.Market)*45<n)
+                plans.Add((Structure.Market,"Торговый двор нового квартала",73));
+            if(settled && w.houses.Count(h=>h.kind==Structure.Bakery)*38<n)
+                plans.Add((Structure.Bakery,"Печь для дальних улиц",76));
             if(n>=18 && w.unions>0 && !Has(Structure.Hall))plans.Add((Structure.Hall,"Собрания семей",65));
             foreach(var order in plans.OrderByDescending(x=>x.priority+
                 (elder?.trait==Trait.Gentle && x.kind==Structure.Home?32:0)+
@@ -59,6 +71,7 @@ namespace Genesis
                 {
                     if(w.houses.Exists(h=>Math.Abs(h.at.x-center.x)<5 && Math.Abs(h.at.z-center.z)<5) ||
                         civic.wall.Exists(b=>Math.Abs(b.at.x-center.x)<3 && Math.Abs(b.at.z-center.z)<3) ||
+                        OutsideDistrict042(center) ||
                         !TrySite(center,order.kind))continue;
                     var site=w.houses.Last();
                     site.reason041=order.reason;site.ordered041=w.minute;site.priority041=order.priority;
@@ -196,6 +209,7 @@ namespace Genesis
                 else if(tenant!=null && crowd>1)SettleFamily041(tenant,h);
             }
             h.opened041=w.minute;
+            w.Note042("build","c/1",text[h.kind]+" · "+h.reason041+" ("+h.at+")");
             if(h.kind==Structure.Field)
             {
                 h.parcel041=w.houses.FirstOrDefault(q=>q.kind==Structure.Field && q!=h && q.at.Distance(h.at)<=6)?.parcel041??h.id;
@@ -213,12 +227,19 @@ namespace Genesis
             if(nav.Route(road,depot.Door))
                 foreach(var cell in road.path)
                 {
-                    if(!edits.TryGetValue(cell,out var edit) || edit.cover==Cover.Road || busy.Contains(cell) ||
+                    if(!edits.TryGetValue(cell,out var edit))
+                    {
+                        var ground=atlas.Read(cell);
+                        if(ground.Wet || ground.Tree || ground.cover==Cover.Rock || ground.cover==Cover.Ore)continue;
+                        edit=new Edit{at=cell,height=ground.y,cover=ground.cover};
+                    }
+                    if(edit.cover==Cover.Road || busy.Contains(cell) ||
                        w.houses.Any(b=>b.kind==Structure.Field && Math.Abs(b.at.x-cell.x)<=2 && Math.Abs(b.at.z-cell.z)<2))continue;
                     edit.cover=Cover.Road;
                     edit.restore=0;
                     edits[cell]=edit;
-                    w.changes[w.changes.FindIndex(q=>q.at.Equals(cell))]=edit;
+                    int index=w.changes.FindIndex(q=>q.at.Equals(cell));
+                    if(index<0)w.changes.Add(edit);else w.changes[index]=edit;
                     w.village041.roads++;
                     TerrainChanged?.Invoke(cell);
                 }

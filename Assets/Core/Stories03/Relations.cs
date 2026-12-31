@@ -10,6 +10,7 @@ namespace Genesis
         public string a = "", b = "", road = "", treaty = "", phase = "", aim = "", war = "";
         public string envoyA = "", envoyB = "", grievance = "", target = "", origin = "";
         public int trust, grudge, debt, fatigue, until, due, deadline, started, troops;
+        public int lastClaim042;
         public long cause, order;
         public Thread03 arc = new Thread03();
     }
@@ -22,7 +23,7 @@ namespace Genesis
             {
                 if (t.people > 0 && t.owner == "") Constitute(t, "Основано собрание жителей.");
                 var s = Realm(t.owner);
-                if (s == null || world.Hour != 0) continue;
+                if (s == null || world.Hour != 0 || t.people<=0) continue;
                 t.tension = Clamp(t.tension + (t.food < t.people ? 7 : -2));
                 s.legitimacy = Clamp(s.legitimacy + (t.tension >= 45 ? -20 : t.food >= t.people ? 6 : -6), 0, 1000);
                 if (s.capital != t.id && t.tension >= 80 && !AtWar(s.id) && t.occupying == "")
@@ -83,6 +84,21 @@ namespace Genesis
             if (road == null || towns[d.origin].owner != a.id || towns[d.target].owner != b.id) return;
             var from = towns[d.origin];
             var to = towns[d.target];
+            if(from.people<=0 || to.people<=0)return;
+            // A growing crown can demand control over a neighbouring toll crossing.
+            // Negotiations, provisioning, combat and treaties still use normal orders.
+            int year=world.YearAt(world.Day);
+            if(a.law=="crown" && from.people>=32 && to.people>=5 && road.access!="closed" &&
+                d.treaty!="alliance" && d.grudge<55 && d.lastClaim042<year-3 &&
+                (from.people>=to.people*2 || b.law=="crown") &&
+                (Dice.Hash(world.seed,Number(d.road),year)%4)==0)
+            {
+                d.lastClaim042=year;
+                d.grievance="Спор о праве взимать пошлину на переправе.";
+                d.grudge=70;
+                d.trust=Math.Min(-16,d.trust-30);
+                Bulletin("foreign","claim",from.id,Name(from.id)+" требует передать сбор пошлин у "+Name(to.id)+".",a.Authority,b.Authority);
+            }
             int strain = from.food < from.people ? 18 : 0;
             int blocked = road.access == "open" ? 0 : 20;
             if (blocked > 0)

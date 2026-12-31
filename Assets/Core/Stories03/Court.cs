@@ -106,7 +106,7 @@ namespace Genesis
         {
             var p = PersonOf(id);
             if (p == null) return "";
-            return p.childIds.Select(world.Citizen).Where(k => k != null && !k.dead && Located(s, P(k.id)))
+            return p.childIds.Select(child=>PersonOf(P(child))).Where(k => k != null && !k.dead && Located(s, P(k.id)))
                 .OrderBy(k => k.birth).ThenBy(k => k.id).Select(k => P(k.id)).FirstOrDefault() ?? "";
         }
         void EndReign(Polity03 s)
@@ -135,7 +135,7 @@ namespace Genesis
                 else if (town.people >= 36 && s.legitimacy >= 650 && Successor(s, s.ruler) != "") law = "crown";
                 if (law != s.law)
                 {
-                    var line = law == "crown" ? "Влиятельный дом добился наследования власти. Соперники теряют право выборов." :
+                    var line = law == "crown" ? "Возникло королевство. Правящий дом закрепил за детьми право на трон." :
                         law == "union" ? "Города учредили союз. У столицы больше нет исключительного голоса." :
                         "Сход вернул выборность власти после ослабления правящего дома.";
                     Bulletin("law", "reform", town.id, line, s.ruler, s.id);
@@ -176,7 +176,7 @@ namespace Genesis
                 return;
             }
             var name = Name(chief);
-            string title = s.law == "crown" ? PersonOf(chief)?.female == true ? "Княгиня" : "Князь" :
+            string title = s.law == "crown" ? PersonOf(chief)?.female == true ? "Королева" : "Король" :
                 s.law == "union" ? "Председатель союза" : "Староста";
             var note = Bulletin("law", "reign", town.id, (fullAge && !absent ? "Совершеннолетие" : reason) +
                 ". " + title + " — " + name + "." + (regent == "" ? "" : " Регент — " + Name(regent) + "."), chief, regent);

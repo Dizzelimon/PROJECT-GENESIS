@@ -153,6 +153,7 @@ namespace Genesis
             p.bonds = new List<Bond>();
             p.memories.RemoveAll(e => e.kind == "Meet" || e.kind == "Aid");
             w.Record(text, "Died", p, null, p.cause);
+            w.Note042("death","c/1",p.first+" "+p.clan+" · "+p.Age(w.Day)+" лет · "+p.cause);
         }
         void Partner(Person p)
         {

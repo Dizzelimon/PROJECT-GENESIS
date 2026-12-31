@@ -59,7 +59,7 @@ namespace Genesis
             if (hidden) return photo && inscription && mouse.x / Scale < 470 && mouse.y / Scale < 195;
             float x = mouse.x / Scale, y = (Screen.height - mouse.y) / Scale;
             float w = Screen.width / Scale, h = Screen.height / Scale;
-            return y < 66 || y > h - 68 || district041 && x>w-430 || (x >= 16 && x < 178 && y >= h-327 && y <= h-74) ||
+            return OverRegion042(x,y) || y < 66 || y > h - 68 || district041 && x>w-430 || (x >= 16 && x < 178 && y >= h-327 && y <= h-74) ||
                 (journal || roster || selected != 0) && x > w - 363 ||
                 metrics && y < 143 && x < 798 ||
                 Time.realtimeSinceStartup < toastUntil && Mathf.Abs(x - w / 2) < 251 && y > h - 122;

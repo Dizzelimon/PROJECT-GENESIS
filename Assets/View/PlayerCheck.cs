@@ -361,6 +361,38 @@ namespace Genesis
                 report+=" audioReload=OK";
             }
 #endif
+            var args042=Environment.GetCommandLineArgs();
+            int idx042=Array.IndexOf(args042,"-genesisEraCheck");
+            if(idx042>=0 && idx042+1<args042.Length && !proof)
+            {
+                Open(Save.Load(args042[idx042+1]));
+                paused=true;hidden=false;metrics=false;
+                int start=W.minute;
+                int end=checked(start+14400*W.daysPerYear);
+                int initial=W.Alive;
+                Home();W.camera.zoom=62;
+                yield return Capture("BeforeDecade",2);
+                EnterEra042();
+                yield return Capture("Era");
+                StartYears042(10);
+                float began=Time.realtimeSinceStartup;
+                while(future042!=null)yield return null;
+                if(W.minute!=end || !paused || undo042==null || sim.Audit03()!="")
+                {Debug.LogError("Era replay "+issue042);Application.Quit(50);yield break;}
+                report+=$" era={start}->{W.minute} population={initial}->{W.Alive} towns={Towns042(W)} wars={W.wars042} battles={W.battles042} seconds={Time.realtimeSinceStartup-began:F1}";
+                Debug.Log(report);
+                yield return Capture("Decade",1);
+                section042=2;
+                yield return Capture("Dynasties");
+                era042=false;Home();W.camera.zoom=62;
+                yield return Capture("AfterDecade",2);
+                var neighbor=W.frontier03.cities.Find(c=>c.id!="c/1" && c.population>0);
+                if(neighbor!=null)JumpTo(neighbor.at);
+                yield return Capture("Neighbor",2);
+                RestoreEra042();
+                if(W.minute!=start || W.Alive!=initial){Application.Quit(51);yield break;}
+                report+=" undo=OK";
+            }
             File.WriteAllText(Path.Combine(folder, "result.txt"),
                 $"PASS seed=7841 minute={minute} id={id} chunks={view.grid.Count} memory={Profiler.GetTotalAllocatedMemoryLong()} " + report);
             Application.Quit(0);

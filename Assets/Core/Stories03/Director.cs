@@ -183,6 +183,13 @@ namespace Genesis
                 if (key.Length > 0 && !page.actors.Contains(key) &&
                     !(a.family == "cargo" && key == a.witness && kind != "witness" && kind != "hearing")) page.actors.Add(key);
             book.pages.Add(page);
+            switch(kind)
+            {
+                case "war": case "peace": case "reform": case "border": case "claim":
+                case "break": case "alliance": case "trade": case "reign": case "embargo":
+                    world.Note042(kind,a.town,line);
+                    break;
+            }
             a.last = id;
             return page;
         }

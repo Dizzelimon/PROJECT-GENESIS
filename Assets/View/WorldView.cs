@@ -112,6 +112,7 @@ namespace Genesis
         public WorldView(World w, Dictionary<Cell, Edit> edits)
         {
             map = new Atlas(w.seed);
+            regionWorld042=w;
             lens = w.camera;
             this.edits = edits;
             materialAtlas = new Art03MaterialAtlas();
@@ -203,6 +204,7 @@ namespace Genesis
                 foreach (var kv in chunks)
                     kv.Value.go.transform.position = Corner(kv.Key);
             }
+            UpdateStreets042(minute);
             grid.Pump(center, radius, Prepare, Show, Unload);
             float f = Math.Abs(lens.x - lastX) > 48 || Math.Abs(lens.z - lastZ) > 48 ? 1 : 1 - Mathf.Exp(-dt * 12);
             lastX = lens.x;
@@ -246,6 +248,12 @@ namespace Genesis
                 if (snapshot == null)
                     snapshot = new Dictionary<Cell, Edit>();
                 snapshot.Add(pair.Key, pair.Value);
+            }
+            if(streets042.TryGetValue(id,out var surfaces))
+            {
+                snapshot??=new Dictionary<Cell,Edit>();
+                foreach(var entry in surfaces)
+                    if(!snapshot.ContainsKey(entry.at))snapshot.Add(entry.at,entry);
             }
             var generator = map;
             return () => new LandMesh(new Patch(generator, id, snapshot), far);

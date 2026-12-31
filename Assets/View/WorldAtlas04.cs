@@ -151,7 +151,7 @@ namespace Genesis
                 if (!shifting)
                 {
                     // Render ONLY live world cities, caravans/armies, active hazards, home & camera!
-                    foreach (var city in W.frontier03.cities) Pin(city.at, Art03Chrome.Mint);
+                    foreach (var city in W.frontier03.cities) Pin(city.at, city.population>0?Art03Chrome.Mint:Art03Chrome.Sage);
                     foreach (var trip in W.frontier03.trips) Pin(sim.Position03(trip), trip.type == "army" ? new Color(0.92f, 0.32f, 0.24f) : Art03Chrome.EnergyAmber);
                     foreach (var h in W.nature04.hazards) if (h.end == 0) Pin(h.at, new Color(1f, 0.42f, 0.16f));
                     Pin(W.center, Art03Chrome.BrassBright, true);

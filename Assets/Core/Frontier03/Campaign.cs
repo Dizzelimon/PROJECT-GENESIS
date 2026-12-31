@@ -118,6 +118,8 @@ namespace Genesis
             fact.participants.AddRange(t.party.Select(P03));
             report.id = t.cause = fact.id;
             F03.battles.Add(report);
+            w.Note042("battle",c.id,(win?"Город занят":routed?"Штурм отбит":"Осада продолжается")+
+                " · ополчение "+report.men+" · оборона "+report.defenders);
             if (F03.battles.Count > 128)
                 F03.battles.RemoveAt(0);
             int damage = Math.Min(Free03(c.id, "food"), Math.Max(1, report.men / 2));

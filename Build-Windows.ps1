@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([string]$Unity = $env:UNITY_EDITOR, [switch]$Offscreen, [switch]$AudioCheck)
+param([string]$Unity = $env:UNITY_EDITOR, [switch]$Offscreen, [switch]$AudioCheck, [string]$EraCheck)
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 if (!$Unity) {
@@ -24,8 +24,14 @@ $runlog=Join-Path $build 'Player.log'
 $style = if ($Offscreen) { 'Hidden' } else { 'Normal' }
 $extra = if ($Offscreen) { '-genesisOffscreen' } else { '' }
 if ($AudioCheck) { $extra += ' -genesisAudioCheck' }
+if ($EraCheck) {
+    if ($Offscreen) {throw 'EraCheck requires a visible player'}
+    $file=(Resolve-Path -LiteralPath $EraCheck).Path
+    $extra += " -genesisEraCheck `"$file`""
+}
 $test=Start-Process -WindowStyle $style -FilePath $player -WorkingDirectory $out -ArgumentList "-genesisSmoke $extra -screen-fullscreen 0 -screen-width 1920 -screen-height 1080 -logFile `"$runlog`"" -PassThru
-if (!$test.WaitForExit(150000)) { $test.Kill(); throw "Player timeout. See $runlog" }
+$timeout=if($EraCheck){480000}else{150000}
+if (!$test.WaitForExit($timeout)) { $test.Kill(); throw "Player timeout. See $runlog" }
 $test.Refresh()
 if ($test.ExitCode -ne 0) {throw "Player failed. See $runlog"}
 $proof=Join-Path $out 'Proof'
@@ -33,6 +39,7 @@ $frames = @('Village.png','Expedition.png','Homecoming.png','Citizen.png','Farme
     'Preview-Snow.png','Preview-Fog.png','Preview-Storm.png','Preview-Rain.png')
 if (!$Offscreen) { $frames += @('Menu.png','Atlas.png','Profile.png','Family.png','Journal.png','Roster.png','Request.png','NewHome.png','Council.png','GateOpen.png','GateClosed.png','Strips.png','Region.png','Nature.png') }
 if ($AudioCheck -and !$Offscreen) { $frames += 'AudioSettings.png' }
+if ($EraCheck) { $frames += @('BeforeDecade.png','Era.png','Decade.png','Dynasties.png','AfterDecade.png','Neighbor.png') }
 foreach ($file in ($frames + @('result.txt','smoke.genesis'))) {
     if (!(Test-Path (Join-Path $proof $file))) {throw "Missing $file. See $runlog"}
 }

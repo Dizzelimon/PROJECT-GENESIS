@@ -58,6 +58,7 @@ namespace Genesis
         }
         void Open(World world)
         {
+            era042=false;recap042=issue042="";undo042=null;records042.Clear();
             var next = new Life(world, ru, names);
             next.Stories03.Configure(new StoryRules03(Resources.Load<TextAsset>("Stories03/Chronicles").text));
             next.Beliefs04.Configure(Resources.Load<TextAsset>("Beliefs04/Traditions").text, next.Person03);
@@ -121,6 +122,7 @@ namespace Genesis
         }
         void OnDestroy()
         {
+            stop042?.Cancel();
             DisposeWorld();
             Font.textureRebuilt -= InvalidateText;
             if (lettering) Destroy(lettering);
@@ -182,10 +184,21 @@ namespace Genesis
                 if (Input.GetKeyDown(KeyCode.Escape)) { audioPage041=false; options = false; confirm = null; }
                 return;
             }
+            if(request042!=null)
+            {
+                var action=request042;request042=null;action();
+            }
+            FinishYears042();
+            if(!smoking && !menu && !hidden && !typing && !surveying && Input.GetKeyDown(KeyCode.T) && future042==null)
+            {
+                if(era042)era042=false;else EnterEra042();
+            }
             float dt = Time.unscaledDeltaTime;
             if (!smoking && Input.GetKeyDown(KeyCode.Escape))
             {
-                if (surveying) CloseSurvey();
+                if(future042!=null)stop042.Cancel();
+                else if(era042)era042=false;
+                else if (surveying) CloseSurvey();
                 else if (district041) district041=false;
                 else if (confirm != null) confirm = null;
                 else if (typing) Select(0);
@@ -196,7 +209,7 @@ namespace Genesis
                 else
                     menu = !menu;
             }
-            if (!menu)
+            if (!menu && !era042)
             {
                 if (!smoking && !typing && !hidden && Input.GetKeyDown(KeyCode.M))
                 {
@@ -234,7 +247,11 @@ namespace Genesis
                 if (view.Fly(dt, sensitivity, blocked, smoking || typing || surveying))
                     destination = null;
                 if (Input.GetMouseButtonDown(0) && !blocked)
-                {district041=false;Select(population.Pick(m));}
+                {
+                    district041=false;
+                    int picked=population.Pick(m);
+                    if(picked!=0 || !PickCity042(m))Select(picked);
+                }
                 ticks += clock.Advance(dt, paused ? 0 : speed, sim.AdvanceAge04);
                 Travel(dt);
                 if (!smoking && Time.realtimeSinceStartup >= saveAt)
@@ -245,10 +262,10 @@ namespace Genesis
             }
             SurveyUpdate();
             RefreshPresentation();
-            view.Frame(W.minute, radius, dt, frame, menu || paused ? 0 : dt, quality);
-            sound041?.Begin(sim, frame, preview >= 0, menu || paused, speed, dt);
+            view.Frame(W.minute, radius, dt, frame, menu || era042 || paused ? 0 : dt, quality);
+            sound041?.Begin(sim, frame, preview >= 0, menu || era042 || paused, speed, dt);
             SubmitWork041();
-            population.Frame(menu || paused ? 0 : dt, radius, frame, speed);
+            population.Frame(menu || era042 || paused ? 0 : dt, radius, frame, speed);
             sound041?.End(W);
             CaptionFrame();
             Sample(dt);

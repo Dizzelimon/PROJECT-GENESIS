@@ -110,10 +110,14 @@ namespace Genesis
             int max = Math.Min(8, Math.Max(1, n / 2));
             foreach (var r in crafts03)
             {
-                if (c.jobs.Count >= max || Free03(c.id, "money") < 1)
-                    break;
+                if (c.jobs.Count >= max) break;
+                // Subsistence work can be done in kind. A bankrupt council cannot pay
+                // wages but a family can still mill its own grain and bake its bread.
+                bool staple=r.item=="grain" || r.item=="flour" || r.item=="food";
+                bool wage=Free03(c.id,"money")>0;
+                if(!wage && !staple)continue;
                 if (Free03(c.id, r.item) >= Need03(c, r.item, n) || !c.buildings.Exists(q => q.kind == r.shop) ||
-                    c.jobs.Exists(q => q.product == r.item) ||
+                    c.jobs.Count(q => q.product == r.item) >= (staple && n>23 ? 2 : 1) ||
                     Free03(c.id, r.first) < r.a + (r.item == "flour" ? 2 : 0) ||
                     Free03(c.id, r.second) < r.b)
                     continue;
@@ -123,7 +127,7 @@ namespace Genesis
                     break;
                 Post03(c.id, "", r.first, r.a, "input");
                 Post03(c.id, "", r.second, r.b, "input");
-                Post03(c.id, P03(p), "money", 1, "wage");
+                if(wage)Post03(c.id, P03(p), "money", 1, "wage");
                 bool tool = Free03(c.id, "tools") > 0;
                 if (tool)
                     Post03(c.id, "", "tools", 1, "wear");
@@ -181,7 +185,9 @@ namespace Genesis
             c.pendingFood = c.pendingMoney = -1;
             foreach (string item in new[] { "money", "food" })
             {
-                int n = (int)((long)Free03(c.id, item) * (item == "money" ? c.moneyTax : c.foodTax) / 10000);
+                int reserve=item=="money"?Head03(c)*4:Head03(c)*3;
+                int stock=Free03(c.id,item);
+                int n=Math.Min(Math.Max(0,stock-reserve),(int)((long)stock*(item=="money"?c.moneyTax:c.foodTax)/10000));
                 Post03(c.id, c.taxpayer, item, n, "tax");
             }
         }
@@ -194,7 +200,21 @@ namespace Genesis
             var food = Account03(c.id, "food");
             int rotten = food.lots.TakeWhile(q => q.expiry <= w.minute).Sum(q => q.quantity);
             Post03(c.id, "", "food", rotten, "spoil", 0, true);
-            int need = 2 * n, meal = Math.Min(need, Free03(c.id, "food"));
+            int need=2*n;
+            // Cook an emergency communal meal from real stocks. Keep seed and held lots.
+            int shortfall=need-Free03(c.id,"food");
+            if(shortfall>0 && c.locals.Exists(p=>!p.dead && p.Age(w.Day)>=16) &&
+                c.buildings.Exists(b=>b.kind=="oven"))
+            {
+                int batches=Math.Min((shortfall+1)/2,Room03(c.id,"food")/2);
+                int flour=Math.Min(batches,Free03(c.id,"flour"));
+                int grain=c.buildings.Exists(b=>b.kind=="mill") ?
+                    Math.Min(batches-flour,Math.Max(0,Free03(c.id,"grain")-2)):0;
+                Post03(c.id,"","flour",flour,"communal oven");
+                Post03(c.id,"","grain",grain,"emergency milling");
+                Post03("",c.id,"food",2*(flour+grain),"communal oven");
+            }
+            int meal=Math.Min(need,Free03(c.id,"food"));
             Post03(c.id, "", "food", meal, "eat");
             foreach (string item in new[] { "cloth", "pot" })
                 Post03(c.id, "", item, Math.Min(1, Free03(c.id, item)), "household");
@@ -204,7 +224,10 @@ namespace Genesis
                     continue;
                 if (p.job == Job.Child && p.Age(w.Day) >= 16)
                     p.job = (Job)Next03(5);
-                p.health = Math.Min(100, p.health + (meal < need ? -10 : 3));
+                // Short rations are not the same as a day with no food.
+                int share=meal*100/need;
+                p.health=Math.Min(100,p.health+(share>=95 ? 3 : share>=75 ? 0 :
+                    -(1+(74-share)/10+(int)(Dice.Hash(w.seed,p.id,w.Day)%4))));
                 if (p.health <= 0 || p.Age(w.Day) >= 64 + Dice.Hash(w.seed,p.id,620)%23)
                     Death03(p, c, p.health <= 0 ? "Голод" : "OldAge", 0, 0);
             }
@@ -255,11 +278,25 @@ namespace Genesis
 
         void Expansion03()
         {
-            var a = F03.cities.Skip(1).OrderByDescending(Head03).FirstOrDefault();
-            if (a == null || Head03(a) < 12)
-                return;
-            var b = F03.cities.Skip(1).FirstOrDefault(c => c != a && Head03(c) < 5 && c.beds >= 5);
-            if (b == null && F03.cities.Count < 7 && Head03(a) >= 18 && Free03(a.id, "food") > Head03(a) * 3)
+            var sponsors=F03.cities.Skip(1).Where(c=>Head03(c)>=12 && Free03(c.id,"food")>Head03(c)*2 &&
+                Free03(c.id,"wood")>=2 && c.locals.Count(p=>!p.dead && p.Age(w.Day)>=18)>=5)
+                .OrderByDescending(Head03).ToArray();
+            if(sponsors.Length==0)return;
+            // A ruined bridge to the first village must not block all other migration.
+            foreach(var donor in sponsors)
+            {
+                foreach(var dest in F03.cities.Skip(1).Where(c=>c!=donor && Head03(c)<5 && c.beds>=5 &&
+                    c.occupation=="" && Commerce03(Controller03(donor),Controller03(c)))
+                    .OrderBy(c=>Head03(c)).ThenBy(c=>c.at.Distance(donor.at)))
+                {
+                    int previous=F03.nextTrip;
+                    Relocate03(donor,dest,Math.Min(6,Head03(donor)/4));
+                    if(F03.nextTrip!=previous)return;
+                }
+            }
+            var a=sponsors[0];
+            City03 b=null;
+            if (F03.cities.Count < 10 && Head03(a) >= 18 && Free03(a.id, "food") > Head03(a) * 3)
             {
                 b = Colonia03();
                 if (b == null)

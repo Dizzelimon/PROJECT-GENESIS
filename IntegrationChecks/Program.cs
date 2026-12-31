@@ -111,6 +111,13 @@ partial class Program
     }
     static void Main(string[] args)
     {
+        if(args.Length>=2 && args[0]=="era"){CheckEra042(args[1]);return;}
+        if(args.Length>=2 && args[0]=="inspect")
+        {
+            var s=Load(Save.Load(args[1])); Inspect042(s);
+            if(args.Length>2){var timer=Stopwatch.StartNew();for(int y=0;y<int.Parse(args[2]);y++){for(int k=0;k<1440*s.w.daysPerYear;k++)s.AdvanceAge04();Console.WriteLine($"y={y+1} {timer.ElapsedMilliseconds}ms");} Inspect042(s);}
+            return;
+        }
         if(args.Length>=4 && args[0]=="resume")
         {
             var w=Save.Load(args[1]);

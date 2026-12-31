@@ -132,7 +132,13 @@ namespace Genesis
                     int culture = Art04Models.CultureOfCity(cityId);
                     var p = Position(q.at);
                     int hash = (int)Dice.Hash(w.seed, q.at.x, q.at.z);
-                    Art04Models.CulturalBuilding(solid, culture, q.key, p.x, p.y, p.z, hash);
+                    var owner=w.frontier03.cities.Find(t=>t.id==cityId);
+                    if(owner==null)continue;
+                    if(owner.population==0)
+                        Art04Models.RuinOrRepair(solid,q.key,"abandoned",0,p.x,p.y,p.z,hash);
+                    else if(q.amount>0)
+                        Art04Models.RuinOrRepair(solid,q.key,"repair",q.amount,p.x,p.y,p.z,hash);
+                    else Art04Models.CulturalBuilding(solid, culture, q.key, p.x, p.y, p.z, hash);
                 }
                 else if (q.kind == "cart" || q.kind == "army" || q.kind == "move")
                 {
@@ -149,7 +155,7 @@ namespace Genesis
                     var f = w.beliefs04.faiths[i];
                     if (f == null || f.faded) continue;
                     var city = w.frontier03.cities.Find(c => c.id == f.city);
-                    if (city == null) continue;
+                    if (city == null || city.population==0) continue;
                     int culture = Art04Models.CultureOfCity(f.city);
                     int stage = f.authority >= 75 ? 2 : f.authority >= 45 ? 1 : 0;
                     int symbolKind = f.symbol == "Серебряная капля" ? 1 : f.symbol == "Два кольца" ? 2 : 0;

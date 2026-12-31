@@ -7,6 +7,10 @@ namespace Genesis
     public sealed partial class Life
     {
 
+        partial void CheckRegionalSite042(Cell center, ref bool taken)
+        {
+            taken=F03.cities.Any(t=>t.id!="c/1" && t.at.Distance(center)<24);
+        }
         int Next03(int limit) => Dice.Below(ref F03.rng, limit);
         int Head03(City03 c) => Residents03(c).Count(p => !p.dead);
 
@@ -235,7 +239,7 @@ namespace Genesis
                 if (movers.Count == space)
                     break;
             }
-            if (movers.Count == 0)
+            if (movers.Count == 0 || (Head03(b)==0 && movers.Count(p=>p.Age(w.Day)>=18)<2))
                 return;
             int packs = days / 1440 + 1;
             if (Free03(a.id, "food") < packs + 2 || Free03(a.id, "wood") < 2)
@@ -259,7 +263,12 @@ namespace Genesis
             F03.trips.Add(t);
             foreach (var p in movers)
                 Board03(a, t, p);
-            Post03(a.id, t.Account, "food", packs + 2, "pack");
+            int food=Math.Min(Math.Max(2,movers.Count*6),Free03(a.id,"food")-packs);
+            int seed=Math.Min(12,Math.Max(0,Free03(a.id,"grain")-8));
+            int grant=Math.Min(150,Math.Max(0,Free03(a.id,"money")-Head03(a)*4));
+            Post03(a.id,t.Account,"grain",seed,"seed");
+            Post03(a.id,t.Account,"money",grant,"charter");
+            Post03(a.id, t.Account, "food", packs + food, "pack");
             Post03(a.id, t.Account, "wood", 2, "pack");
         }
 
@@ -283,7 +292,7 @@ namespace Genesis
             if (!Travel03(t))
                 return;
             var c = FrontierCity03(t.node);
-            foreach (var item in new[] { "wood", "food" })
+            foreach (var item in new[] { "wood", "food", "grain", "money" })
             {
                 int n = Free03(t.Account, item), give = Math.Min(n, Room03(c.id, item));
                 Post03(t.Account, c.id, item, give, "settle");
@@ -308,6 +317,8 @@ namespace Genesis
                     if (c.founders.Count == 0)
                         c.founders.Add(p.id);
                 }
+            if(c.id==t.to && t.party.Count>0)
+                w.Note042("move",c.id,"Из поселения "+FrontierCity03(t.from).name+" прибыли переселенцы · "+t.party.Count);
             Land03(t, c);
             Archive03(t);
         }

@@ -202,7 +202,8 @@ namespace Genesis
             GUI.matrix = Matrix4x4.Scale(new Vector3(k, k, 1));
             width = Screen.width / k;
             height = Screen.height / k;
-            if (menu)
+            if(era042 && sim!=null)EraPanel042();
+            else if (menu)
             {
                 if (sim != null) ClearBrushPreview041();
                 Menu();
@@ -221,7 +222,7 @@ namespace Genesis
             {
                 ClearBrushPreview041();
             }
-            if (!hidden && !surveying && Time.realtimeSinceStartup < toastUntil)
+            if (!hidden && !era042 && !surveying && Time.realtimeSinceStartup < toastUntil)
             {
                 // Strictly inside OverUI toast zone: Abs(x - width/2) < 251 && y > height - 122
                 var tr = new Rect(width * 0.5f - 246f, height - 118f, 492f, 38f);
@@ -516,6 +517,7 @@ namespace Genesis
 
         void Hud()
         {
+            if(!metrics && !district041 && !journal && !roster && selected==0)RegionLabels042();
             DrawTopBar();
             DrawBottomDock();
 
@@ -705,7 +707,7 @@ namespace Genesis
             float btnH = 34f;
             float gap = 6f;
             float wTown = 116f, wPeople = 102f, wJournal = 112f, wBack = 88f, wPhoto = 84f;
-            float totalBtns = wTown + wPeople + wJournal + wPhoto + (hasMark ? wBack : 0f) + (hasMark ? 4f : 3f) * gap;
+            float totalBtns = wTown + wPeople + wJournal + 156f + gap + wPhoto + (hasMark ? wBack : 0f) + (hasMark ? 4f : 3f) * gap;
             float dockW = totalBtns + 20f;
             float dockX = Mathf.Max(192f, (width - dockW) * 0.5f);
             float dockY = height - 65f;
@@ -717,6 +719,8 @@ namespace Genesis
             float by = dockRect.y + 4f;
             if (TapIcon(bx, by, wTown, btnH, ru["town"], Art03Icon.Home)) Home();
             bx += wTown + gap;
+            if(Tap(bx,by,156f,btnH,"Эпохи  ·  +10 лет  T"))EnterEra042();
+            bx+=156f+gap;
 
             if (TapIcon(bx, by, wPeople, btnH, ru["people"], Art03Icon.People, roster))
             {
