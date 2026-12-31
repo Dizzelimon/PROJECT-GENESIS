@@ -107,13 +107,16 @@ namespace Genesis
                 root.transform);
             wheelTransform = wheelGo ? wheelGo.transform : null;
 
-            // 4. Doorway miller greeting from mill steps + loaded handcart & sacks beside steps (02-Evening.png!).
-            Models.MillerStanding(solidMesh, millX + .08f, millY + .58f, millZ - 2.10f, yawDeg: 195f);
-            Models.Cart(solidMesh, millX + 2.35f, millY, millZ - 2.75f, yawDeg: -26f);
-            Models.Props(solidMesh, millX + 1.55f, millY, millZ - 3.90f);
+            // 4. Doorway miller greeting from mill steps + loaded handcart & sacks neatly off to the right of the steps!
+            Models.MillerStanding(solidMesh, millX + .08f, millY + .58f, millZ - 2.10f, yawDeg: 188f);
+            Models.Cart(solidMesh, millX + 2.85f, millY, millZ - 2.25f, yawDeg: -34f);
+            // Keep props neatly beside the cart on the right, leaving the foreground cobblestone plaza completely clear!
+            Models.Props(solidMesh, millX + 2.65f, millY, millZ - 4.05f);
 
-            // 5. Hero Red-Haired Villager carrying Golden Wheat Sheaf on wet cobblestone quay!
-            Models.VillagerWithSheaf(solidMesh, -1.15f, 0f, -4.55f, yawDeg: 28f, ring: true);
+            // 5. Hero Red-Haired Villager carrying Golden Wheat Sheaf on CLEAR open wet cobblestones!
+            // Angled 158 deg (classic 3/4 front-right toward camera, dot=+0.66) so face, teal headscarf,
+            // copper braid, brown laced bodice, pleated skirt w/ cream hem, and wheat sheaf grip are all hero-visible!
+            Models.VillagerWithSheaf(solidMesh, -1.62f, 0f, -4.45f, yawDeg: 158f, ring: true);
 
             // 6. Iconic Arched Bridge spanning the river across X (x = +3.1..+11.1, z = +1.8)!
             const float bridgeX = 7.1f, bridgeY = .08f, bridgeZ = 1.8f;
@@ -146,7 +149,7 @@ namespace Genesis
             lightPools.Add(new Vector4(bridgeX - 2.45f, bridgeY + 2.95f, bridgeZ + 1.2f, 6.5f)); // Bridge west-back lantern
             lightPools.Add(new Vector4(bridgeX + 2.45f, bridgeY + 2.95f, bridgeZ - 1.2f, 6.5f)); // Bridge east-front lantern
             lightPools.Add(new Vector4(bridgeX + 2.45f, bridgeY + 2.95f, bridgeZ + 1.2f, 6.5f)); // Bridge east-back lantern
-            lightPools.Add(new Vector4(-1.15f, .35f, -4.55f, 3.2f)); // Soft golden ring bounce under villager
+            lightPools.Add(new Vector4(-1.62f, .35f, -4.45f, 3.0f)); // Soft golden ring bounce under villager
 
             focusBounds = new Bounds(new Vector3(1.8f, 1.8f, -0.8f), new Vector3(15f, 6f, 14f));
         }
@@ -321,7 +324,7 @@ namespace Genesis
                         new Vector3(Models.WatermillWheelX, Models.WatermillWheelY, Models.WatermillWheelZ),
                         turntableTransform);
                     wheelTransform = wg ? wg.transform : null;
-                    Models.VillagerWithSheaf(solidMesh, -1.05f, 0f, -3.15f, yawDeg: 18f, ring: false);
+                    Models.VillagerWithSheaf(solidMesh, -1.05f, 0f, -3.15f, yawDeg: 150f, ring: false);
                     waterMesh.surface = 32;
                     waterMesh.flow = Voxels.PackFlow(0f, -1f);
                     waterMesh.Top(-3.6f, -.08f, -2.0f, 2.2f, 4.4f, 0x4aa89d);
@@ -384,10 +387,10 @@ namespace Genesis
                     focusBounds = new Bounds(new Vector3(0f, 1.6f, .2f), new Vector3(10.5f, 4.5f, 8.8f));
                     break;
                 }
-                case 4: // 05-People (Full villager lineup: Hero w/ Sheaf, Miller, Farmer, Shepherd, Mason, Child, Elder)
+                case 4: // 05-People (Full villager lineup facing -Z toward Turntable34 & TurntableFront!)
                 {
-                    Models.VillagerWithSheaf(solidMesh, -2.7f, 0f, 0f, yawDeg: 14f, ring: true);
-                    Models.MillerStanding(solidMesh, -1.6f, 0f, .2f, yawDeg: 0f);
+                    Models.VillagerWithSheaf(solidMesh, -2.7f, 0f, 0f, yawDeg: 152f, ring: true);
+                    Models.MillerStanding(solidMesh, -1.6f, 0f, .2f, yawDeg: 180f);
                     int[] looks = { 13, 0, 4, 2, 18, 6 };
                     Job[] jobs = { Job.Farmer, Job.Shepherd, Job.Mason, Job.Woodcutter, Job.Child, Job.Farmer };
                     int[] stages = { 1, 1, 1, 1, 0, 2 };
@@ -395,7 +398,7 @@ namespace Genesis
                     {
                         float px = -.5f + i * 1.05f;
                         float sc = stages[i] == 0 ? .73f : stages[i] == 2 ? .95f : 1f;
-                        AddFigureLineup(solidMesh, looks[i], jobs[i], stages[i], px, 0f, 0f, sc);
+                        AddFigureLineup(solidMesh, looks[i], jobs[i], stages[i], px, 0f, 0f, sc, 180f);
                     }
                     lightPools.Add(new Vector4(0f, 2.2f, -2.0f, 7.5f));
                     focusBounds = new Bounds(new Vector3(.6f, .9f, 0f), new Vector3(7.6f, 2.2f, 2.4f));
@@ -411,7 +414,7 @@ namespace Genesis
                     focusBounds = new Bounds(new Vector3(.2f, 1.2f, 0f), new Vector3(7.4f, 3.2f, 5.8f));
                     break;
                 }
-                case 6: // 07-Animals (All 5 species side-by-side: Sheep, Deer, Boar, Hare, Fox)
+                case 6: // 07-Animals (All 5 species angled 3/4 forward toward Turntable34 & TurntableFront!)
                 {
                     Species[] kinds = { Species.Sheep, Species.Deer, Species.Boar, Species.Hare, Species.Fox };
                     for (int i = 0; i < kinds.Length; i++)
@@ -420,7 +423,7 @@ namespace Genesis
                         Models.AnimalLayout(sp, out _, out _, out _, out _, out _, out float sc);
                         var animalVox = Models.Actor(i, 1, sp);
                         float ax = (i - 2) * 1.45f;
-                        float rad = 35f * Mathf.Deg2Rad, cs = Mathf.Cos(rad), sn = Mathf.Sin(rad);
+                        float rad = 158f * Mathf.Deg2Rad, cs = Mathf.Cos(rad), sn = Mathf.Sin(rad);
                         foreach (var v in animalVox.points)
                         {
                             float vx = v.x * sc, vy = v.y * sc, vz = v.z * sc;
@@ -482,14 +485,18 @@ namespace Genesis
             m.Reset();
         }
 
-        static void AddFigureLineup(Voxels m, int k, Job job, int stage, float x, float y, float z, float scale)
+        static void AddFigureLineup(Voxels m, int k, Job job, int stage, float x, float y, float z, float scale, float yawDeg = 180f)
         {
+            float rad = yawDeg * Mathf.Deg2Rad, cs = Mathf.Cos(rad), sn = Mathf.Sin(rad);
             void Add(Part p, float lx, float ly, float lz)
             {
                 var src = Models.Piece(p, k, job, Species.Sheep, stage);
                 foreach (var v in src.points)
-                    m.points.Add(new Vertex((v.x + lx) * scale + x, (v.y + ly) * scale + y, (v.z + lz) * scale + z,
+                {
+                    float px = (v.x + lx) * scale, py = (v.y + ly) * scale, pz = (v.z + lz) * scale;
+                    m.points.Add(new Vertex(px * cs + pz * sn + x, py + y, -px * sn + pz * cs + z,
                         v.rgb, v.surface, v.ao, v.mat, v.flow));
+                }
             }
             Add(Part.Body, 0, 0, 0);
             Add(Part.Boot, -.10f, .42f, 0);
@@ -537,16 +544,16 @@ namespace Genesis
                     return;
                 }
                 // Close low dramatic 02-Evening composition:
-                // Left: spinning waterwheel & mill doorway/lantern; Foreground: villager w/ wheat sheaf on wet cobbles; Right: rope bollards, river & arched bridge!
-                lookAt = new Vector3(1.0f, 1.45f, -.6f);
-                position = new Vector3(-2.45f, 1.88f, -7.85f);
-                fov = 42f;
+                // Left: spinning waterwheel & mill doorway/lantern; Foreground: villager w/ wheat sheaf angled 3/4 on clear wet cobbles; Right: rope bollards, river & arched bridge!
+                lookAt = new Vector3(.55f, 1.38f, -1.15f);
+                position = new Vector3(-3.35f, 1.92f, -7.75f);
+                fov = 44f;
                 return;
             }
 
             lookAt = focusBounds.center;
             float radius = Mathf.Max(focusBounds.extents.x, focusBounds.extents.z, focusBounds.extents.y * 1.25f);
-            float dist = Mathf.Max(4.2f, radius * 2.15f);
+            float dist = Mathf.Max(4.5f, radius * 2.38f);
             fov = 36f;
 
             switch (preset)

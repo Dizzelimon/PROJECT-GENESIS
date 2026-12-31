@@ -264,7 +264,7 @@ namespace Genesis
                 }
             }
 
-            // Advance cleanly to real Blue-Hour Evening (18:10..19:00) where a real female villager carries grain near center!
+            // Advance cleanly to real Blue-Hour Evening (18:10..19:00) where a real female villager carries grain on open road!
             Person eveCarrier = null;
             int eveGuard = 0;
             while (eveCarrier == null && eveGuard < 55000)
@@ -275,7 +275,8 @@ namespace Genesis
                 if (tod >= 1095 && tod <= 1130) // 18:15..18:50 true blue hour
                 {
                     eveCarrier = W.people.Find(p => !p.dead && p.female && p.grain > 0 &&
-                        p.goal == ActionKind.Deliver && p.path.Count > 1 && p.at.Distance(W.center) <= 8);
+                        p.goal == ActionKind.Deliver && p.path.Count > 1 && p.at.Distance(W.center) <= 10 &&
+                        !W.houses.Exists(h => h.kind != Structure.Hearth && h.kind != Structure.Field && h.at.Distance(p.at) <= 2));
                 }
             }
             if (eveCarrier == null)
@@ -289,15 +290,15 @@ namespace Genesis
             {
                 Select(heroId);
                 Follow(heroId);
-                float eveYaw = -34f;
+                float baseYaw = 0f;
                 if (eveCarrier.path.Count > 0)
                 {
                     Cell nxt = eveCarrier.path[eveCarrier.path.Count - 1];
-                    eveYaw = Mathf.Atan2(-(nxt.x - eveCarrier.at.x), -(nxt.z - eveCarrier.at.z)) * Mathf.Rad2Deg - 34f;
+                    baseYaw = Mathf.Atan2(-(nxt.x - eveCarrier.at.x), -(nxt.z - eveCarrier.at.z)) * Mathf.Rad2Deg;
                 }
                 W.camera.x = eveCarrier.at.x + 0.5;
                 W.camera.z = eveCarrier.at.z + 0.5;
-                W.camera.yaw = eveYaw;
+                W.camera.yaw = baseYaw - 34f;
                 W.camera.pitch = 22f;
                 W.camera.zoom = 4.2f;
                 RefreshPresentation(true);
@@ -305,8 +306,19 @@ namespace Genesis
                 // Apply post-rain wet evening preview (non-mutating F8 preview, autumn/rain wet cobbles)
                 metrics = true;
                 SetPreview(1);
-                yield return SettleVisuals(2.0f); // Sync villager positions, camera, and wet cobblestone reflection blend!
+                yield return SettleVisuals(1.6f); // Sync villager positions, camera, and wet cobblestone reflection blend!
                 metrics = false;
+
+                // Ensure unobstructed 3/4 front line-of-sight around nearby cottages/depot
+                float[] yawCandidates = { baseYaw - 34f, baseYaw + 34f, baseYaw - 62f, baseYaw + 62f, baseYaw + 145f, baseYaw - 145f };
+                foreach (float cand in yawCandidates)
+                {
+                    W.camera.yaw = cand;
+                    yield return SettleVisuals(0.25f);
+                    Vector3 testAnchor = population.Anchor(heroId, eveCarrier.at) + Vector3.up * 0.82f;
+                    if (population.Pick(view.eye.WorldToScreenPoint(testAnchor)) == heroId)
+                        break;
+                }
 
                 // Ray-picking checks across zoom/LOD distances (after SettleVisuals so camera & positions match!)
                 Vector3 anchor = population.Anchor(heroId, eveCarrier.at) + Vector3.up * 0.82f;
@@ -830,6 +842,7 @@ namespace Genesis
             var batchRec = ProfilerRecorder.StartNew(ProfilerCategory.Render, "SetPass Calls Count");
             var triRec = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Triangles Count");
             var mainRec = ProfilerRecorder.StartNew(ProfilerCategory.Internal, "Main Thread");
+            var renderRec = ProfilerRecorder.StartNew(ProfilerCategory.Internal, "Render Thread");
 
             var resultsJson = new List<string>();
             var timings = new FrameTiming[1];
@@ -872,6 +885,7 @@ namespace Genesis
                     var frameMs = new List<float>(8192);
                     var cpuMs = new List<float>(8192);
                     var gpuMs = new List<float>(8192);
+                    var renderMs = new List<float>(8192);
                     long drawSum = 0, batchSum = 0, triSum = 0, visSum = 0;
                     int samples = 0;
                     int gc0Start = GC.CollectionCount(0), gc1Start = GC.CollectionCount(1), gc2Start = GC.CollectionCount(2);
@@ -900,6 +914,8 @@ namespace Genesis
                         {
                             cpuMs.Add(mainRec.LastValue / 1e6f);
                         }
+                        if (renderRec.Valid && renderRec.LastValue > 0)
+                            renderMs.Add(renderRec.LastValue / 1e6f);
 
                         if (drawRec.Valid) drawSum += drawRec.LastValue;
                         if (batchRec.Valid) batchSum += batchRec.LastValue;
@@ -923,6 +939,7 @@ namespace Genesis
                     float p99 = Pct(frameMs, 0.99f);
                     cpuMs.Sort();
                     gpuMs.Sort();
+                    renderMs.Sort();
 
                     resultsJson.Add("{"
                         + $"\"scenario\":\"{JsonEsc(sc.name)}\","
@@ -933,6 +950,8 @@ namespace Genesis
                         + $"\"p50Ms\":{Fmt(p50, "F2")},\"p95Ms\":{Fmt(p95, "F2")},\"p99Ms\":{Fmt(p99, "F2")},"
                         + $"\"cpuP50Ms\":{(cpuMs.Count > 0 ? Fmt(Pct(cpuMs, 0.50f), "F2") : "null")},"
                         + $"\"cpuP95Ms\":{(cpuMs.Count > 0 ? Fmt(Pct(cpuMs, 0.95f), "F2") : "null")},"
+                        + $"\"renderThreadP50Ms\":{(renderMs.Count > 0 ? Fmt(Pct(renderMs, 0.50f), "F2") : "null")},"
+                        + $"\"renderThreadP95Ms\":{(renderMs.Count > 0 ? Fmt(Pct(renderMs, 0.95f), "F2") : "null")},"
                         + $"\"gpuP50Ms\":{(gpuMs.Count > 0 ? Fmt(Pct(gpuMs, 0.50f), "F2") : "null")},"
                         + $"\"gpuP95Ms\":{(gpuMs.Count > 0 ? Fmt(Pct(gpuMs, 0.95f), "F2") : "null")},"
                         + $"\"allocatedMB\":{Fmt(Profiler.GetTotalAllocatedMemoryLong() / 1048576.0, "F1")},"
@@ -941,7 +960,7 @@ namespace Genesis
                         + $"\"loadedChunks\":{view.grid.Count},"
                         + $"\"avgVisibleMeshes\":{Fmt(visSum / (double)Math.Max(1, samples), "F1")},"
                         + $"\"avgDrawCalls\":{(drawRec.Valid ? Fmt(drawSum / (double)Math.Max(1, samples), "F1") : "null")},"
-                        + $"\"avgBatches\":{(batchRec.Valid ? Fmt(batchSum / (double)Math.Max(1, samples), "F1") : "null")},"
+                        + $"\"avgSetPassCalls\":{(batchRec.Valid ? Fmt(batchSum / (double)Math.Max(1, samples), "F1") : "null")},"
                         + $"\"avgTriangles\":{(triRec.Valid ? Fmt(triSum / (double)Math.Max(1, samples), "F0") : "null")}"
                         + "}");
                     Debug.Log($"[Art03Bench] {sc.name}: fps={avgFps:F1} p50={p50:F2}ms p95={p95:F2}ms p99={p99:F2}ms chunks={view.grid.Count}");
@@ -953,6 +972,7 @@ namespace Genesis
                 if (batchRec.Valid) batchRec.Dispose();
                 if (triRec.Valid) triRec.Dispose();
                 if (mainRec.Valid) mainRec.Dispose();
+                if (renderRec.Valid) renderRec.Dispose();
             }
 
             string json = "{\n"
@@ -1030,13 +1050,14 @@ namespace Genesis
             var bgStyle = new GUIStyle(GUI.skin.label)
             {
                 font = uiFont,
-                fontSize = 18,
+                fontSize = 16,
                 fontStyle = FontStyle.Bold,
+                wordWrap = false,
                 alignment = TextAnchor.MiddleLeft
             };
             bgStyle.normal.textColor = new Color(0.95f, 0.88f, 0.68f);
 
-            GUI.Label(new Rect(28, 16, 800, 30), "PROJECT GENESIS 0.3.0 — BRANDING, CYRILLIC & UI PREVIEW WIDGETS (PREVIEW ONLY)", bgStyle);
+            GUI.Label(new Rect(28, 12, sw - 56, 36), "PROJECT GENESIS 0.3.0 — BRANDING, CYRILLIC & UI PREVIEW WIDGETS (PREVIEW ONLY)", bgStyle);
 
             // Invoke @ui-brand's Art03Branding & Art03Chrome preview methods via reflection (avoid overlap)
             if (!InvokeOptional("Genesis.Art03Branding", "DrawBrandingSheetPreview", new object[] { new Rect(28, 56, sw - 56, 162) }))

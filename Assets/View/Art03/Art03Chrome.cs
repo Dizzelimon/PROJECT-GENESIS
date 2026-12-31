@@ -34,10 +34,11 @@ namespace Genesis
         public static readonly Color BrassHair = new Color(0.670f, 0.530f, 0.265f, 0.52f);
 
         public static readonly Color Cream = new Color(0.969f, 0.941f, 0.863f, 1f);        // #F7F0DC
-        public static readonly Color Sage = new Color(0.612f, 0.710f, 0.698f, 1f);         // #9CB5B2
-        public static readonly Color Mint = new Color(0.478f, 0.788f, 0.667f, 1f);
-        public static readonly Color Muted = new Color(0.525f, 0.635f, 0.630f, 1f);
-        public static readonly Color Shadow = new Color(0.015f, 0.055f, 0.070f, 0.82f);
+        public static readonly Color Sage = new Color(0.725f, 0.863f, 0.835f, 1f);         // #B9DCD5 — crisp in Linear space
+        public static readonly Color Mint = new Color(0.553f, 0.882f, 0.769f, 1f);         // #8DE1C4
+        public static readonly Color Muted = new Color(0.667f, 0.773f, 0.761f, 1f);        // #AAC5C2
+        public static readonly Color HintText = new Color(0.690f, 0.792f, 0.776f, 1f);     // #B0CAC6
+        public static readonly Color Shadow = new Color(0.015f, 0.055f, 0.070f, 0.86f);
 
         public static readonly Color HealthGreen = new Color(0.408f, 0.722f, 0.314f, 1f);  // #68B850
         public static readonly Color EnergyAmber = new Color(0.910f, 0.694f, 0.220f, 1f);  // #E8B138
@@ -264,19 +265,31 @@ namespace Genesis
                     DrawSolid(new Rect(r.x + 8f, r.yMax - 4f, r.width - 16f, 1f), new Color(1f, 0.95f, 0.72f, 0.75f));
                 }
 
-                Color textCol = active ? BrassBright : emphasize ? Cream : hover ? Cream : new Color(0.92f, 0.89f, 0.80f);
+                Color textCol = active ? BrassBright : emphasize ? Cream : hover ? Cream : new Color(0.94f, 0.91f, 0.82f);
                 if (icon.HasValue)
                 {
-                    float icoSz = Mathf.Min(18f, r.height - 10f);
+                    bool compactBtn = r.width <= 112f;
+                    float icoSz = compactBtn ? Mathf.Min(14f, r.height - 12f) : Mathf.Min(18f, r.height - 10f);
                     if (string.IsNullOrEmpty(text))
                     {
                         DrawIcon(new Rect(r.x + (r.width - icoSz) * 0.5f, r.y + (r.height - icoSz) * 0.5f, icoSz, icoSz), icon.Value);
                     }
                     else
                     {
-                        float pad = 8f;
-                        DrawIcon(new Rect(r.x + pad, r.y + (r.height - icoSz) * 0.5f, icoSz, icoSz), icon.Value);
-                        DrawTextShadow(new Rect(r.x + pad + icoSz + 4f, r.y, r.width - pad - icoSz - 8f, r.height), text, style, textCol);
+                        float pad = compactBtn ? 5f : 8f;
+                        float gap = compactBtn ? 3f : 4f;
+                        float availW = r.width - pad - icoSz - gap - 4f;
+                        float textW = style.CalcSize(new GUIContent(text)).x;
+                        if (textW > availW + 2f && compactBtn)
+                        {
+                            // Guarantee zero clipping or icon overlap on narrow buttons
+                            DrawTextShadow(new Rect(r.x + 2f, r.y, r.width - 4f, r.height), text, style, textCol);
+                        }
+                        else
+                        {
+                            DrawIcon(new Rect(r.x + pad, r.y + (r.height - icoSz) * 0.5f, icoSz, icoSz), icon.Value);
+                            DrawTextShadow(new Rect(r.x + pad + icoSz + gap, r.y, availW, r.height), text, style, textCol);
+                        }
                     }
                 }
                 else
@@ -475,20 +488,20 @@ namespace Genesis
         {
             EnsurePreviewStyles();
             DrawFramedPanel(rect, true, true, 0.96f);
-            float pad = 12f;
-            var badgeRect = new Rect(rect.xMax - pad - 94f, rect.y + 10f, 94f, 18f);
+            float pad = 14f;
+            var badgeRect = new Rect(rect.xMax - pad - 96f, rect.y + 10f, 96f, 20f);
             DrawSolid(badgeRect, new Color(0.28f, 0.22f, 0.08f, 0.95f));
             DrawBorder(badgeRect, 1f, Brass);
             DrawTextShadow(badgeRect, "ПРЕДПРОСМОТР", previewBadgeStyle, BrassBright);
 
-            DrawTextShadow(new Rect(rect.x + pad, rect.y + 8f, rect.width - 120f, 24f), "Герб поселения", previewTitleStyle, BrassBright);
-            DrawDivider(rect.x + pad, rect.y + 34f, rect.width - pad * 2f);
+            DrawTextShadow(new Rect(rect.x + pad, rect.y + 8f, rect.width - 126f, 24f), "Герб поселения", previewTitleStyle, BrassBright);
+            DrawDivider(rect.x + pad, rect.y + 38f, rect.width - pad * 2f);
 
             if (!heraldryPreviewTex) heraldryPreviewTex = BuildHeraldryShieldTexture();
-            float shieldH = Mathf.Min(rect.height - 86f, rect.width - 36f);
+            float shieldH = Mathf.Min(rect.height - 92f, rect.width - 40f);
             float shieldW = shieldH * 0.84f;
             if (Event.current.type == EventType.Repaint && shieldH > 20f)
-                GUI.DrawTexture(new Rect(rect.x + (rect.width - shieldW) * 0.5f, rect.y + 42f, shieldW, shieldH),
+                GUI.DrawTexture(new Rect(rect.x + (rect.width - shieldW) * 0.5f, rect.y + 46f, shieldW, shieldH),
                     heraldryPreviewTex, ScaleMode.ScaleToFit, true);
 
             Art03Branding.DrawDisplayText(
@@ -501,17 +514,17 @@ namespace Genesis
         {
             EnsurePreviewStyles();
             DrawFramedPanel(rect, true, true, 0.96f);
-            float pad = 12f;
-            var badgeRect = new Rect(rect.xMax - pad - 94f, rect.y + 10f, 94f, 18f);
+            float pad = 14f;
+            var badgeRect = new Rect(rect.xMax - pad - 96f, rect.y + 10f, 96f, 20f);
             DrawSolid(badgeRect, new Color(0.28f, 0.22f, 0.08f, 0.95f));
             DrawBorder(badgeRect, 1f, Brass);
             DrawTextShadow(badgeRect, "ПРЕДПРОСМОТР", previewBadgeStyle, BrassBright);
 
-            DrawTextShadow(new Rect(rect.x + pad, rect.y + 8f, rect.width - 120f, 24f), "Карта поселения (A/B)", previewTitleStyle, BrassBright);
-            DrawDivider(rect.x + pad, rect.y + 34f, rect.width - pad * 2f);
+            DrawTextShadow(new Rect(rect.x + pad, rect.y + 8f, rect.width - 126f, 24f), "Карта поселения (A/B)", previewTitleStyle, BrassBright);
+            DrawDivider(rect.x + pad, rect.y + 38f, rect.width - pad * 2f);
 
             if (!townMapPreviewTex) townMapPreviewTex = BuildTownMapPreviewTexture();
-            var mapRect = new Rect(rect.x + pad, rect.y + 42f, rect.width - pad * 2f, rect.height - 76f);
+            var mapRect = new Rect(rect.x + pad, rect.y + 46f, rect.width - pad * 2f, rect.height - 82f);
             if (Event.current.type == EventType.Repaint && mapRect.height > 24f)
             {
                 GUI.DrawTexture(mapRect, townMapPreviewTex, ScaleMode.StretchToFill, false);
@@ -1318,29 +1331,33 @@ namespace Genesis
 
         static Texture2D BuildTownMapPreviewTexture()
         {
-            const int w = 160, h = 112;
+            const int w = 240, h = 96;
             var px = new Color32[w * h];
-            Color32 grassA = Hex(0x2A4C44), grassB = Hex(0x365C4B), hill = Hex(0x1E3A38);
-            Color32 river = Hex(0x2F8E9B), riverEdge = Hex(0x63BCB8), road = Hex(0x9C8462);
-            Color32 field = Hex(0xD29E3B), roofTile = Hex(0xC6633E), roofCopper = Hex(0x528A7D), brass = Hex(0xF0C968);
+            Color32 grassA = Hex(0x284A42), grassB = Hex(0x335A4A), hill = Hex(0x1D3938), ridge = Hex(0x26484A);
+            Color32 river = Hex(0x2F8E9B), riverDeep = Hex(0x226F7E), riverEdge = Hex(0x63BCB8), road = Hex(0xA18966);
+            Color32 fieldA = Hex(0xD4A13B), fieldB = Hex(0xB68329), roofTile = Hex(0xC8643E), roofCopper = Hex(0x528C7F);
+            Color32 roofThatch = Hex(0xDEB048), brass = Hex(0xF2CA69), treeDark = Hex(0x18342A), treeLight = Hex(0x2E583B);
 
             for (int y = 0; y < h; y++)
             {
                 for (int x = 0; x < w; x++)
                 {
-                    float rx = 104f + Mathf.Sin(y * 0.065f) * 18f + (y - 56f) * 0.16f;
+                    float rx = 162f + Mathf.Sin(y * 0.072f) * 20f + (y - 48f) * 0.18f;
                     float rd = Mathf.Abs(x - rx);
                     Color32 col;
-                    if (rd < 8.5f) col = river;
-                    else if (rd < 10.5f) col = riverEdge;
-                    else if (y < 24 + Mathf.Sin(x * 0.08f) * 6f) col = hill;
+                    if (rd < 6.5f) col = riverDeep;
+                    else if (rd < 11.0f) col = river;
+                    else if (rd < 13.0f) col = riverEdge;
+                    else if (y < 14 + Mathf.Sin(x * 0.055f) * 5f) col = ridge;
+                    else if (y < 24 + Mathf.Sin(x * 0.06f + 1f) * 6f) col = hill;
                     else col = ((x / 8 + y / 8) % 2 == 0) ? grassA : grassB;
 
-                    // Village roads
-                    if (Mathf.Abs(y - 58) <= 2 && x > 22 && x < 134) col = road;
-                    if (Mathf.Abs(x - 62) <= 2 && y > 24 && y < 92) col = road;
-                    // Wheat fields southwest
-                    if (x >= 14 && x <= 48 && y >= 68 && y <= 98 && (x % 4 != 0)) col = field;
+                    // Main village crossroads + bridge lane
+                    if (Mathf.Abs(y - 50) <= 2 && x > 32 && x < 208) col = road;
+                    if (Mathf.Abs(x - 94) <= 2 && y > 22 && y < 82) col = road;
+                    // Terraced golden wheat fields southwest
+                    if (x >= 20 && x <= 74 && y >= 58 && y <= 84)
+                        col = (x % 5 == 0) ? grassA : ((x / 5) % 2 == 0 ? fieldA : fieldB);
 
                     px[(h - 1 - y) * w + x] = col;
                 }
@@ -1357,20 +1374,31 @@ namespace Genesis
                     }
             }
 
-            // Community Hall (copper roof), Watermill at riverbank, Bridge, Cottages, Hearth
-            StampBox(62, 42, 16, 12, roofCopper);
-            StampBox(94, 52, 12, 10, roofCopper); // Mill
-            StampBox(112, 58, 14, 5, brass);      // Arched bridge
-            StampBox(36, 46, 10, 8, roofTile);
-            StampBox(44, 34, 10, 8, roofTile);
-            StampBox(78, 36, 10, 8, roofTile);
-            StampBox(76, 72, 10, 8, roofTile);
-            StampBox(62, 58, 5, 5, Hex(0xFF9E30)); // Hearth
+            // Voxel tree groves on valley perimeter
+            int[,] trees = { {24,32}, {34,26}, {46,30}, {132,26}, {198,28}, {212,38}, {204,72}, {192,78}, {116,80} };
+            for (int i = 0; i < trees.GetLength(0); i++)
+            {
+                StampBox(trees[i, 0], trees[i, 1], 7, 7, treeDark);
+                StampBox(trees[i, 0], trees[i, 1] - 1, 5, 5, treeLight);
+            }
 
-            // Tiny brass compass rose top-right
-            StampBox(142, 18, 1, 13, brass);
-            StampBox(142, 18, 13, 1, brass);
-            StampBox(142, 18, 3, 3, Hex(0xFFF0AE));
+            // Community Hall (copper roof + gold finial), Watermill at riverbank, Bridge, Cottages, Hearth
+            StampBox(94, 34, 18, 11, roofCopper);
+            StampBox(94, 34, 4, 4, brass);
+            StampBox(146, 44, 14, 10, roofCopper); // Watermill
+            StampBox(154, 46, 4, 8, Hex(0x6E472B)); // Mill wheel
+            StampBox(166, 50, 18, 5, brass);       // Arched bridge
+            StampBox(54, 38, 12, 8, roofTile);
+            StampBox(70, 28, 11, 8, roofThatch);
+            StampBox(118, 32, 12, 8, roofTile);
+            StampBox(114, 66, 12, 8, roofTile);
+            StampBox(94, 50, 5, 5, Hex(0xFF9E30)); // Hearth
+
+            // Crisp brass compass rose top-right
+            StampBox(220, 16, 1, 15, brass);
+            StampBox(220, 16, 15, 1, brass);
+            StampBox(220, 16, 5, 5, Hex(0x9A6F28));
+            StampBox(220, 16, 3, 3, Hex(0xFFF0AE));
 
             var tex = new Texture2D(w, h, TextureFormat.RGBA32, false)
             {

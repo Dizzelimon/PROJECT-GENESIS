@@ -13,6 +13,7 @@ namespace Genesis
         Mesh plaque;
         Material lettering;
         int plateId, plateMinute, plateWidth, plateHeight, plateScaleKey;
+        string plateName = "", plateState = "";
         readonly List<Vector3> corners = new List<Vector3>(), glyphs = new List<Vector3>();
         readonly List<Color32> inks = new List<Color32>();
         readonly List<int> triangles = new List<int>();
@@ -29,7 +30,9 @@ namespace Genesis
                 Font.textureRebuilt += InvalidateText;
             }
             int sk = Mathf.RoundToInt(Scale * 100f);
-            if (plateId != p.id || plateMinute != W.minute || plateWidth != FrameWidth || plateHeight != FrameHeight || plateScaleKey != sk)
+            string curState = p.dead ? ru["lost"] : (p.goal == ActionKind.Deliver && p.path.Count == 0 ? ru["unload"] : Caption(p.goal));
+            if (plateId != p.id || plateMinute != W.minute || plateWidth != FrameWidth || plateHeight != FrameHeight ||
+                plateScaleKey != sk || plateName != p.Name || plateState != curState)
                 Letter(p);
             var camera = view.eye;
             Graphics.DrawMesh(plaque, camera.transform.position + camera.transform.forward, Quaternion.identity,
@@ -181,6 +184,8 @@ namespace Genesis
             lettering.mainTexture = face.material.mainTexture;
             plateId = p.id;
             plateMinute = W.minute;
+            plateName = p.Name;
+            plateState = state;
         }
     }
 }

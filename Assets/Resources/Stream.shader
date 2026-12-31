@@ -114,6 +114,7 @@ Shader "Genesis/Water" {
     half3 skyHorizon = dot(_Art03SkyHorizon.rgb, half3(1, 1, 1)) > 0.001h ? _Art03SkyHorizon.rgb : _Haze.rgb;
     half day = (half)saturate(_Focus.w);
     half nightGlow = (half)_Art03MistParams.w;
+    float foamDistFade = 1.0 - smoothstep(28.0, 82.0, camDist);
 
     bool isWaterfall = abs(geomN.y) < 0.5h;
 
@@ -124,32 +125,34 @@ Shader "Genesis/Water" {
      float streak1 = ValueNoise(float2(horiz * 6.5, vRush));
      float streak2 = ValueNoise(float2(horiz * 13.0 + 4.1, vRush * 1.45));
      float foamMask = saturate(streak1 * 0.65 + streak2 * 0.55);
-     float whiteCap = smoothstep(0.32, 0.78, foamMask);
+     float whiteCap = smoothstep(0.34, 0.80, foamMask) * (0.48 + 0.52 * foamDistFade);
 
-     half3 cascadeWater = lerp(half3(0.08h, 0.42h, 0.46h), half3(0.22h, 0.68h, 0.70h), day);
-     half3 cascadeFoam = lerp(half3(0.46h, 0.58h, 0.74h), half3(0.92h, 0.97h, 1.00h), 0.35h + 0.65h * day);
+     half3 cascadeWater = lerp(half3(0.05h, 0.24h, 0.34h), half3(0.20h, 0.64h, 0.68h), day);
+     half3 cascadeFoam = lerp(half3(0.32h, 0.44h, 0.62h), half3(0.90h, 0.96h, 0.99h), 0.22h + 0.78h * day);
      half3 wRgb = lerp(cascadeWater * (0.45h + 0.65h * day), cascadeFoam, (half)whiteCap);
-     wRgb += sun.color * (saturate(dot(geomN, sun.direction)) * 0.35h * (half)whiteCap);
+     wRgb += sun.color * (saturate(dot(geomN, sun.direction)) * 0.30h * (half)whiteCap);
 
-     // Catch warm evening lantern glow on the churning waterfall spray!
+     // Catch warm evening lantern glow on the churning waterfall spray (soft-knee clamped)!
      int pCount = (int)clamp(round(_PoolCount), 0.0, 16.0);
+     half3 sprayGlow = half3(0.0h, 0.0h, 0.0h);
      for (int j = 0; j < 16; j++) {
       if (j >= pCount) break;
-      float rad = _Pools[j].w * 1.35;
+      float rad = _Pools[j].w * 1.25;
       if (rad <= 0.001) continue;
       float d = distance(i.world, _Pools[j].xyz);
       if (d < rad) {
        half att = saturate(1.0h - (half)(d / rad));
        half4 pc = (half4)_PoolColors[j];
-       wRgb += pc.rgb * (pc.a * att * att * (0.35h + 0.65h * (half)whiteCap) * (0.25h + 0.85h * nightGlow));
+       sprayGlow += pc.rgb * (pc.a * att * att * (0.30h + 0.55h * (half)whiteCap) * (0.20h + 0.75h * nightGlow));
       }
      }
+     wRgb += sprayGlow / (1.0h + sprayGlow * 0.85h);
 
      float distHazeW = smoothstep(0.42, 1.02, distance(i.world.xz, _Focus.xy) / max(16.0, _Focus.z));
      float weatherFogW = _Weather.z * smoothstep(5.0, 62.0, camDist);
      half3 fogColW = dot(_Art03FogFar.rgb, half3(1, 1, 1)) > 0.001h ? _Art03FogFar.rgb : _Haze.rgb;
      half fogW = (half)saturate(max(distHazeW, weatherFogW));
-     return half4(lerp(wRgb, fogColW, fogW), (half)(0.84 + 0.13 * whiteCap));
+     return half4(lerp(wRgb, fogColW, fogW), (half)(0.80 + 0.15 * whiteCap));
     }
 
     // Horizontal river/lake water surface
@@ -161,9 +164,9 @@ Shader "Genesis/Water" {
 
     float2 rip = FlowRipples(wp, flowDir, _Motion * flowSpeed);
     float3 rainData = float3(0.0, 0.0, 0.0);
-    float rainStrength = max(_Weather.x, _Art03Wetness > 0.65 ? (_Art03Wetness - 0.65) * 1.15 : 0.0);
+    float rainStrength = max(_Weather.x, _Art03Wetness > 0.65 ? (_Art03Wetness - 0.65) * 1.10 : 0.0);
     if (rainStrength > 0.03) {
-     rainData = WaterRainRings(wp, _Motion, saturate(rainStrength * 1.35) * (1.0 - smoothstep(26.0, 68.0, camDist)));
+     rainData = WaterRainRings(wp, _Motion, saturate(rainStrength * 1.25) * (1.0 - smoothstep(18.0, 44.0, camDist)));
     }
 
     half3 n = SafeNormalize(half3((half)(rip.x * windChop + rainData.x * 0.14), 1.0h, (half)(rip.y * windChop + rainData.y * 0.14)));
@@ -173,11 +176,11 @@ Shader "Genesis/Water" {
     float edges = round(i.packedDepth - depth * 16.0);
     float depthT = saturate((depth - 1.0) * 0.24);
 
-    // Crystal turquoise shallows -> deep cerulean-teal (day) / indigo-slate (blue hour)
+    // Crystal turquoise shallows -> deep cerulean-teal (day) / rich twilight indigo (blue hour)
     half3 shallowDay = half3(0.065h, 0.48h, 0.43h);
     half3 deepDay    = half3(0.015h, 0.125h, 0.215h);
-    half3 shallowEve = half3(0.035h, 0.15h, 0.22h);
-    half3 deepEve    = half3(0.014h, 0.048h, 0.115h);
+    half3 shallowEve = half3(0.024h, 0.105h, 0.185h);
+    half3 deepEve    = half3(0.010h, 0.035h, 0.095h);
     half3 shallowCol = lerp(shallowEve, shallowDay, day);
     half3 deepCol    = lerp(deepEve, deepDay, day);
     half3 waterBody  = lerp(shallowCol, deepCol, (half)depthT);
@@ -188,56 +191,71 @@ Shader "Genesis/Water" {
 
     // Analytical Fresnel sky reflection + direct sun sparkle
     half3 r = reflect(-eye, n);
-    half fresnel = 0.08h + 0.86h * pow(saturate(1.0h - saturate(dot(n, eye))), 3.6h);
+    half fresnel = 0.06h + 0.84h * pow(saturate(1.0h - saturate(dot(n, eye))), 3.8h);
     half skyGrad = pow(max(0.0001h, saturate(r.y * 0.9h + 0.1h)), 0.72h);
     half3 skyRefl = lerp(skyHorizon, skyZenith, skyGrad);
-    skyRefl += _Art03SunScatter.rgb * (pow(saturate(dot(r, sun.direction)), 5.0h) * _Art03SunScatter.a * 0.6h);
+    skyRefl += _Art03SunScatter.rgb * (pow(saturate(dot(r, sun.direction)), 5.0h) * _Art03SunScatter.a * 0.45h);
 
     half sunGlint = pow(saturate(dot(r, sun.direction)), 96.0h) * 1.15h +
-                    pow(saturate(dot(r, sun.direction)), 18.0h) * 0.16h;
+                    pow(saturate(dot(r, sun.direction)), 18.0h) * 0.14h;
     half sparkle = step(1.55h, (half)(rip.x + rip.y)) * 0.14h * day;
 
-    half3 rgb = lerp(waterBody * (0.52h + 0.65h * day), skyRefl, fresnel * 0.78h);
+    half3 rgb = lerp(waterBody * (0.48h + 0.68h * day), skyRefl, fresnel * lerp(0.58h, 0.78h, day));
     rgb += sun.color * (sunGlint + sparkle);
 
-    // Rippling golden lantern reflections across river water (signature 02-Evening.png look!)
+    // Rippling golden lantern reflection streaks across deep indigo river water (02-Evening.png look, zero cream blowout!)
     int poolCount = (int)clamp(round(_PoolCount), 0.0, 16.0);
-    half poolBoost = 0.25h + 1.15h * max(nightGlow, 1.0h - day);
-    // Slightly roughened normal along view-parallel axis stretches reflections vertically into shimmering water ribbons!
-    half3 ribbonN = SafeNormalize(half3(n.x * 1.55h, 1.0h, n.z * 1.55h));
+    half poolBoost = 0.18h + 0.95h * max(nightGlow, 1.0h - day);
+    half3 ribbonN = SafeNormalize(half3(n.x * 2.1h, 1.0h, n.z * 2.1h));
+    half rippleBreak = (half)saturate(0.32 + 0.78 * abs(rip.x * 0.75 + rip.y * 0.45));
+    half3 waterLanternRefl = half3(0.0h, 0.0h, 0.0h);
+
     for (int j = 0; j < 16; j++) {
      if (j >= poolCount) break;
      float rad = _Pools[j].w;
      if (rad <= 0.001) continue;
      float3 toL = _Pools[j].xyz - i.world;
      float dist = length(toL);
-     float reflReach = rad * 4.5;
+     float reflReach = rad * 2.65;
      if (dist >= reflReach) continue;
      half3 L = (half3)(toL / max(dist, 0.001));
      half3 Hl = SafeNormalize(L + eye);
-     half ribbon = pow(saturate(dot(ribbonN, Hl)), 44.0h);
-     half softRibbon = pow(saturate(dot(ribbonN, Hl)), 12.0h) * 0.28h;
+     half ndoth = saturate(dot(ribbonN, Hl));
+     half crispSpark = pow(ndoth, 84.0h) * 1.45h;
+     half shimmerStreak = pow(ndoth, 28.0h) * 0.42h * rippleBreak;
      half att = saturate(1.0h - (half)(dist / reflReach));
      att = att * att;
      half4 pCol = (half4)_PoolColors[j];
-     rgb += pCol.rgb * (pCol.a * (ribbon * 1.95h + softRibbon) * att * poolBoost * (0.45h + 0.55h * fresnel));
+     // Deep warm amber-gold water shimmer (preserves deep twilight indigo water around the streaks!)
+     half3 amberTint = pCol.rgb * half3(1.0h, 0.84h, 0.56h);
+     waterLanternRefl += amberTint * (pCol.a * (crispSpark + shimmerStreak) * att * poolBoost * (0.38h + 0.62h * fresnel));
     }
+    // Soft-knee compress combined lantern ribbons so overlapping bridge lights stay molten amber, never clipped cream!
+    waterLanternRefl = waterLanternRefl / (1.0h + waterLanternRefl * 1.15h);
+    rgb += waterLanternRefl;
 
-    // Crisp animated organic shore foam on wet/dry tile edges
+    // Crisp animated organic shore foam on wet/dry tile edges (smoothly faded with distance!)
     float2 uv = frac(wp);
     float4 edgeMask = fmod(floor(edges / float4(1.0, 2.0, 4.0, 8.0)), 2.0);
     float foamNoise = ValueNoise(wp * 4.2 - flowDir * _Motion * 1.1);
-    float foamWidth = 0.13 + 0.055 * rip.x + 0.05 * foamNoise;
+    float foamWidth = 0.095 + 0.045 * rip.x + 0.045 * foamNoise;
     float4 shoreDist = float4(uv.x, 1.0 - uv.x, uv.y, 1.0 - uv.y);
     float4 foam = edgeMask * (1.0 - smoothstep(0.02, foamWidth, shoreDist));
     half shore = (half)saturate(foam.x + foam.y + foam.z + foam.w);
-    shore = smoothstep(0.15h, 0.85h, shore * (half)(0.75 + 0.45 * foamNoise));
+    shore = smoothstep(0.18h, 0.86h, shore * (half)(0.75 + 0.45 * foamNoise)) * (half)foamDistFade;
 
-    half3 foamCol = lerp(half3(0.45h, 0.56h, 0.72h), half3(0.90h, 0.96h, 0.99h), 0.25h + 0.75h * day);
-    rgb = lerp(rgb, foamCol, shore * 0.82h);
+    half3 foamCol = lerp(half3(0.34h, 0.45h, 0.62h), half3(0.90h, 0.96h, 0.99h), 0.22h + 0.78h * day);
+    rgb = lerp(rgb, foamCol, shore * 0.78h);
 
-    // Subtle bright highlight on raindrop ripple rings
-    rgb += lerp(half3(0.42h, 0.54h, 0.74h), half3(0.85h, 0.92h, 0.98h), day) * (half)(rainData.z * 0.22);
+    // Subtle highlight on raindrop ripple rings
+    rgb += lerp(half3(0.38h, 0.50h, 0.70h), half3(0.84h, 0.92h, 0.98h), day) * (half)(rainData.z * 0.14);
+
+    // Peak-channel shoulder keeps golden water reflections richly saturated without white blowout
+    half wPeak = max(rgb.r, max(rgb.g, rgb.b));
+    if (wPeak > 0.92h) {
+     half wTarget = 0.92h + (wPeak - 0.92h) / (1.0h + (wPeak - 0.92h) * 1.25h);
+     rgb *= wTarget / wPeak;
+    }
 
     // Dual Fog matching Clay.shader seamlessly
     float distHaze = smoothstep(0.42, 1.02, distance(i.world.xz, _Focus.xy) / max(16.0, _Focus.z));

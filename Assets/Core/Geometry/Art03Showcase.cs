@@ -127,13 +127,18 @@ namespace Genesis
             B(.74f, .96f, -2.18f, .03f, .07f, .34f, iron);
             B(.62f, 1.28f, -2.66f, .06f, .08f, .08f, gold);
 
-            // Wrought-iron hanging lantern right beside/above the doorway (iconic 02-Evening.png light source!).
+            // Wrought-iron hanging lantern right beside/above doorway with EXPOSED glowing amber glass & thin cage ribs!
             m.mat = Voxels.MatMetal;
-            B(-.64f, 2.26f, -2.20f, .08f, .08f, .38f, iron);
-            B(-.64f, 2.02f, -2.34f, .22f, .32f, .22f, iron);
+            B(-.64f, 2.34f, -2.18f, .075f, .075f, .40f, iron);     // wall arm
+            B(-.64f, 2.25f, -2.34f, .25f, .055f, .25f, iron);      // lantern roof cap
+            B(-.64f, 2.30f, -2.34f, .13f, .05f, .13f, iron);       // finial loop
+            B(-.64f, 1.97f, -2.34f, .22f, .05f, .22f, iron);       // bottom base
+            for (int ci = -1; ci <= 1; ci += 2)
+                for (int cj = -1; cj <= 1; cj += 2)
+                    B(-.64f + ci * .096f, 2.02f, -2.34f + cj * .096f, .032f, .23f, .032f, iron);
             m.surface = Voxels.Lantern;
             m.mat = Voxels.MatGlass;
-            B(-.64f, 2.06f, -2.34f, .17f, .22f, .17f, 0xffd252);
+            B(-.64f, 2.02f, -2.34f, .19f, .23f, .19f, 0xffcc54);   // glowing amber glass clearly visible!
             m.surface = 0;
 
             // 4. Glowing Multipane Windows (front left, front right, east side, rear).
@@ -617,21 +622,21 @@ namespace Genesis
                 BAO(px, deckY, 0, segW + .01f, .12f, bridgeW + .16f, (i % 2 == 0) ? oak : Voxels.Dye(oak, .93f), Voxels.FaceAll, 215, 255);
                 m.flow = 0;
 
-                // Stepped wooden side railings & vertical balusters along both bridge edges!
+                // Stepped wooden side railings & continuous vertical balusters along both bridge edges!
                 m.mat = Voxels.MatTimber;
                 for (int s = -1; s <= 1; s += 2)
                 {
                     float rz = s * (bridgeW * .5f + .02f);
-                    // Top curved handrail & mid rail.
-                    BAO(px, deckY + .76f, rz, segW + .04f, .11f, .13f, timber, Voxels.FaceAll, 210, 255);
-                    B(px, deckY + .42f, rz, segW + .04f, .075f, .09f, oak);
-                    // Baluster posts every other segment.
-                    if (i % 2 == 0)
-                        BAO(px, deckY + .10f, rz, .11f, .68f, .11f, timber, Voxels.FaceNoBottom, 195, 248);
+                    // Top curved handrail & mid rail (generous overlap so steps join smoothly!).
+                    BAO(px, deckY + .76f, rz, segW + .10f, .12f, .13f, timber, Voxels.FaceAll, 210, 255);
+                    B(px, deckY + .42f, rz, segW + .10f, .085f, .095f, oak);
+                    // Vertical baluster posts on every segment for crisp solid railing silhouette.
+                    if (i % 2 == 0 || i == segs - 1)
+                        BAO(px, deckY + .08f, rz, .11f, .76f, .11f, timber, Voxels.FaceNoBottom, 195, 248);
                 }
             }
 
-            // 3. Four Iconic Bridge Lantern Posts with Hanging Glowing Lanterns & Blue-Gold Sunrise Banners (01-Morning & 02-Evening!).
+            // 3. Four Iconic Bridge Lantern Posts with EXPOSED Glowing Amber Lanterns & Blue-Gold Sunrise Banners!
             float[] postXs = { -2.45f, 2.45f };
             foreach (float px in postXs)
             {
@@ -645,14 +650,18 @@ namespace Genesis
                     // Decorative timber cross-arm & finial cap.
                     B(px, deckY + 2.04f, rz, .82f, .10f, .12f, timber);
                     B(px, deckY + 2.26f, rz, .22f, .10f, .22f, oak);
-                    // Wrought-iron hanging lantern on outer arm!
+                    // Wrought-iron hanging lantern with EXPOSED glowing amber glass core & thin corner ribs!
                     float lx = px + (px < 0 ? -.34f : .34f);
                     m.mat = Voxels.MatMetal;
-                    B(lx, deckY + 1.88f, rz, .045f, .18f, .045f, iron);
-                    B(lx, deckY + 1.62f, rz, .20f, .28f, .20f, iron);
+                    B(lx, deckY + 1.92f, rz, .048f, .14f, .048f, iron);
+                    B(lx, deckY + 1.87f, rz, .24f, .055f, .24f, iron);  // lantern cap
+                    B(lx, deckY + 1.59f, rz, .21f, .05f, .21f, iron);   // lantern base
+                    for (int ci = -1; ci <= 1; ci += 2)
+                        for (int cj = -1; cj <= 1; cj += 2)
+                            B(lx + ci * .092f, deckY + 1.64f, rz + cj * .092f, .030f, .23f, .030f, iron);
                     m.surface = Voxels.Lantern;
                     m.mat = Voxels.MatGlass;
-                    B(lx, deckY + 1.65f, rz, .15f, .20f, .15f, 0xffd252);
+                    B(lx, deckY + 1.64f, rz, .185f, .23f, .185f, 0xffd056);
                     m.surface = 0;
 
                     // Fluttering Royal Teal & Golden Sunrise Swallowtail Banner on inner arm!
@@ -934,13 +943,17 @@ namespace Genesis
                 B(sx, 1.80f, -.92f, .38f, .20f, .06f, Voxels.Dye(sc, .94f));
             }
 
-            // Corner hanging lantern.
+            // Corner hanging lantern with exposed glowing amber glass.
             m.mat = Voxels.MatMetal;
-            B(1.18f, 1.86f, -.84f, .06f, .06f, .24f, iron);
-            B(1.18f, 1.66f, -.92f, .16f, .22f, .16f, iron);
+            B(1.18f, 1.88f, -.84f, .06f, .06f, .24f, iron);
+            B(1.18f, 1.82f, -.92f, .19f, .045f, .19f, iron);
+            B(1.18f, 1.60f, -.92f, .17f, .04f, .17f, iron);
+            for (int ci = -1; ci <= 1; ci += 2)
+                for (int cj = -1; cj <= 1; cj += 2)
+                    B(1.18f + ci * .072f, 1.64f, -.92f + cj * .072f, .026f, .18f, .026f, iron);
             m.surface = Voxels.Lantern;
             m.mat = Voxels.MatGlass;
-            B(1.18f, 1.69f, -.92f, .12f, .15f, .12f, 0xffcd52);
+            B(1.18f, 1.64f, -.92f, .145f, .18f, .145f, 0xffcd52);
             m.Reset();
         }
 

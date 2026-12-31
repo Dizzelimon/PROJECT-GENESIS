@@ -66,7 +66,7 @@ namespace Genesis
         bool PersonRowButton(Person p, string subtitle = "", string rightTag = "", Color? tagColor = null)
         {
             if (p == null) return false;
-            float h = 40f;
+            float h = 44f;
             var r = new Rect(2f, row, 290f, h);
             bool hover = r.Contains(Event.current.mousePosition);
             if (Event.current.type == EventType.Repaint)
@@ -74,19 +74,19 @@ namespace Genesis
                 Art03Chrome.DrawSolid(r, hover ? Art03Chrome.SurfaceHover : Art03Chrome.Surface);
                 Art03Chrome.DrawBorder(r, 1f, hover ? Art03Chrome.Brass : Art03Chrome.BrassDim);
                 int age = frame.ageYears.TryGetValue(p.id, out int a) ? a : p.Age(W.Day);
-                Art03Portraits.DrawMiniPortrait(new Rect(r.x + 4f, r.y + 4f, 32f, 32f), p, age, hover);
+                Art03Portraits.DrawMiniPortrait(new Rect(r.x + 5f, r.y + 5f, 34f, 34f), p, age, hover);
 
                 float rightW = string.IsNullOrEmpty(rightTag) ? 0f : 56f;
-                float textW = r.width - 44f - rightW - 6f;
+                float textW = r.width - 46f - rightW - 6f;
                 string nameLine = p.Name + (p.dead ? " • " + ru["lost"] : "");
                 if (string.IsNullOrEmpty(subtitle))
                 {
-                    Text(r.x + 42f, r.y + 2f, textW, h - 4f, nameLine, small, p.dead ? Art03Chrome.Muted : Art03Chrome.Cream);
+                    Text(r.x + 44f, r.y + 2f, textW, h - 4f, nameLine, small, p.dead ? Art03Chrome.Muted : Art03Chrome.Cream);
                 }
                 else
                 {
-                    Text(r.x + 42f, r.y + 3f, textW, 18f, nameLine, small, p.dead ? Art03Chrome.Muted : Art03Chrome.Cream);
-                    Text(r.x + 42f, r.y + 20f, textW, 17f, subtitle, small, Art03Chrome.Sage);
+                    Text(r.x + 44f, r.y + 3f, textW, 19f, nameLine, small, p.dead ? Art03Chrome.Muted : Art03Chrome.Cream);
+                    Text(r.x + 44f, r.y + 22f, textW, 20f, subtitle, small, Art03Chrome.Sage);
                 }
                 if (!string.IsNullOrEmpty(rightTag))
                     Text(r.xMax - rightW - 4f, r.y, rightW, h, rightTag, button, tagColor ?? Art03Chrome.BrassBright);
@@ -295,27 +295,34 @@ namespace Genesis
             // 1. High-Detail 48x48 Voxel Portrait synced 1-to-1 with 3D villager (02-Evening.png!)
             Art03Portraits.DrawPortrait(new Rect(14f, 18f, 78f, 78f), p, age, true);
 
-            // 2. Identity Header (gracefully handles long Russian titles & nicknames!)
+            // 2. Identity Header (dynamically measures wrapped Name + Nickname so subtitle NEVER collides!)
             float infoX = 100f;
-            float infoW = 202f; // Leaves space for top-right close button at x=306
+            float infoW = 200f; // Leaves space for top-right close button at x=306
             string baseName = (p.title.Length == 0 ? "" : p.title + " ") + p.first + " " + p.clan;
-            float nameH = Mathf.Clamp(header.CalcHeight(new GUIContent(baseName), infoW), 22f, 44f);
-            Text(infoX, 16f, infoW, nameH, baseName, nameH > 26f ? label : header, Art03Chrome.Cream);
+            bool multiLineName = header.CalcHeight(new GUIContent(baseName), infoW) > 26f;
+            var nameStyle = multiLineName ? label : header;
+            float nameH = Mathf.Max(22f, nameStyle.CalcHeight(new GUIContent(baseName), infoW) + 2f);
+            Text(infoX, 16f, infoW, nameH, baseName, nameStyle, Art03Chrome.Cream);
 
-            float infoY = 16f + nameH;
+            float infoY = 16f + nameH + 1f;
             if (p.nick.Length > 0)
             {
                 string nickLine = "«" + p.nick + "»";
-                float nickH = Mathf.Clamp(nickStyle.CalcHeight(new GUIContent(nickLine), infoW + 24f), 18f, 36f);
-                Text(infoX, infoY, infoW + 24f, nickH, nickLine, nickStyle, Art03Chrome.BrassBright);
-                infoY += nickH;
+                float nickW = infoW + 24f;
+                float nickH = Mathf.Max(18f, nickStyle.CalcHeight(new GUIContent(nickLine), nickW) + 4f);
+                Text(infoX, infoY, nickW, nickH, nickLine, nickStyle, Art03Chrome.BrassBright);
+                infoY += nickH + 3f;
+            }
+            else
+            {
+                infoY = Mathf.Max(infoY + 6f, 56f);
             }
 
             string metaLine = $"{Caption(p.job)} • {FormatAge(age)}";
-            Text(infoX, Mathf.Max(infoY, 64f), infoW + 28f, 18f, metaLine, small, Art03Chrome.Sage);
-            Text(infoX, Mathf.Max(infoY + 17f, 81f), infoW + 28f, 18f, Caption(p.trait), small, Art03Chrome.Mint);
+            Text(infoX, infoY, infoW + 28f, 19f, metaLine, small, Art03Chrome.Sage);
+            Text(infoX, infoY + 19f, infoW + 28f, 19f, Caption(p.trait), small, Art03Chrome.Mint);
 
-            float curY = Mathf.Max(104f, infoY + 38f);
+            float curY = Mathf.Max(104f, infoY + 42f);
             Art03Chrome.DrawDivider(14f, curY, 316f);
             curY += 6f;
 
@@ -328,15 +335,15 @@ namespace Genesis
             Text(actRect.x + 32f, actRect.y, actRect.width - 38f, actRect.height, state, label, p.dead ? Art03Chrome.Muted : Art03Chrome.Cream);
             curY += 36f;
 
-            // 4. Quick Camera & Home Action Buttons
+            // 4. Quick Camera & Home Action Buttons (compact icon + 12px bold so Приблизить / Отпустить / К дому NEVER clip!)
             if (!p.dead)
             {
-                if (TapIcon(14f, curY, 102f, 32f, ru["focus"], Art03Icon.Compass)) Focus(p.at, 5);
+                if (TapIcon(14f, curY, 108f, 32f, ru["focus"], Art03Icon.Compass, false, false, true)) Focus(p.at, 5);
                 bool follow = W.camera.follow == p.id;
-                if (TapIcon(121f, curY, 102f, 32f, ru[follow ? "unlock" : "follow"], Art03Icon.Eye, follow)) Follow(p.id);
+                if (TapIcon(126f, curY, 108f, 32f, ru[follow ? "unlock" : "follow"], Art03Icon.Eye, follow, false, true)) Follow(p.id);
             }
             var home = W.HouseById(p.home);
-            if (home != null && TapIcon(228f, curY, 102f, 32f, ru["goHome"], Art03Icon.HouseJump))
+            if (home != null && TapIcon(238f, curY, 92f, 32f, ru["goHome"], Art03Icon.HouseJump, false, false, true))
             {
                 Select(home.id);
                 Focus(home.at, 11);

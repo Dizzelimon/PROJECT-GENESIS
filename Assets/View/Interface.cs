@@ -19,14 +19,14 @@ namespace Genesis
     {
         // Preserved static color tokens used by read-only Observer.cs (Marker, MiniMap) and UI.
         static readonly Color Ink = new Color(.035f, .105f, .128f, .955f),
-            Mint = new Color(.478f, .788f, .667f),
+            Mint = new Color(.553f, .882f, .769f),
             Light = new Color(.969f, .941f, .863f),
-            Muted = new Color(.612f, .710f, .698f),
+            Muted = new Color(.725f, .863f, .835f),
             Gold = new Color(.847f, .678f, .337f);
 
         Vector2 scroll;
         Font face;
-        GUIStyle label, button, buttonLeft, header, small, micro, title, field, tabStyle, statStyle, centerSmall, nickStyle;
+        GUIStyle label, button, compactButton, buttonLeft, header, small, micro, title, field, tabStyle, statStyle, statSmallStyle, centerSmall, nickStyle;
         Texture2D fieldBgTex;
         float width, height;
         static readonly int[] rates = { 1, 2, 5, 10, 20 };
@@ -58,13 +58,15 @@ namespace Genesis
             header = Type(19, true);
             title = Type(34, true);
             button = Type(14, true, TextAnchor.MiddleCenter, false);
+            compactButton = Type(12, true, TextAnchor.MiddleCenter, false);
             buttonLeft = Type(14, false, TextAnchor.MiddleLeft, true);
             tabStyle = Type(13, true, TextAnchor.MiddleCenter, false);
             statStyle = Type(14, true, TextAnchor.MiddleLeft, false);
+            statSmallStyle = Type(12, true, TextAnchor.MiddleLeft, false);
             nickStyle = new GUIStyle(GUI.skin.label)
             {
                 font = face,
-                fontSize = 13,
+                fontSize = 12,
                 fontStyle = FontStyle.Italic,
                 wordWrap = true,
                 alignment = TextAnchor.UpperLeft
@@ -110,9 +112,9 @@ namespace Genesis
             return Art03Chrome.DrawButton(new Rect(x, y, a, b), s, button, active);
         }
 
-        bool TapIcon(float x, float y, float a, float b, string s, Art03Icon icon, bool active = false, bool emphasize = false)
+        bool TapIcon(float x, float y, float a, float b, string s, Art03Icon icon, bool active = false, bool emphasize = false, bool compact = false)
         {
-            return Art03Chrome.DrawButton(new Rect(x, y, a, b), s, button, active, icon, emphasize);
+            return Art03Chrome.DrawButton(new Rect(x, y, a, b), s, compact ? compactButton : button, active, icon, emphasize);
         }
 
         string Date(int day)
@@ -546,12 +548,14 @@ namespace Genesis
             float menuW = compact ? 74f : 84f;
             float statsW = rightRect.width - menuW - 22f;
             float slotW = statsW * 0.25f;
+            bool bigNums = W.Alive >= 10000 || W.food >= 10000 || W.wood >= 10000 || W.stone >= 10000;
+            var numStyle = bigNums ? statSmallStyle : statStyle;
 
             void DrawStat(int idx, Art03Icon icon, int val, Color col)
             {
                 float sx = rightRect.x + 10f + idx * slotW;
-                Art03Chrome.DrawIcon(new Rect(sx, rightRect.y + 16f, 18f, 18f), icon);
-                Text(sx + 21f, rightRect.y + 10f, slotW - 22f, 30f, val.ToString(), statStyle, col);
+                Art03Chrome.DrawIcon(new Rect(sx, rightRect.y + 16f, 17f, 17f), icon);
+                Text(sx + 20f, rightRect.y + 10f, slotW - 21f, 30f, val.ToString(), numStyle, col);
             }
 
             DrawStat(0, Art03Icon.People, W.Alive, Art03Chrome.Cream);
@@ -655,12 +659,12 @@ namespace Genesis
             if (TapIcon(bx, by, wPhoto, btnH, ru["photo"], Art03Icon.Photo)) ToggleOverlay(true);
 
             // Subtle compact shortcut ribbon right below the dock, still inside y > height - 68
-            float ribbonW = Mathf.Min(width - 40f, 880f);
+            float ribbonW = Mathf.Min(width - 40f, 892f);
             var ribRect = new Rect((width - ribbonW) * 0.5f, height - 21f, ribbonW, 18f);
-            Art03Chrome.DrawSolid(ribRect, new Color(0.025f, 0.075f, 0.095f, 0.78f));
-            Art03Chrome.DrawSolid(new Rect(ribRect.x, ribRect.y, ribRect.width, 1f), new Color(Art03Chrome.BrassDim.r, Art03Chrome.BrassDim.g, Art03Chrome.BrassDim.b, 0.42f));
+            Art03Chrome.DrawSolid(ribRect, new Color(0.025f, 0.080f, 0.102f, 0.88f));
+            Art03Chrome.DrawSolid(new Rect(ribRect.x, ribRect.y, ribRect.width, 1f), new Color(Art03Chrome.BrassDim.r, Art03Chrome.BrassDim.g, Art03Chrome.BrassDim.b, 0.52f));
             Text(ribRect.x + 6f, ribRect.y, ribRect.width - 12f, ribRect.height,
-                ru["shortcuts"] + "    |    " + ru["observer"], micro, Art03Chrome.Sage);
+                ru["shortcuts"] + "    |    " + ru["observer"], micro, Art03Chrome.HintText);
         }
 
         // Preserved helper method delegating to procedural 48x48 voxel portraits synced with Models/Figures.

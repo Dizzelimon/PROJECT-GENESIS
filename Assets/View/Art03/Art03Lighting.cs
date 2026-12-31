@@ -421,8 +421,8 @@ namespace Genesis
                         continue;
                     ShowcasePools[count] = pools[i];
                     float flicker = 0.94f + 0.06f * Mathf.Sin(motion * 6.5f + count * 2.1f);
-                    // Warm golden lantern amber matching 02-Evening.png
-                    ShowcaseColors[count] = new Vector4(1.0f, 0.60f, 0.18f, (evening ? 2.65f : 0.55f) * flicker);
+                    // Balanced warm honey-amber lantern pools (rich evening contrast without cream plaster blowout!)
+                    ShowcaseColors[count] = new Vector4(1.0f, 0.54f, 0.15f, (evening ? 1.62f : 0.42f) * flicker);
                     count++;
                 }
             }

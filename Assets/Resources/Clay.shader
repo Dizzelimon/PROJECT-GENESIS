@@ -287,17 +287,17 @@ Shader "Genesis/Clay" {
     half puddle = 0.0h;
     if (wetEff > 0.05h && upMask > 0.02h && (tag == 9 || tag == 11 || matId == 10 || matId == 4 || matId == 9)) {
      float macroN = ValueNoise2D(wp * 0.22) * 0.65 + ValueNoise2D(wp * 0.58 + 7.3) * 0.35;
-     half baseBias = (tag == 9 || matId == 10) ? 0.30h : (tag == 11) ? 0.24h : -0.05h;
-     half rawPuddle = (half)macroN * 0.62h + puddleMask * 0.58h + baseBias - 0.55h;
-     puddle = saturate(rawPuddle * 2.4h) * wetEff * upMask;
+     half baseBias = (tag == 9 || matId == 10) ? 0.42h : (tag == 11) ? 0.30h : -0.04h;
+     half rawPuddle = (half)macroN * 0.60h + puddleMask * 0.58h + baseBias - 0.52h;
+     puddle = saturate(rawPuddle * 2.5h) * wetEff * upMask;
     }
 
     // Darken porous wet surfaces physically (preserving metals & emissive glass)
     if (damp > 0.01h && tag != 4 && tag != 5 && tag != 12) {
      half porosity = (1.0h - metallic) * (matId == 15 ? 0.15h : 1.0h);
-     albedo *= lerp(1.0h, 0.66h, damp * porosity * (0.65h + 0.35h * puddle));
-     smoothness = lerp(smoothness, max(smoothness, 0.72h), damp * 0.70h);
-     smoothness = lerp(smoothness, 0.95h, puddle);
+     albedo *= lerp(1.0h, 0.62h, damp * porosity * (0.62h + 0.38h * puddle));
+     smoothness = lerp(smoothness, max(smoothness, 0.78h), damp * 0.76h);
+     smoothness = lerp(smoothness, 0.96h, puddle);
     }
 
     // Flatten puddle normal & add animated concentric raindrop rings
@@ -351,23 +351,26 @@ Shader "Genesis/Clay" {
 
     // Analytical Fresnel sky reflection on glossy / wet / metallic surfaces
     half NdotV = saturate(dot(shadeN, V));
-    half fresnel = pow(saturate(1.0h - NdotV), 4.0h);
+    half fresnel = pow(saturate(1.0h - NdotV), 3.6h);
     half3 R = reflect(-V, shadeN);
     half3 envSky = EvalAnalyticalSky(R, sun.direction, skyZenith, skyHorizon, _Art03SunScatter);
-    half envWeight = saturate(puddle * (0.28h + 0.68h * fresnel) +
-                              damp * smoothness * (0.08h + 0.24h * fresnel) +
+    bool isCobbleRoad = (tag == 9 || tag == 11 || matId == 10);
+    half cobbleBoost = isCobbleRoad ? 1.28h : 1.0h;
+    half envWeight = saturate((puddle * (0.34h + 0.68h * fresnel) +
+                              damp * smoothness * (0.14h + 0.32h * fresnel)) * cobbleBoost +
                               metallic * (0.22h + 0.45h * fresnel) +
                               (matId == 15 ? 0.30h + 0.45h * fresnel : 0.0h));
     half3 envSpec = lerp(half3(1.0h, 1.0h, 1.0h), albedo, metallic * 0.75h) * envSky * envWeight;
 
     half3 rgb = ambientDiff + directDiff + directSpec + envSpec;
 
-    // 6. Dynamic Warm Light Pools (_Pools[16]) — diffuse glow + blazing wet-cobble reflections!
+    // 6. Dynamic Warm Light Pools (_Pools[16]) — soft-knee compressed diffuse + crisp wet-cobble golden streaks!
     half nightGlow = (half)_Art03MistParams.w;
-    half poolScale = 0.22h + 0.95h * max(nightGlow, saturate(1.0h - (half)_Focus.w));
+    half poolScale = 0.20h + 0.85h * max(nightGlow, saturate(1.0h - (half)_Focus.w));
     int count = (int)clamp(round(_PoolCount), 0.0, 16.0);
-    // Elongate specular slightly toward camera for iconic wet-cobble vertical lantern streaks (02-Evening.png!)
-    half wetSpecBoost = saturate(puddle * 1.35h + damp * smoothness * 0.75h + metallic * 0.65h);
+    half wetSpecBoost = saturate((puddle * 1.55h + damp * smoothness * 0.95h) * cobbleBoost + metallic * 0.65h);
+    half3 poolDiffuseAccum = half3(0.0h, 0.0h, 0.0h);
+    half3 poolSpecAccum = half3(0.0h, 0.0h, 0.0h);
 
     for (int j = 0; j < 16; j++) {
      if (j >= count) break;
@@ -375,52 +378,58 @@ Shader "Genesis/Clay" {
      if (rad <= 0.001) continue;
      float3 toLight = _Pools[j].xyz - i.world;
      float dist = length(toLight);
-     // Extended reflection reach on wet puddles so distant bridge/mill lanterns streak across cobbles!
-     float reach = rad * (1.0 + 0.85 * (float)puddle);
+     // Extended reflection reach on wet cobbles/puddles so bridge & mill lanterns streak across wet paving!
+     float reach = rad * (1.0 + (isCobbleRoad ? 1.25 : 0.80) * (float)max(puddle, damp * 0.65h));
      if (dist >= reach) continue;
      half3 L = (half3)(toLight / max(dist, 0.001));
      half4 pCol = (half4)_PoolColors[j];
-     half3 lRgb = pCol.rgb * pCol.a * poolScale;
+     half3 lRgb = pCol.rgb * (pCol.a * poolScale);
 
-     // Warm diffuse wrap illumination
+     // Warm diffuse wrap illumination (accumulated before soft-knee rolloff so overlapping lanterns never blow out cream plaster!)
      if (dist < rad) {
       half att = saturate(1.0h - (half)(dist / rad));
-      att = att * att / (1.0h + 0.22h * (half)(dist * dist));
-      half wrapL = 0.32h + 0.68h * saturate(dot(shadeN, L));
-      rgb += diffuseColor * lRgb * (att * wrapL * 1.35h);
+      att = att * att / (1.0h + 0.28h * (half)(dist * dist));
+      half wrapL = 0.28h + 0.72h * saturate(dot(shadeN, L));
+      poolDiffuseAccum += lRgb * (att * wrapL * 1.12h);
      }
 
-     // Wet cobblestone / puddle / metal golden lantern reflection!
+     // Wet cobblestone / puddle / metal golden lantern specular reflection (02-Evening.png molten amber streaks!)
      if (wetSpecBoost > 0.05h) {
       half rAtt = saturate(1.0h - (half)(dist / reach));
       rAtt = rAtt * rAtt;
       half3 Hl = SafeNormalize(L + V);
-      half lSpecPow = lerp(24.0h, 110.0h, smoothness);
+      half lSpecPow = lerp(26.0h, 118.0h, smoothness);
       half lSpec = pow(saturate(dot(shadeN, Hl)), lSpecPow);
-      half broadGlint = pow(saturate(dot(shadeN, Hl)), 14.0h) * 0.24h;
-      rgb += lRgb * (lSpec * 1.65h + broadGlint) * (rAtt * wetSpecBoost * (0.45h + 0.55h * fresnel));
+      half streakGlint = pow(saturate(dot(shadeN, Hl)), 16.0h) * (isCobbleRoad ? 0.36h : 0.20h);
+      poolSpecAccum += lRgb * (lSpec * 1.75h + streakGlint) * (rAtt * wetSpecBoost * (0.42h + 0.58h * fresnel));
      }
     }
+
+    // Smooth soft-knee Reinhard rolloff preserves plaster trowel texture, timber contrast & warm honey hue!
+    poolDiffuseAccum = poolDiffuseAccum / (1.0h + poolDiffuseAccum * 0.68h);
+    poolSpecAccum = poolSpecAccum / (1.0h + poolSpecAccum * 0.52h);
+    rgb += diffuseColor * poolDiffuseAccum + poolSpecAccum;
 
     // 7. Emissive windows (Pane=4), hearth flames (Flame=5), hanging lanterns (Lantern=12)
     if (tag == 4) {
      float wCell = Hash21(floor(wp * 0.5));
      half flicker = (half)(0.93 + 0.07 * sin(_Motion * 4.5 + wCell * 24.0));
-     half winPower = max(0.08h, nightGlow * 1.25h);
-     rgb += half3(1.18h, 0.56h, 0.14h) * (winPower * flicker);
+     half winPower = max(0.08h, nightGlow * 1.15h);
+     rgb += half3(1.12h, 0.52h, 0.12h) * (winPower * flicker);
     } else if (tag == 5) {
      half flicker = (half)(0.86 + 0.14 * sin(_Motion * 11.5 + i.world.y * 4.0));
-     rgb += half3(1.55h, 0.44h, 0.06h) * flicker;
+     rgb += half3(1.50h, 0.42h, 0.05h) * flicker;
     } else if (tag == 12) {
      half flicker = (half)(0.92 + 0.08 * sin(_Motion * 7.5 + wp.x * 3.1));
-     half lanPower = 0.35h + 1.35h * nightGlow;
-     rgb += half3(1.42h, 0.78h, 0.18h) * (lanPower * flicker);
+     half lanPower = 0.40h + 1.35h * nightGlow;
+     rgb += half3(1.45h, 0.74h, 0.16h) * (lanPower * flicker);
     }
 
-    // Gentle highlight shoulder preserves bright lime plaster details without harsh clipping
-    half luma = dot(rgb, half3(0.299h, 0.587h, 0.114h));
-    if (luma > 1.05h) {
-     rgb *= (1.05h + (luma - 1.05h) / (1.0h + (luma - 1.05h) * 0.55h)) / luma;
+    // Peak-channel filmic shoulder preserves hue & plaster micro-detail without clipping warm amber to flat yellow!
+    half peak = max(rgb.r, max(rgb.g, rgb.b));
+    if (peak > 0.90h) {
+     half target = 0.90h + (peak - 0.90h) / (1.0h + (peak - 0.90h) * 1.25h);
+     rgb *= target / peak;
     }
 
     // 8. Dual Fog: Height-based valley mist + Distance aerial perspective + Sun-scattering halo

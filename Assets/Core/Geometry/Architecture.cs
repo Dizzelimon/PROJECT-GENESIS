@@ -271,17 +271,21 @@ namespace Genesis
             BAO(0, 1.78f, -1.58f, doorW + .58f, .14f, .56f, roofCol, Voxels.FaceAll, 195, 255);
             m.mat = Voxels.MatTimber;
             B(0, 1.91f, -1.56f, doorW + .52f, .08f, .24f, beam);
-            // Wrought-iron hanging porch lantern (at x = -0.56 -> |x| > 0.31, AND z = -1.60 > -1.7!).
+            // Wrought-iron hanging porch lantern with exposed glowing amber glass (x = -0.56 -> |x| > 0.31, z = -1.60 > -1.7!).
             m.mat = Voxels.MatMetal;
-            B(-.56f, 1.66f, -1.50f, .06f, .06f, .24f, 0x3d4348);
-            B(-.56f, 1.54f, -1.59f, .15f, .22f, .15f, 0x3d4348);
+            B(-.56f, 1.72f, -1.50f, .055f, .055f, .24f, 0x3d4348); // wall bracket
+            B(-.56f, 1.66f, -1.59f, .19f, .045f, .19f, 0x3d4348);  // top cap
+            B(-.56f, 1.44f, -1.59f, .17f, .04f, .17f, 0x3d4348);   // bottom base
+            for (int ci = -1; ci <= 1; ci += 2)
+                for (int cj = -1; cj <= 1; cj += 2)
+                    B(-.56f + ci * .072f, 1.48f, -1.59f + cj * .072f, .026f, .18f, .026f, 0x3d4348);
             m.surface = Voxels.Lantern;
             m.mat = Voxels.MatGlass;
-            B(-.56f, 1.56f, -1.59f, .12f, .15f, .12f, 0xffc64b);
+            B(-.56f, 1.48f, -1.59f, .145f, .18f, .145f, 0xffcc54);
             m.surface = 0;
 
-            // Stepped pitched roof (transverse or longitudinal gable, or hipped variant!).
-            bool hipped = (k % 4 == 1);
+            // Stepped pitched roof (transverse or longitudinal gable, or hipped variant on plaster/stone cottages!).
+            bool hipped = (k % 4 == 1 && arch != 0);
             bool transverse = (k % 3 == 2 && !hipped);
             m.mat = roofMat;
             for (int i = 0; i < 6; i++)
@@ -296,12 +300,13 @@ namespace Genesis
                 else
                     BAO(0, ry, 0, w, .23f, d, tc, Voxels.FaceAll, aoB, 255);
             }
-            // Timber ridge beam (plus rustic thatch saddle pegs on golden thatch roofs!) & gable infill wall.
+            // Timber ridge beam matched cleanly to actual top-tier length (hipped = 1.32u, gabled = 3.62u!).
             m.mat = Voxels.MatTimber;
+            float ridgeLen = hipped ? 1.32f : 3.62f;
             if (transverse)
-                B(0, top + 1.32f, 0, .24f, .14f, 3.66f, beam);
+                B(0, top + 1.32f, 0, .24f, .14f, ridgeLen, beam);
             else
-                B(0, top + 1.32f, 0, 3.66f, .14f, .24f, beam);
+                B(0, top + 1.32f, 0, ridgeLen, .14f, .24f, beam);
             if (roofIdx == 2 && !hipped)
             {
                 // Characteristic crossed wooden wind-poles clamping golden thatch ridge (02-Residential-Proposal-A!).
@@ -524,15 +529,19 @@ namespace Genesis
             m.mat = Voxels.MatStone;
             BAO(0, 0, -1.66f, doorW + .44f, .16f, .46f, 0x999288, Voxels.FaceNoBottom, 175, 248);
 
-            // Twin warm entrance lanterns on brackets (x = ±1.02 -> safely outside |x| < 0.31!).
+            // Twin warm entrance lanterns on brackets with exposed glowing amber glass (x = ±1.02 -> safely clear!).
             for (int s = -1; s <= 1; s += 2)
             {
                 m.mat = Voxels.MatMetal;
-                B(s * 1.02f, 1.72f, -1.54f, .065f, .065f, .26f, 0x3b4146);
-                B(s * 1.02f, 1.54f, -1.64f, .17f, .26f, .17f, 0x3b4146);
+                B(s * 1.02f, 1.78f, -1.54f, .06f, .06f, .26f, 0x3b4146);
+                B(s * 1.02f, 1.71f, -1.64f, .21f, .05f, .21f, 0x3b4146);
+                B(s * 1.02f, 1.47f, -1.64f, .19f, .045f, .19f, 0x3b4146);
+                for (int ci = -1; ci <= 1; ci += 2)
+                    for (int cj = -1; cj <= 1; cj += 2)
+                        B(s * 1.02f + ci * .082f, 1.515f, -1.64f + cj * .082f, .028f, .195f, .028f, 0x3b4146);
                 m.surface = Voxels.Lantern;
                 m.mat = Voxels.MatGlass;
-                B(s * 1.02f, 1.57f, -1.64f, .135f, .18f, .135f, 0xffca54);
+                B(s * 1.02f, 1.515f, -1.64f, .165f, .195f, .165f, 0xffce56);
                 m.surface = 0;
             }
 
