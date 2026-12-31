@@ -5,6 +5,7 @@ namespace Genesis
 {
     public sealed partial class Inhabitants : System.IDisposable
     {
+        internal Sound.WorldAudio sound041;
         public int Visible { get; private set; }
         readonly Plane[] planes = new Plane[6];
         readonly Life simulation;
@@ -233,6 +234,15 @@ namespace Genesis
             if (dt > 0f && !fast)
                 phase += walking ? Mathf.Clamp(moveSpeed * 3.8f, 6.5f, 15.5f) * dt : 5.2f * dt;
             stridePhase[p.id] = phase;
+            if(!fast && dt>0 && sound041!=null)
+            {
+                var pos=root.GetColumn(3);
+                double x=view.origin.x+(double)pos.x, z=view.origin.z+(double)pos.z;
+                var foot=new Cell((int)System.Math.Floor(x),(int)System.Math.Floor(z));
+                var surface=Sound.WorkSounds041.Material(simulation,p,foot,walking);
+                sound041.Observe(p.id,x,z,walking,!walking && p.remaining>0 && p.at.Equals(p.target),
+                    goal,phase,animationTime*6.2f+p.id,surface);
+            }
 
             float strideWave = fast ? 0f : Mathf.Sin(phase);
             float workWave = fast ? 0f : Mathf.Sin(animationTime * 6.2f + p.id);

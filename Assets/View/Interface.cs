@@ -243,6 +243,10 @@ namespace Genesis
 
             if (options)
             {
+#if GENESIS_AUDIO
+                if(audioPage041){AudioSettings041(x,top,iw);return;}
+                if(Tap(x,top+407f,iw,38f,"Звук и громкость"))audioPage041=true;
+#endif
                 Art03Branding.DrawDisplayText(new Rect(x, top, iw, 34f), ru["settings"], Art03Chrome.BrassBright, TextAnchor.MiddleLeft, 1.0f, 0.72f);
                 Art03Chrome.DrawDivider(x, top + 40f, iw);
                 Text(x, top + 52f, iw, 26f, ru["profile"], label, Art03Chrome.Mint);

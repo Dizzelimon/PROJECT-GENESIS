@@ -102,6 +102,7 @@ static partial class Program
     {
         if (args.Length == 1 && args[0]=="bench") { LongRuns(); return; }
         if (args.Length == 2 && args[0]=="route") { Route(args[1]); return; }
+        CompletedWork();
         Stress();
         Motion();
         EnvironmentChecks();

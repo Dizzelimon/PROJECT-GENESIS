@@ -39,6 +39,7 @@ namespace Genesis
 
         public void Tick()
         {
+            finished041.Clear();
             w.minute++;
             Conditions();
             if (w.minute % 1440 == 0)
@@ -429,6 +430,7 @@ namespace Genesis
                         w.ledger.mined += 3;
                         nav.rocks.Remove(e.at);
                     }
+                    Completed041(p,t.Tree?p.wood:p.stone);
                     TerrainChanged?.Invoke(p.target);
                     p.work++;
                     break;
@@ -444,12 +446,14 @@ namespace Genesis
                 case ActionKind.Harvest:
                     p.grain = Reap041(h,p);
                     w.ledger.harvested += p.grain;
+                    Completed041(p,p.grain);
                     h.growth = 0;
                     revision++;
                     p.harvests++;
                     p.work++;
                     break;
                 case ActionKind.Deliver:
+                    int unloaded=p.grain+p.wood+p.food+p.stone;
                     w.grain += p.grain;
                     p.grain = 0;
                     w.ledger.delivered++;
@@ -457,6 +461,7 @@ namespace Genesis
                     w.food += p.food;
                     w.stone += p.stone;
                     p.wood = p.food = p.stone = 0;
+                    Completed041(p,unloaded);
                     break;
                 case ActionKind.Build:
                     if (w.wood < 4 || w.stone < 2)
@@ -465,6 +470,7 @@ namespace Genesis
                     w.wood -= 4;
                     w.stone -= 2;
                     h.progress++;
+                    Completed041(p,1);
                     h.builder041=p.id;
                     p.work++;
                     revision++;

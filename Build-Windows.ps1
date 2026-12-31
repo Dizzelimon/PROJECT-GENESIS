@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([string]$Unity = $env:UNITY_EDITOR, [switch]$Offscreen)
+param([string]$Unity = $env:UNITY_EDITOR, [switch]$Offscreen, [switch]$AudioCheck)
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 if (!$Unity) {
@@ -23,6 +23,7 @@ if ($editor.ExitCode -ne 0 -or !(Test-Path $player)){throw "Unity build failed. 
 $runlog=Join-Path $build 'Player.log'
 $style = if ($Offscreen) { 'Hidden' } else { 'Normal' }
 $extra = if ($Offscreen) { '-genesisOffscreen' } else { '' }
+if ($AudioCheck) { $extra += ' -genesisAudioCheck' }
 $test=Start-Process -WindowStyle $style -FilePath $player -WorkingDirectory $out -ArgumentList "-genesisSmoke $extra -screen-fullscreen 0 -screen-width 1920 -screen-height 1080 -logFile `"$runlog`"" -PassThru
 if (!$test.WaitForExit(150000)) { $test.Kill(); throw "Player timeout. See $runlog" }
 $test.Refresh()
@@ -31,6 +32,7 @@ $proof=Join-Path $out 'Proof'
 $frames = @('Village.png','Expedition.png','Homecoming.png','Citizen.png','Farmer.png','Night.png','Carrying.png','Depot.png',
     'Preview-Snow.png','Preview-Fog.png','Preview-Storm.png','Preview-Rain.png')
 if (!$Offscreen) { $frames += @('Menu.png','Atlas.png','Profile.png','Family.png','Journal.png','Roster.png','Request.png','NewHome.png','Council.png','GateOpen.png','GateClosed.png','Strips.png','Region.png','Nature.png') }
+if ($AudioCheck -and !$Offscreen) { $frames += 'AudioSettings.png' }
 foreach ($file in ($frames + @('result.txt','smoke.genesis'))) {
     if (!(Test-Path (Join-Path $proof $file))) {throw "Missing $file. See $runlog"}
 }

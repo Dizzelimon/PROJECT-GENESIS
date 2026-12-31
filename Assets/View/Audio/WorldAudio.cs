@@ -6,7 +6,7 @@ using Object = UnityEngine.Object;
 
 namespace Genesis.Sound
 {
-    // Construct only after explicit user opt-in. The default assembly has no AudioModule reference.
+    // Construct only after explicit user opt-in. Without GENESIS_AUDIO the adapter stays inert.
     public sealed class WorldAudio : IDisposable
     {
         public readonly Levels Settings = new Levels();
@@ -21,6 +21,8 @@ namespace Genesis.Sound
         bool inFrame;
         int diagnostics;
         public bool Running => stage != null;
+        public int Loaded => device?.Loaded ?? 0;
+        public int Started => stage?.Started ?? 0;
         public int Active => stage?.Active ?? 0;
         public int Dropped => stage?.Dropped ?? 0;
         public int Missing => stage?.Missing ?? 0;
@@ -170,6 +172,16 @@ namespace Genesis.Sound
         GameObject root;
         WorldView view;
         int pending, warnings;
+        public int Loaded
+        {
+            get
+            {
+                int n=0;
+                foreach(var group in bank)foreach(var entry in group)
+                    if(entry.clip && entry.clip.loadState==AudioDataLoadState.Loaded)n++;
+                return n;
+            }
+        }
         public bool Available => listener && listener.isActiveAndEnabled && root && view.eye &&
             AudioSettings.outputSampleRate > 0;
 

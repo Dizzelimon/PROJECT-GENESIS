@@ -69,7 +69,7 @@ namespace Genesis
             population = new Inhabitants(sim, view);
             selected = W.camera.follow;
             menu = options = journal = paused = false;
-            district041=false;city041=tab041=trip041=0;order041="";
+            audioPage041=false;district041=false;city041=tab041=trip041=0;order041="";
             speed = 1;
             saveAt = Time.realtimeSinceStartup + 120;
             seed = W.seed.ToString();
@@ -80,6 +80,7 @@ namespace Genesis
             query = "";
             preview = -1;
             RefreshPresentation(true);
+            OpenSound041();
         }
         void Store(string slot)
         {
@@ -106,6 +107,7 @@ namespace Genesis
         }
         void DisposeWorld()
         {
+            CloseSound041();
             CloseSurvey();
             population?.Dispose();
             view?.Dispose();
@@ -127,6 +129,7 @@ namespace Genesis
         }
         void Home()
         {
+            sound041?.Relocate();
             Select(0);
             Focus(W.center, 46);
             W.camera.pitch = 48;
@@ -172,7 +175,7 @@ namespace Genesis
         {
             if (sim == null)
             {
-                if (Input.GetKeyDown(KeyCode.Escape)) { options = false; confirm = null; }
+                if (Input.GetKeyDown(KeyCode.Escape)) { audioPage041=false; options = false; confirm = null; }
                 return;
             }
             float dt = Time.unscaledDeltaTime;
@@ -183,6 +186,7 @@ namespace Genesis
                 else if (confirm != null) confirm = null;
                 else if (typing) Select(0);
                 else if (hidden) ToggleOverlay();
+                else if (options && audioPage041) audioPage041=false;
                 else if (options)
                     options = false;
                 else
@@ -238,7 +242,10 @@ namespace Genesis
             SurveyUpdate();
             RefreshPresentation();
             view.Frame(W.minute, radius, dt, frame, menu || paused ? 0 : dt, quality);
+            sound041?.Begin(sim, frame, preview >= 0, menu || paused, speed, dt);
+            SubmitWork041();
             population.Frame(menu || paused ? 0 : dt, radius, frame, speed);
+            sound041?.End(W);
             CaptionFrame();
             Sample(dt);
             elapsed += dt;
