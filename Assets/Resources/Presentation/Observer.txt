@@ -66,3 +66,7 @@ play=Пуск
 caregiver=Опекун
 masterLink=Наставник
 grainCargo=Зерно
+age1=год
+age2=года
+age5=лет
+previewTag=ПРЕДПРОСМОТР

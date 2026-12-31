@@ -1,0 +1,1797 @@
+{
+  "name": "Genesis Display Serif",
+  "version": "0.3.0",
+  "origin": "100% original procedural vector + wedge-serif generator (BuildBrandingAssets.py)",
+  "latin_for_cyrillic_substitution": false,
+  "metrics": {
+    "cell_height": 40,
+    "cap_top": 7.0,
+    "x_top": 14.0,
+    "baseline": 31.0,
+    "descender": 37.2,
+    "cap_height": 24.0,
+    "x_height": 17.0,
+    "tabular_digit_advance": 16
+  },
+  "sunrise_emblem": {
+    "width": 48,
+    "height": 28,
+    "palette": {
+      "H": "#FFF0A8",
+      "G": "#E5B44A",
+      "R": "#C89336",
+      "B": "#946824",
+      "S": "#08171C"
+    },
+    "grid": [
+      "................................................",
+      ".......................BB.......................",
+      ".......................BB.......................",
+      ".......................GG.......................",
+      "..................B....GG....B..................",
+      "..................B....HH....B..................",
+      "..................G....HH....G..................",
+      "...................G.H.HH.H.G...................",
+      "...........B.......G...HH...G.......B...........",
+      "............B...H..HH..HH..HH..H...B............",
+      "............BG......H......H......GB............",
+      ".............GG..................GG.............",
+      "..............GH....BBBBBBBB....HG..............",
+      "...............HH.BBBBBGGBBBBB.HH...............",
+      "............H....BBBGHHHHHHGBBB....H............",
+      ".......B........BBGHHHHHHHHHHGBB........B.......",
+      "........BGG....BBBHHHHHHHHHHHHBBB....GGB........",
+      "...........GHH.BBHHHHHHHHHHHHHHBB.HHG...........",
+      "...............BGHHHHHHHHHHHHHHGB...............",
+      "..............BBGHHHHHHHHHHHHHHGBB..............",
+      "..............BBGHHHHHHHHHHHHHHGBB..............",
+      "...RRRRRRGGGGGGGGHHHHHHHHHHHHHHGGGGGGGGRRRRRR...",
+      "......BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB......",
+      "................................................",
+      "...........RRRRRRRGGGGGGGGGGGGRRRRRRR...........",
+      "................................................",
+      "..................BBBBBBBBBBBB..................",
+      "................................................"
+    ]
+  },
+  "glyph_count": 152,
+  "kerning_count": 74,
+  "glyphs": [
+    {
+      "char": "А",
+      "codepoint": "U+0410",
+      "id": "CYR_A",
+      "width": 20,
+      "advance": 20,
+      "ink_pixels": 181
+    },
+    {
+      "char": "Б",
+      "codepoint": "U+0411",
+      "id": "CYR_BE",
+      "width": 20,
+      "advance": 19,
+      "ink_pixels": 217
+    },
+    {
+      "char": "В",
+      "codepoint": "U+0412",
+      "id": "CYR_VE",
+      "width": 19,
+      "advance": 19,
+      "ink_pixels": 233
+    },
+    {
+      "char": "Г",
+      "codepoint": "U+0413",
+      "id": "CYR_GE",
+      "width": 18,
+      "advance": 17,
+      "ink_pixels": 138
+    },
+    {
+      "char": "Д",
+      "codepoint": "U+0414",
+      "id": "CYR_DE",
+      "width": 22,
+      "advance": 22,
+      "ink_pixels": 246
+    },
+    {
+      "char": "Е",
+      "codepoint": "U+0415",
+      "id": "CYR_IE",
+      "width": 19,
+      "advance": 18,
+      "ink_pixels": 196
+    },
+    {
+      "char": "Ё",
+      "codepoint": "U+0401",
+      "id": "CYR_IO",
+      "width": 19,
+      "advance": 18,
+      "ink_pixels": 224
+    },
+    {
+      "char": "Ж",
+      "codepoint": "U+0416",
+      "id": "CYR_ZHE",
+      "width": 26,
+      "advance": 25,
+      "ink_pixels": 322
+    },
+    {
+      "char": "З",
+      "codepoint": "U+0417",
+      "id": "CYR_ZE",
+      "width": 18,
+      "advance": 18,
+      "ink_pixels": 159
+    },
+    {
+      "char": "И",
+      "codepoint": "U+0418",
+      "id": "CYR_I",
+      "width": 21,
+      "advance": 20,
+      "ink_pixels": 286
+    },
+    {
+      "char": "Й",
+      "codepoint": "U+0419",
+      "id": "CYR_SHORT_I",
+      "width": 21,
+      "advance": 20,
+      "ink_pixels": 315
+    },
+    {
+      "char": "К",
+      "codepoint": "U+041A",
+      "id": "CYR_KA",
+      "width": 20,
+      "advance": 19,
+      "ink_pixels": 233
+    },
+    {
+      "char": "Л",
+      "codepoint": "U+041B",
+      "id": "CYR_EL",
+      "width": 20,
+      "advance": 20,
+      "ink_pixels": 221
+    },
+    {
+      "char": "М",
+      "codepoint": "U+041C",
+      "id": "CYR_EM",
+      "width": 23,
+      "advance": 23,
+      "ink_pixels": 283
+    },
+    {
+      "char": "Н",
+      "codepoint": "U+041D",
+      "id": "CYR_EN",
+      "width": 21,
+      "advance": 20,
+      "ink_pixels": 257
+    },
+    {
+      "char": "О",
+      "codepoint": "U+041E",
+      "id": "CYR_O",
+      "width": 22,
+      "advance": 21,
+      "ink_pixels": 206
+    },
+    {
+      "char": "П",
+      "codepoint": "U+041F",
+      "id": "CYR_PE",
+      "width": 21,
+      "advance": 20,
+      "ink_pixels": 244
+    },
+    {
+      "char": "Р",
+      "codepoint": "U+0420",
+      "id": "CYR_ER",
+      "width": 19,
+      "advance": 18,
+      "ink_pixels": 189
+    },
+    {
+      "char": "С",
+      "codepoint": "U+0421",
+      "id": "CYR_ES",
+      "width": 20,
+      "advance": 19,
+      "ink_pixels": 165
+    },
+    {
+      "char": "Т",
+      "codepoint": "U+0422",
+      "id": "CYR_TE",
+      "width": 20,
+      "advance": 19,
+      "ink_pixels": 148
+    },
+    {
+      "char": "У",
+      "codepoint": "U+0423",
+      "id": "CYR_U",
+      "width": 20,
+      "advance": 19,
+      "ink_pixels": 152
+    },
+    {
+      "char": "Ф",
+      "codepoint": "U+0424",
+      "id": "CYR_EF",
+      "width": 24,
+      "advance": 23,
+      "ink_pixels": 268
+    },
+    {
+      "char": "Х",
+      "codepoint": "U+0425",
+      "id": "CYR_HA",
+      "width": 20,
+      "advance": 19,
+      "ink_pixels": 188
+    },
+    {
+      "char": "Ц",
+      "codepoint": "U+0426",
+      "id": "CYR_TSE",
+      "width": 22,
+      "advance": 21,
+      "ink_pixels": 238
+    },
+    {
+      "char": "Ч",
+      "codepoint": "U+0427",
+      "id": "CYR_CHE",
+      "width": 20,
+      "advance": 19,
+      "ink_pixels": 201
+    },
+    {
+      "char": "Ш",
+      "codepoint": "U+0428",
+      "id": "CYR_SHA",
+      "width": 25,
+      "advance": 24,
+      "ink_pixels": 283
+    },
+    {
+      "char": "Щ",
+      "codepoint": "U+0429",
+      "id": "CYR_SHCHA",
+      "width": 26,
+      "advance": 25,
+      "ink_pixels": 335
+    },
+    {
+      "char": "Ъ",
+      "codepoint": "U+042A",
+      "id": "CYR_HARD",
+      "width": 22,
+      "advance": 21,
+      "ink_pixels": 179
+    },
+    {
+      "char": "Ы",
+      "codepoint": "U+042B",
+      "id": "CYR_YERI",
+      "width": 24,
+      "advance": 23,
+      "ink_pixels": 250
+    },
+    {
+      "char": "Ь",
+      "codepoint": "U+042C",
+      "id": "CYR_SOFT",
+      "width": 20,
+      "advance": 19,
+      "ink_pixels": 191
+    },
+    {
+      "char": "Э",
+      "codepoint": "U+042D",
+      "id": "CYR_E_REV",
+      "width": 19,
+      "advance": 19,
+      "ink_pixels": 176
+    },
+    {
+      "char": "Ю",
+      "codepoint": "U+042E",
+      "id": "CYR_YU",
+      "width": 25,
+      "advance": 24,
+      "ink_pixels": 291
+    },
+    {
+      "char": "Я",
+      "codepoint": "U+042F",
+      "id": "CYR_YA",
+      "width": 20,
+      "advance": 19,
+      "ink_pixels": 224
+    },
+    {
+      "char": "а",
+      "codepoint": "U+0430",
+      "id": "CYR_a",
+      "width": 16,
+      "advance": 15,
+      "ink_pixels": 143
+    },
+    {
+      "char": "б",
+      "codepoint": "U+0431",
+      "id": "CYR_be",
+      "width": 16,
+      "advance": 15,
+      "ink_pixels": 164
+    },
+    {
+      "char": "в",
+      "codepoint": "U+0432",
+      "id": "CYR_ve",
+      "width": 16,
+      "advance": 15,
+      "ink_pixels": 164
+    },
+    {
+      "char": "г",
+      "codepoint": "U+0433",
+      "id": "CYR_ge",
+      "width": 15,
+      "advance": 14,
+      "ink_pixels": 83
+    },
+    {
+      "char": "д",
+      "codepoint": "U+0434",
+      "id": "CYR_de",
+      "width": 18,
+      "advance": 18,
+      "ink_pixels": 177
+    },
+    {
+      "char": "е",
+      "codepoint": "U+0435",
+      "id": "CYR_ie",
+      "width": 16,
+      "advance": 15,
+      "ink_pixels": 129
+    },
+    {
+      "char": "ё",
+      "codepoint": "U+0451",
+      "id": "CYR_io",
+      "width": 16,
+      "advance": 15,
+      "ink_pixels": 153
+    },
+    {
+      "char": "ж",
+      "codepoint": "U+0436",
+      "id": "CYR_zhe",
+      "width": 21,
+      "advance": 20,
+      "ink_pixels": 220
+    },
+    {
+      "char": "з",
+      "codepoint": "U+0437",
+      "id": "CYR_ze",
+      "width": 15,
+      "advance": 14,
+      "ink_pixels": 109
+    },
+    {
+      "char": "и",
+      "codepoint": "U+0438",
+      "id": "CYR_i",
+      "width": 17,
+      "advance": 16,
+      "ink_pixels": 185
+    },
+    {
+      "char": "й",
+      "codepoint": "U+0439",
+      "id": "CYR_short_i",
+      "width": 17,
+      "advance": 16,
+      "ink_pixels": 208
+    },
+    {
+      "char": "к",
+      "codepoint": "U+043A",
+      "id": "CYR_ka",
+      "width": 16,
+      "advance": 15,
+      "ink_pixels": 156
+    },
+    {
+      "char": "л",
+      "codepoint": "U+043B",
+      "id": "CYR_el",
+      "width": 16,
+      "advance": 16,
+      "ink_pixels": 131
+    },
+    {
+      "char": "м",
+      "codepoint": "U+043C",
+      "id": "CYR_em",
+      "width": 20,
+      "advance": 19,
+      "ink_pixels": 199
+    },
+    {
+      "char": "н",
+      "codepoint": "U+043D",
+      "id": "CYR_en",
+      "width": 17,
+      "advance": 16,
+      "ink_pixels": 166
+    },
+    {
+      "char": "о",
+      "codepoint": "U+043E",
+      "id": "CYR_o",
+      "width": 17,
+      "advance": 16,
+      "ink_pixels": 132
+    },
+    {
+      "char": "п",
+      "codepoint": "U+043F",
+      "id": "CYR_pe",
+      "width": 17,
+      "advance": 16,
+      "ink_pixels": 164
+    },
+    {
+      "char": "р",
+      "codepoint": "U+0440",
+      "id": "CYR_er",
+      "width": 16,
+      "advance": 15,
+      "ink_pixels": 165
+    },
+    {
+      "char": "с",
+      "codepoint": "U+0441",
+      "id": "CYR_es",
+      "width": 15,
+      "advance": 14,
+      "ink_pixels": 100
+    },
+    {
+      "char": "т",
+      "codepoint": "U+0442",
+      "id": "CYR_te",
+      "width": 16,
+      "advance": 15,
+      "ink_pixels": 104
+    },
+    {
+      "char": "у",
+      "codepoint": "U+0443",
+      "id": "CYR_u",
+      "width": 16,
+      "advance": 15,
+      "ink_pixels": 136
+    },
+    {
+      "char": "ф",
+      "codepoint": "U+0444",
+      "id": "CYR_ef",
+      "width": 20,
+      "advance": 19,
+      "ink_pixels": 230
+    },
+    {
+      "char": "х",
+      "codepoint": "U+0445",
+      "id": "CYR_ha",
+      "width": 16,
+      "advance": 15,
+      "ink_pixels": 136
+    },
+    {
+      "char": "ц",
+      "codepoint": "U+0446",
+      "id": "CYR_tse",
+      "width": 18,
+      "advance": 17,
+      "ink_pixels": 169
+    },
+    {
+      "char": "ч",
+      "codepoint": "U+0447",
+      "id": "CYR_che",
+      "width": 16,
+      "advance": 15,
+      "ink_pixels": 122
+    },
+    {
+      "char": "ш",
+      "codepoint": "U+0448",
+      "id": "CYR_sha",
+      "width": 21,
+      "advance": 20,
+      "ink_pixels": 207
+    },
+    {
+      "char": "щ",
+      "codepoint": "U+0449",
+      "id": "CYR_shcha",
+      "width": 22,
+      "advance": 21,
+      "ink_pixels": 214
+    },
+    {
+      "char": "ъ",
+      "codepoint": "U+044A",
+      "id": "CYR_hard",
+      "width": 18,
+      "advance": 17,
+      "ink_pixels": 139
+    },
+    {
+      "char": "ы",
+      "codepoint": "U+044B",
+      "id": "CYR_yeri",
+      "width": 20,
+      "advance": 19,
+      "ink_pixels": 174
+    },
+    {
+      "char": "ь",
+      "codepoint": "U+044C",
+      "id": "CYR_soft",
+      "width": 16,
+      "advance": 15,
+      "ink_pixels": 130
+    },
+    {
+      "char": "э",
+      "codepoint": "U+044D",
+      "id": "CYR_e_rev",
+      "width": 15,
+      "advance": 14,
+      "ink_pixels": 107
+    },
+    {
+      "char": "ю",
+      "codepoint": "U+044E",
+      "id": "CYR_yu",
+      "width": 20,
+      "advance": 19,
+      "ink_pixels": 189
+    },
+    {
+      "char": "я",
+      "codepoint": "U+044F",
+      "id": "CYR_ya",
+      "width": 16,
+      "advance": 15,
+      "ink_pixels": 158
+    },
+    {
+      "char": "A",
+      "codepoint": "U+0041",
+      "id": "LAT_A",
+      "width": 20,
+      "advance": 20,
+      "ink_pixels": 181
+    },
+    {
+      "char": "B",
+      "codepoint": "U+0042",
+      "id": "LAT_B",
+      "width": 19,
+      "advance": 19,
+      "ink_pixels": 233
+    },
+    {
+      "char": "C",
+      "codepoint": "U+0043",
+      "id": "LAT_C",
+      "width": 20,
+      "advance": 19,
+      "ink_pixels": 165
+    },
+    {
+      "char": "D",
+      "codepoint": "U+0044",
+      "id": "LAT_D",
+      "width": 21,
+      "advance": 20,
+      "ink_pixels": 229
+    },
+    {
+      "char": "E",
+      "codepoint": "U+0045",
+      "id": "LAT_E",
+      "width": 19,
+      "advance": 18,
+      "ink_pixels": 196
+    },
+    {
+      "char": "F",
+      "codepoint": "U+0046",
+      "id": "LAT_F",
+      "width": 18,
+      "advance": 17,
+      "ink_pixels": 163
+    },
+    {
+      "char": "G",
+      "codepoint": "U+0047",
+      "id": "LAT_G",
+      "width": 22,
+      "advance": 21,
+      "ink_pixels": 222
+    },
+    {
+      "char": "H",
+      "codepoint": "U+0048",
+      "id": "LAT_H",
+      "width": 21,
+      "advance": 20,
+      "ink_pixels": 257
+    },
+    {
+      "char": "I",
+      "codepoint": "U+0049",
+      "id": "LAT_I",
+      "width": 11,
+      "advance": 11,
+      "ink_pixels": 95
+    },
+    {
+      "char": "J",
+      "codepoint": "U+004A",
+      "id": "LAT_J",
+      "width": 16,
+      "advance": 15,
+      "ink_pixels": 107
+    },
+    {
+      "char": "K",
+      "codepoint": "U+004B",
+      "id": "LAT_K",
+      "width": 20,
+      "advance": 19,
+      "ink_pixels": 233
+    },
+    {
+      "char": "L",
+      "codepoint": "U+004C",
+      "id": "LAT_L",
+      "width": 18,
+      "advance": 17,
+      "ink_pixels": 152
+    },
+    {
+      "char": "M",
+      "codepoint": "U+004D",
+      "id": "LAT_M",
+      "width": 23,
+      "advance": 23,
+      "ink_pixels": 283
+    },
+    {
+      "char": "N",
+      "codepoint": "U+004E",
+      "id": "LAT_N",
+      "width": 21,
+      "advance": 20,
+      "ink_pixels": 278
+    },
+    {
+      "char": "O",
+      "codepoint": "U+004F",
+      "id": "LAT_O",
+      "width": 22,
+      "advance": 21,
+      "ink_pixels": 206
+    },
+    {
+      "char": "P",
+      "codepoint": "U+0050",
+      "id": "LAT_P",
+      "width": 19,
+      "advance": 18,
+      "ink_pixels": 189
+    },
+    {
+      "char": "Q",
+      "codepoint": "U+0051",
+      "id": "LAT_Q",
+      "width": 22,
+      "advance": 21,
+      "ink_pixels": 241
+    },
+    {
+      "char": "R",
+      "codepoint": "U+0052",
+      "id": "LAT_R",
+      "width": 20,
+      "advance": 19,
+      "ink_pixels": 240
+    },
+    {
+      "char": "S",
+      "codepoint": "U+0053",
+      "id": "LAT_S",
+      "width": 20,
+      "advance": 19,
+      "ink_pixels": 175
+    },
+    {
+      "char": "T",
+      "codepoint": "U+0054",
+      "id": "LAT_T",
+      "width": 20,
+      "advance": 19,
+      "ink_pixels": 148
+    },
+    {
+      "char": "U",
+      "codepoint": "U+0055",
+      "id": "LAT_U",
+      "width": 21,
+      "advance": 20,
+      "ink_pixels": 207
+    },
+    {
+      "char": "V",
+      "codepoint": "U+0056",
+      "id": "LAT_V",
+      "width": 20,
+      "advance": 19,
+      "ink_pixels": 161
+    },
+    {
+      "char": "W",
+      "codepoint": "U+0057",
+      "id": "LAT_W",
+      "width": 24,
+      "advance": 24,
+      "ink_pixels": 271
+    },
+    {
+      "char": "X",
+      "codepoint": "U+0058",
+      "id": "LAT_X",
+      "width": 20,
+      "advance": 19,
+      "ink_pixels": 188
+    },
+    {
+      "char": "Y",
+      "codepoint": "U+0059",
+      "id": "LAT_Y",
+      "width": 20,
+      "advance": 19,
+      "ink_pixels": 150
+    },
+    {
+      "char": "Z",
+      "codepoint": "U+005A",
+      "id": "LAT_Z",
+      "width": 20,
+      "advance": 19,
+      "ink_pixels": 173
+    },
+    {
+      "char": "a",
+      "codepoint": "U+0061",
+      "id": "LAT_a",
+      "width": 16,
+      "advance": 15,
+      "ink_pixels": 143
+    },
+    {
+      "char": "b",
+      "codepoint": "U+0062",
+      "id": "LAT_b",
+      "width": 16,
+      "advance": 15,
+      "ink_pixels": 166
+    },
+    {
+      "char": "c",
+      "codepoint": "U+0063",
+      "id": "LAT_c",
+      "width": 15,
+      "advance": 14,
+      "ink_pixels": 100
+    },
+    {
+      "char": "d",
+      "codepoint": "U+0064",
+      "id": "LAT_d",
+      "width": 16,
+      "advance": 15,
+      "ink_pixels": 166
+    },
+    {
+      "char": "e",
+      "codepoint": "U+0065",
+      "id": "LAT_e",
+      "width": 16,
+      "advance": 15,
+      "ink_pixels": 129
+    },
+    {
+      "char": "f",
+      "codepoint": "U+0066",
+      "id": "LAT_f",
+      "width": 13,
+      "advance": 12,
+      "ink_pixels": 114
+    },
+    {
+      "char": "g",
+      "codepoint": "U+0067",
+      "id": "LAT_g",
+      "width": 16,
+      "advance": 15,
+      "ink_pixels": 192
+    },
+    {
+      "char": "h",
+      "codepoint": "U+0068",
+      "id": "LAT_h",
+      "width": 17,
+      "advance": 16,
+      "ink_pixels": 180
+    },
+    {
+      "char": "i",
+      "codepoint": "U+0069",
+      "id": "LAT_i",
+      "width": 10,
+      "advance": 9,
+      "ink_pixels": 77
+    },
+    {
+      "char": "j",
+      "codepoint": "U+006A",
+      "id": "LAT_j",
+      "width": 11,
+      "advance": 10,
+      "ink_pixels": 96
+    },
+    {
+      "char": "k",
+      "codepoint": "U+006B",
+      "id": "LAT_k",
+      "width": 16,
+      "advance": 15,
+      "ink_pixels": 183
+    },
+    {
+      "char": "l",
+      "codepoint": "U+006C",
+      "id": "LAT_l",
+      "width": 10,
+      "advance": 9,
+      "ink_pixels": 85
+    },
+    {
+      "char": "m",
+      "codepoint": "U+006D",
+      "id": "LAT_m",
+      "width": 22,
+      "advance": 21,
+      "ink_pixels": 219
+    },
+    {
+      "char": "n",
+      "codepoint": "U+006E",
+      "id": "LAT_n",
+      "width": 17,
+      "advance": 16,
+      "ink_pixels": 152
+    },
+    {
+      "char": "o",
+      "codepoint": "U+006F",
+      "id": "LAT_o",
+      "width": 17,
+      "advance": 16,
+      "ink_pixels": 132
+    },
+    {
+      "char": "p",
+      "codepoint": "U+0070",
+      "id": "LAT_p",
+      "width": 16,
+      "advance": 15,
+      "ink_pixels": 165
+    },
+    {
+      "char": "q",
+      "codepoint": "U+0071",
+      "id": "LAT_q",
+      "width": 16,
+      "advance": 15,
+      "ink_pixels": 166
+    },
+    {
+      "char": "r",
+      "codepoint": "U+0072",
+      "id": "LAT_r",
+      "width": 13,
+      "advance": 12,
+      "ink_pixels": 91
+    },
+    {
+      "char": "s",
+      "codepoint": "U+0073",
+      "id": "LAT_s",
+      "width": 15,
+      "advance": 14,
+      "ink_pixels": 110
+    },
+    {
+      "char": "t",
+      "codepoint": "U+0074",
+      "id": "LAT_t",
+      "width": 13,
+      "advance": 12,
+      "ink_pixels": 89
+    },
+    {
+      "char": "u",
+      "codepoint": "U+0075",
+      "id": "LAT_u",
+      "width": 17,
+      "advance": 16,
+      "ink_pixels": 140
+    },
+    {
+      "char": "v",
+      "codepoint": "U+0076",
+      "id": "LAT_v",
+      "width": 16,
+      "advance": 15,
+      "ink_pixels": 110
+    },
+    {
+      "char": "w",
+      "codepoint": "U+0077",
+      "id": "LAT_w",
+      "width": 20,
+      "advance": 19,
+      "ink_pixels": 184
+    },
+    {
+      "char": "x",
+      "codepoint": "U+0078",
+      "id": "LAT_x",
+      "width": 16,
+      "advance": 15,
+      "ink_pixels": 136
+    },
+    {
+      "char": "y",
+      "codepoint": "U+0079",
+      "id": "LAT_y",
+      "width": 16,
+      "advance": 15,
+      "ink_pixels": 136
+    },
+    {
+      "char": "z",
+      "codepoint": "U+007A",
+      "id": "LAT_z",
+      "width": 15,
+      "advance": 14,
+      "ink_pixels": 117
+    },
+    {
+      "char": "0",
+      "codepoint": "U+0030",
+      "id": "DIG_0",
+      "width": 17,
+      "advance": 16,
+      "ink_pixels": 186
+    },
+    {
+      "char": "1",
+      "codepoint": "U+0031",
+      "id": "DIG_1",
+      "width": 17,
+      "advance": 16,
+      "ink_pixels": 124
+    },
+    {
+      "char": "2",
+      "codepoint": "U+0032",
+      "id": "DIG_2",
+      "width": 17,
+      "advance": 16,
+      "ink_pixels": 163
+    },
+    {
+      "char": "3",
+      "codepoint": "U+0033",
+      "id": "DIG_3",
+      "width": 17,
+      "advance": 16,
+      "ink_pixels": 157
+    },
+    {
+      "char": "4",
+      "codepoint": "U+0034",
+      "id": "DIG_4",
+      "width": 17,
+      "advance": 16,
+      "ink_pixels": 160
+    },
+    {
+      "char": "5",
+      "codepoint": "U+0035",
+      "id": "DIG_5",
+      "width": 17,
+      "advance": 16,
+      "ink_pixels": 151
+    },
+    {
+      "char": "6",
+      "codepoint": "U+0036",
+      "id": "DIG_6",
+      "width": 17,
+      "advance": 16,
+      "ink_pixels": 172
+    },
+    {
+      "char": "7",
+      "codepoint": "U+0037",
+      "id": "DIG_7",
+      "width": 17,
+      "advance": 16,
+      "ink_pixels": 138
+    },
+    {
+      "char": "8",
+      "codepoint": "U+0038",
+      "id": "DIG_8",
+      "width": 17,
+      "advance": 16,
+      "ink_pixels": 210
+    },
+    {
+      "char": "9",
+      "codepoint": "U+0039",
+      "id": "DIG_9",
+      "width": 17,
+      "advance": 16,
+      "ink_pixels": 172
+    },
+    {
+      "char": " ",
+      "codepoint": "U+0020",
+      "id": "SPACE",
+      "width": 8,
+      "advance": 8,
+      "ink_pixels": 0
+    },
+    {
+      "char": ".",
+      "codepoint": "U+002E",
+      "id": "PERIOD",
+      "width": 8,
+      "advance": 7,
+      "ink_pixels": 17
+    },
+    {
+      "char": ",",
+      "codepoint": "U+002C",
+      "id": "COMMA",
+      "width": 8,
+      "advance": 7,
+      "ink_pixels": 35
+    },
+    {
+      "char": ":",
+      "codepoint": "U+003A",
+      "id": "COLON",
+      "width": 8,
+      "advance": 7,
+      "ink_pixels": 32
+    },
+    {
+      "char": ";",
+      "codepoint": "U+003B",
+      "id": "SEMICOLON",
+      "width": 8,
+      "advance": 7,
+      "ink_pixels": 54
+    },
+    {
+      "char": "•",
+      "codepoint": "U+2022",
+      "id": "BULLET",
+      "width": 10,
+      "advance": 10,
+      "ink_pixels": 18
+    },
+    {
+      "char": "—",
+      "codepoint": "U+2014",
+      "id": "EM_DASH",
+      "width": 20,
+      "advance": 20,
+      "ink_pixels": 54
+    },
+    {
+      "char": "–",
+      "codepoint": "U+2013",
+      "id": "EN_DASH",
+      "width": 14,
+      "advance": 14,
+      "ink_pixels": 36
+    },
+    {
+      "char": "-",
+      "codepoint": "U+002D",
+      "id": "HYPHEN",
+      "width": 11,
+      "advance": 11,
+      "ink_pixels": 18
+    },
+    {
+      "char": "−",
+      "codepoint": "U+2212",
+      "id": "MINUS",
+      "width": 13,
+      "advance": 13,
+      "ink_pixels": 33
+    },
+    {
+      "char": "+",
+      "codepoint": "U+002B",
+      "id": "PLUS",
+      "width": 14,
+      "advance": 14,
+      "ink_pixels": 52
+    },
+    {
+      "char": "×",
+      "codepoint": "U+00D7",
+      "id": "TIMES",
+      "width": 14,
+      "advance": 14,
+      "ink_pixels": 64
+    },
+    {
+      "char": "/",
+      "codepoint": "U+002F",
+      "id": "SLASH",
+      "width": 13,
+      "advance": 13,
+      "ink_pixels": 87
+    },
+    {
+      "char": "!",
+      "codepoint": "U+0021",
+      "id": "EXCLAM",
+      "width": 10,
+      "advance": 9,
+      "ink_pixels": 73
+    },
+    {
+      "char": "?",
+      "codepoint": "U+003F",
+      "id": "QUESTION",
+      "width": 15,
+      "advance": 14,
+      "ink_pixels": 111
+    },
+    {
+      "char": "(",
+      "codepoint": "U+0028",
+      "id": "LPAREN",
+      "width": 11,
+      "advance": 10,
+      "ink_pixels": 110
+    },
+    {
+      "char": ")",
+      "codepoint": "U+0029",
+      "id": "RPAREN",
+      "width": 11,
+      "advance": 10,
+      "ink_pixels": 110
+    },
+    {
+      "char": "«",
+      "codepoint": "U+00AB",
+      "id": "LGUILLEMET",
+      "width": 15,
+      "advance": 15,
+      "ink_pixels": 89
+    },
+    {
+      "char": "»",
+      "codepoint": "U+00BB",
+      "id": "RGUILLEMET",
+      "width": 15,
+      "advance": 15,
+      "ink_pixels": 91
+    },
+    {
+      "char": "#",
+      "codepoint": "U+0023",
+      "id": "HASH",
+      "width": 17,
+      "advance": 16,
+      "ink_pixels": 170
+    },
+    {
+      "char": "'",
+      "codepoint": "U+0027",
+      "id": "APOS",
+      "width": 7,
+      "advance": 7,
+      "ink_pixels": 24
+    },
+    {
+      "char": "\"",
+      "codepoint": "U+0022",
+      "id": "QUOTE",
+      "width": 12,
+      "advance": 11,
+      "ink_pixels": 37
+    },
+    {
+      "char": "%",
+      "codepoint": "U+0025",
+      "id": "PERCENT",
+      "width": 20,
+      "advance": 19,
+      "ink_pixels": 184
+    },
+    {
+      "char": "№",
+      "codepoint": "U+2116",
+      "id": "NUMERO",
+      "width": 24,
+      "advance": 23,
+      "ink_pixels": 302
+    }
+  ],
+  "kerning": [
+    {
+      "left": "A",
+      "right": "T",
+      "left_cp": "U+0041",
+      "right_cp": "U+0054",
+      "delta": -2.0
+    },
+    {
+      "left": "A",
+      "right": "V",
+      "left_cp": "U+0041",
+      "right_cp": "U+0056",
+      "delta": -2.2
+    },
+    {
+      "left": "A",
+      "right": "W",
+      "left_cp": "U+0041",
+      "right_cp": "U+0057",
+      "delta": -1.6
+    },
+    {
+      "left": "A",
+      "right": "Y",
+      "left_cp": "U+0041",
+      "right_cp": "U+0059",
+      "delta": -2.0
+    },
+    {
+      "left": "F",
+      "right": "A",
+      "left_cp": "U+0046",
+      "right_cp": "U+0041",
+      "delta": -1.8
+    },
+    {
+      "left": "G",
+      "right": "E",
+      "left_cp": "U+0047",
+      "right_cp": "U+0045",
+      "delta": -0.4
+    },
+    {
+      "left": "L",
+      "right": "T",
+      "left_cp": "U+004C",
+      "right_cp": "U+0054",
+      "delta": -2.0
+    },
+    {
+      "left": "L",
+      "right": "V",
+      "left_cp": "U+004C",
+      "right_cp": "U+0056",
+      "delta": -1.8
+    },
+    {
+      "left": "L",
+      "right": "Y",
+      "left_cp": "U+004C",
+      "right_cp": "U+0059",
+      "delta": -2.0
+    },
+    {
+      "left": "N",
+      "right": "E",
+      "left_cp": "U+004E",
+      "right_cp": "U+0045",
+      "delta": -0.2
+    },
+    {
+      "left": "O",
+      "right": "J",
+      "left_cp": "U+004F",
+      "right_cp": "U+004A",
+      "delta": -0.5
+    },
+    {
+      "left": "P",
+      "right": "A",
+      "left_cp": "U+0050",
+      "right_cp": "U+0041",
+      "delta": -1.8
+    },
+    {
+      "left": "P",
+      "right": "R",
+      "left_cp": "U+0050",
+      "right_cp": "U+0052",
+      "delta": -0.5
+    },
+    {
+      "left": "R",
+      "right": "O",
+      "left_cp": "U+0052",
+      "right_cp": "U+004F",
+      "delta": -0.8
+    },
+    {
+      "left": "S",
+      "right": "I",
+      "left_cp": "U+0053",
+      "right_cp": "U+0049",
+      "delta": -0.3
+    },
+    {
+      "left": "T",
+      "right": "A",
+      "left_cp": "U+0054",
+      "right_cp": "U+0041",
+      "delta": -2.2
+    },
+    {
+      "left": "T",
+      "right": "a",
+      "left_cp": "U+0054",
+      "right_cp": "U+0061",
+      "delta": -1.6
+    },
+    {
+      "left": "T",
+      "right": "e",
+      "left_cp": "U+0054",
+      "right_cp": "U+0065",
+      "delta": -1.6
+    },
+    {
+      "left": "T",
+      "right": "o",
+      "left_cp": "U+0054",
+      "right_cp": "U+006F",
+      "delta": -1.6
+    },
+    {
+      "left": "V",
+      "right": "A",
+      "left_cp": "U+0056",
+      "right_cp": "U+0041",
+      "delta": -2.2
+    },
+    {
+      "left": "V",
+      "right": "o",
+      "left_cp": "U+0056",
+      "right_cp": "U+006F",
+      "delta": -1.4
+    },
+    {
+      "left": "W",
+      "right": "A",
+      "left_cp": "U+0057",
+      "right_cp": "U+0041",
+      "delta": -1.6
+    },
+    {
+      "left": "W",
+      "right": "o",
+      "left_cp": "U+0057",
+      "right_cp": "U+006F",
+      "delta": -1.2
+    },
+    {
+      "left": "Y",
+      "right": "A",
+      "left_cp": "U+0059",
+      "right_cp": "U+0041",
+      "delta": -2.0
+    },
+    {
+      "left": "«",
+      "right": "А",
+      "left_cp": "U+00AB",
+      "right_cp": "U+0410",
+      "delta": -1.0
+    },
+    {
+      "left": "«",
+      "right": "З",
+      "left_cp": "U+00AB",
+      "right_cp": "U+0417",
+      "delta": -0.6
+    },
+    {
+      "left": "А",
+      "right": "»",
+      "left_cp": "U+0410",
+      "right_cp": "U+00BB",
+      "delta": -1.0
+    },
+    {
+      "left": "А",
+      "right": "Л",
+      "left_cp": "U+0410",
+      "right_cp": "U+041B",
+      "delta": -1.2
+    },
+    {
+      "left": "А",
+      "right": "О",
+      "left_cp": "U+0410",
+      "right_cp": "U+041E",
+      "delta": -1.0
+    },
+    {
+      "left": "А",
+      "right": "Т",
+      "left_cp": "U+0410",
+      "right_cp": "U+0422",
+      "delta": -2.0
+    },
+    {
+      "left": "А",
+      "right": "У",
+      "left_cp": "U+0410",
+      "right_cp": "U+0423",
+      "delta": -1.8
+    },
+    {
+      "left": "Б",
+      "right": "у",
+      "left_cp": "U+0411",
+      "right_cp": "U+0443",
+      "delta": -0.6
+    },
+    {
+      "left": "В",
+      "right": "А",
+      "left_cp": "U+0412",
+      "right_cp": "U+0410",
+      "delta": -1.0
+    },
+    {
+      "left": "Г",
+      "right": "А",
+      "left_cp": "U+0413",
+      "right_cp": "U+0410",
+      "delta": -2.0
+    },
+    {
+      "left": "Г",
+      "right": "О",
+      "left_cp": "U+0413",
+      "right_cp": "U+041E",
+      "delta": -1.4
+    },
+    {
+      "left": "Г",
+      "right": "а",
+      "left_cp": "U+0413",
+      "right_cp": "U+0430",
+      "delta": -1.8
+    },
+    {
+      "left": "Г",
+      "right": "д",
+      "left_cp": "U+0413",
+      "right_cp": "U+0434",
+      "delta": -1.4
+    },
+    {
+      "left": "Г",
+      "right": "е",
+      "left_cp": "U+0413",
+      "right_cp": "U+0435",
+      "delta": -1.5
+    },
+    {
+      "left": "Г",
+      "right": "л",
+      "left_cp": "U+0413",
+      "right_cp": "U+043B",
+      "delta": -1.6
+    },
+    {
+      "left": "Г",
+      "right": "о",
+      "left_cp": "U+0413",
+      "right_cp": "U+043E",
+      "delta": -1.6
+    },
+    {
+      "left": "Г",
+      "right": "ё",
+      "left_cp": "U+0413",
+      "right_cp": "U+0451",
+      "delta": -1.5
+    },
+    {
+      "left": "Д",
+      "right": "А",
+      "left_cp": "U+0414",
+      "right_cp": "U+0410",
+      "delta": -1.0
+    },
+    {
+      "left": "Д",
+      "right": "О",
+      "left_cp": "U+0414",
+      "right_cp": "U+041E",
+      "delta": -0.6
+    },
+    {
+      "left": "Ж",
+      "right": "А",
+      "left_cp": "U+0416",
+      "right_cp": "U+0410",
+      "delta": -0.8
+    },
+    {
+      "left": "К",
+      "right": "О",
+      "left_cp": "U+041A",
+      "right_cp": "U+041E",
+      "delta": -1.0
+    },
+    {
+      "left": "К",
+      "right": "а",
+      "left_cp": "U+041A",
+      "right_cp": "U+0430",
+      "delta": -0.8
+    },
+    {
+      "left": "К",
+      "right": "о",
+      "left_cp": "U+041A",
+      "right_cp": "U+043E",
+      "delta": -1.0
+    },
+    {
+      "left": "Л",
+      "right": "А",
+      "left_cp": "U+041B",
+      "right_cp": "U+0410",
+      "delta": -0.8
+    },
+    {
+      "left": "О",
+      "right": "А",
+      "left_cp": "U+041E",
+      "right_cp": "U+0410",
+      "delta": -1.0
+    },
+    {
+      "left": "Р",
+      "right": "А",
+      "left_cp": "U+0420",
+      "right_cp": "U+0410",
+      "delta": -1.8
+    },
+    {
+      "left": "Р",
+      "right": "а",
+      "left_cp": "U+0420",
+      "right_cp": "U+0430",
+      "delta": -1.4
+    },
+    {
+      "left": "Р",
+      "right": "е",
+      "left_cp": "U+0420",
+      "right_cp": "U+0435",
+      "delta": -1.0
+    },
+    {
+      "left": "Р",
+      "right": "о",
+      "left_cp": "U+0420",
+      "right_cp": "U+043E",
+      "delta": -1.0
+    },
+    {
+      "left": "С",
+      "right": "в",
+      "left_cp": "U+0421",
+      "right_cp": "U+0432",
+      "delta": -0.4
+    },
+    {
+      "left": "Т",
+      "right": "А",
+      "left_cp": "U+0422",
+      "right_cp": "U+0410",
+      "delta": -2.0
+    },
+    {
+      "left": "Т",
+      "right": "а",
+      "left_cp": "U+0422",
+      "right_cp": "U+0430",
+      "delta": -1.8
+    },
+    {
+      "left": "Т",
+      "right": "е",
+      "left_cp": "U+0422",
+      "right_cp": "U+0435",
+      "delta": -1.6
+    },
+    {
+      "left": "Т",
+      "right": "л",
+      "left_cp": "U+0422",
+      "right_cp": "U+043B",
+      "delta": -1.6
+    },
+    {
+      "left": "Т",
+      "right": "о",
+      "left_cp": "U+0422",
+      "right_cp": "U+043E",
+      "delta": -1.8
+    },
+    {
+      "left": "Т",
+      "right": "р",
+      "left_cp": "U+0422",
+      "right_cp": "U+0440",
+      "delta": -1.4
+    },
+    {
+      "left": "Т",
+      "right": "у",
+      "left_cp": "U+0422",
+      "right_cp": "U+0443",
+      "delta": -1.4
+    },
+    {
+      "left": "Т",
+      "right": "ё",
+      "left_cp": "U+0422",
+      "right_cp": "U+0451",
+      "delta": -1.6
+    },
+    {
+      "left": "У",
+      "right": "А",
+      "left_cp": "U+0423",
+      "right_cp": "U+0410",
+      "delta": -2.0
+    },
+    {
+      "left": "У",
+      "right": "а",
+      "left_cp": "U+0423",
+      "right_cp": "U+0430",
+      "delta": -1.6
+    },
+    {
+      "left": "У",
+      "right": "е",
+      "left_cp": "U+0423",
+      "right_cp": "U+0435",
+      "delta": -1.4
+    },
+    {
+      "left": "У",
+      "right": "о",
+      "left_cp": "U+0423",
+      "right_cp": "U+043E",
+      "delta": -1.4
+    },
+    {
+      "left": "г",
+      "right": "а",
+      "left_cp": "U+0433",
+      "right_cp": "U+0430",
+      "delta": -1.2
+    },
+    {
+      "left": "г",
+      "right": "е",
+      "left_cp": "U+0433",
+      "right_cp": "U+0435",
+      "delta": -1.0
+    },
+    {
+      "left": "г",
+      "right": "о",
+      "left_cp": "U+0433",
+      "right_cp": "U+043E",
+      "delta": -1.2
+    },
+    {
+      "left": "р",
+      "right": "а",
+      "left_cp": "U+0440",
+      "right_cp": "U+0430",
+      "delta": -0.8
+    },
+    {
+      "left": "т",
+      "right": "а",
+      "left_cp": "U+0442",
+      "right_cp": "U+0430",
+      "delta": -1.2
+    },
+    {
+      "left": "т",
+      "right": "е",
+      "left_cp": "U+0442",
+      "right_cp": "U+0435",
+      "delta": -1.0
+    },
+    {
+      "left": "т",
+      "right": "о",
+      "left_cp": "U+0442",
+      "right_cp": "U+043E",
+      "delta": -1.2
+    },
+    {
+      "left": "у",
+      "right": "а",
+      "left_cp": "U+0443",
+      "right_cp": "U+0430",
+      "delta": -0.8
+    }
+  ]
+}

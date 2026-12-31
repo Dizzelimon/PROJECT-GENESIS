@@ -13,24 +13,43 @@ namespace Genesis
             int n = m.points.Count;
             var v = new Vector3[n];
             var c = new Color32[n];
+            var uv0 = new Vector4[n];
             var indices = new int[n / 4 * 6];
             for (int i = 0; i < n; i++)
             {
                 var p = m.points[i];
                 v[i] = new Vector3(p.x, p.y, p.z);
                 c[i] = new Color32((byte)(p.rgb >> 16), (byte)(p.rgb >> 8), (byte)p.rgb, p.surface);
+                float ao = p.ao == 0 ? 1f : p.ao / 255f;
+                float fx = p.flow == 0 ? 0f : ((p.flow & 15) - 8) / 7f;
+                float fz = p.flow == 0 ? 0f : (((p.flow >> 4) & 15) - 8) / 7f;
+                uv0[i] = new Vector4(ao, p.mat, fx, fz);
             }
             for (int i = 0, j = 0; i < n; i += 4)
             {
-                indices[j++] = i;
-                indices[j++] = i + 1;
-                indices[j++] = i + 2;
-                indices[j++] = i;
-                indices[j++] = i + 2;
-                indices[j++] = i + 3;
+                // Flip quad diagonal when opposing AO sum favors 1-3 to eliminate voxel AO diagonal creases.
+                if (uv0[i].x + uv0[i + 2].x < uv0[i + 1].x + uv0[i + 3].x)
+                {
+                    indices[j++] = i + 1;
+                    indices[j++] = i + 2;
+                    indices[j++] = i + 3;
+                    indices[j++] = i + 1;
+                    indices[j++] = i + 3;
+                    indices[j++] = i;
+                }
+                else
+                {
+                    indices[j++] = i;
+                    indices[j++] = i + 1;
+                    indices[j++] = i + 2;
+                    indices[j++] = i;
+                    indices[j++] = i + 2;
+                    indices[j++] = i + 3;
+                }
             }
             mesh.vertices = v;
             mesh.colors32 = c;
+            mesh.SetUVs(0, uv0);
             mesh.triangles = indices;
             mesh.RecalculateNormals();
             mesh.RecalculateBounds();
@@ -61,20 +80,23 @@ namespace Genesis
         public readonly Camera eye;
         readonly Light sun;
         readonly Atmosphere air;
+        readonly Art03MaterialAtlas materialAtlas;
+        readonly Art03Lighting lighting;
         readonly Atlas map;
         readonly Lens lens;
         readonly Dictionary<Cell, Edit> edits;
         public Cell origin;
         float elevation, range;
+
         public WorldView(World w, Dictionary<Cell, Edit> edits)
         {
             map = new Atlas(w.seed);
             lens = w.camera;
             this.edits = edits;
-            var template = Resources.Load<Material>("InstancedClay");
-            solid = template ? new Material(template) : new Material(Resources.Load<Shader>("Clay"));
-            solid.enableInstancing = true;
-            water = new Material(Resources.Load<Shader>("Stream"));
+            materialAtlas = new Art03MaterialAtlas();
+            lighting = new Art03Lighting();
+            solid = Art03MaterialAtlas.CreateSolidMaterial(materialAtlas);
+            water = Art03MaterialAtlas.CreateWaterMaterial();
             eye = new GameObject("Observer").AddComponent<Camera>();
             eye.clearFlags = CameraClearFlags.SolidColor;
             eye.fieldOfView = 44;
@@ -89,6 +111,7 @@ namespace Genesis
             range = lens.zoom;
             elevation = map.Read(new Cell((int)lens.x, (int)lens.z), edits).y * Atlas.Rise;
         }
+
         public float Height(Cell at) => map.Read(at, edits).y * Atlas.Rise;
         public Vector3 Local(double x, double z, float y) => new Vector3((float)(x - origin.x), y, (float)(z - origin.z));
         Vector3 previousMouse;
@@ -123,6 +146,7 @@ namespace Genesis
             }
             return x != 0 || z != 0 || lens.zoom != before;
         }
+
         public void Frame(int minute, int radius, float dt, PresentationFrame frame, float motion, int quality)
         {
             lens.x = Math.Max(-900000000, Math.Min(900000000, lens.x));
@@ -136,7 +160,6 @@ namespace Genesis
                     kv.Value.transform.position = Corner(kv.Key);
             }
             grid.Pump(center, radius, Prepare, Show, Unload);
-            sun.shadows = quality == 0 ? LightShadows.None : quality == 1 ? LightShadows.Hard : LightShadows.Soft;
             float f = 1 - Mathf.Exp(-dt * 12);
             var t = map.Read(pos, edits);
             elevation = Mathf.Lerp(elevation, Math.Max(t.y, t.water) * Atlas.Rise + .72f, f);
@@ -157,20 +180,13 @@ namespace Genesis
                 if (rise > 0) cp.y += rise / u;
             }
             eye.transform.SetPositionAndRotation(cp, Quaternion.LookRotation(target - cp));
-            float phase = (minute % 1440 - 360) * Mathf.PI / 720;
-            float day = Mathf.SmoothStep(0, 1, Mathf.Clamp01((Mathf.Sin(phase) + .16f) * 2.1f));
-            sun.transform.rotation = Quaternion.Euler(16 + Mathf.Abs(Mathf.Sin(phase)) * 48, phase * Mathf.Rad2Deg - 52, 0);
+
+            // Keep material atlas bound even after any preview/reload, update atmosphere & 24h lighting cleanly.
+            materialAtlas.Apply(solid);
             air.Frame(frame, t, target, motion, quality);
-            float twilight = Mathf.Pow(1 - Mathf.Abs(Mathf.Sin(phase)), 5);
-            sun.intensity = (.44f + day * .82f) * (1 - .41f * air.Cloud);
-            sun.color = Color.Lerp(new Color(.49f, .65f, 1), new Color(1, .79f + .18f * day, .6f + .28f * day), day);
-            eye.backgroundColor = Color.Lerp(new Color(.105f, .16f, .26f), new Color(.75f, .86f, .91f), day);
-            sun.color = Color.Lerp(sun.color, new Color(1, .53f, .29f), twilight);
-            eye.backgroundColor = Color.Lerp(eye.backgroundColor, new Color(.97f, .58f, .39f), twilight);
-            eye.backgroundColor = Color.Lerp(eye.backgroundColor, new Color(.51f, .59f, .67f) * (.36f + day * .64f), air.Cloud);
-            Shader.SetGlobalColor("_Haze", QualitySettings.activeColorSpace == ColorSpace.Linear ? eye.backgroundColor.linear : eye.backgroundColor);
-            Shader.SetGlobalVector("_Focus", new Vector4(target.x, target.z, radius * Atlas.Size, day));
+            lighting.Frame(sun, eye, minute, radius, range, target, elevation, frame, air, quality, origin);
         }
+
         Func<LandMesh> Prepare(Cell id, bool far)
         {
             Dictionary<Cell, Edit> snapshot = null;
@@ -186,7 +202,9 @@ namespace Genesis
             var generator = map;
             return () => new LandMesh(new Patch(generator, id, snapshot), far);
         }
+
         Vector3 Corner(Cell key) => Local(key.x * Atlas.Size, key.z * Atlas.Size, 0);
+
         public GameObject Draw(string name, Voxels m, Material material, Vector3 position, Transform parent = null)
         {
             var go = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
@@ -196,6 +214,7 @@ namespace Genesis
             go.GetComponent<MeshRenderer>().sharedMaterial = material;
             return go;
         }
+
         void Show(Cell key, LandMesh data)
         {
             Unload(key);
@@ -207,6 +226,7 @@ namespace Genesis
             if (data.water.points.Count > 0)
                 Draw("Water", data.water, water, Vector3.zero, go.transform);
         }
+
         public static void Release(GameObject go)
         {
             if (!go)
@@ -215,6 +235,7 @@ namespace Genesis
                 UnityEngine.Object.Destroy(filter.sharedMesh);
             UnityEngine.Object.Destroy(go);
         }
+
         void Unload(Cell key)
         {
             fauna.Remove(key);
@@ -226,11 +247,13 @@ namespace Genesis
                 chunks.Remove(key);
             }
         }
+
         public void Dispose()
         {
             foreach (var go in chunks.Values)
                 Release(go);
             air.Dispose();
+            materialAtlas.Dispose();
             if (chart) UnityEngine.Object.Destroy(chart);
             if (eye) UnityEngine.Object.Destroy(eye.gameObject);
             if (sun) UnityEngine.Object.Destroy(sun.gameObject);

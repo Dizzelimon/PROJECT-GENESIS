@@ -1,0 +1,41 @@
+PROJECT GENESIS 0.3.0 — Art03 Procedural Material Atlas Specification
+=====================================================================
+
+Runtime GPU Resources (generated reproducibly by Assets/View/Art03/Art03MaterialAtlas.cs):
+1. _Art03Albedo : Texture2DArray (256 x 256 x 16 slices, RGBA32, sRGB, full mip chain, Trilinear, Aniso 8, Repeat)
+   - Stores linear micro-albedo multiplier scaled by 0.5 and sRGB-encoded (neutral 1.0x = linear 0.50 = sRGB ~188).
+   - Shader decodes via hardware sRGB fetch and multiplies by 2.0 so details both darken crevices and brighten highlights.
+   - Mean linear multiplier per slice stays ~1.0 to preserve artist-authored voxel vertex colors.
+2. _Art03Mask   : Texture2DArray (256 x 256 x 16 slices, RGBA32, Linear/non-sRGB, full mip chain, Trilinear, Aniso 8, Repeat)
+   - R = Smoothness (0.0 matte .. 1.0 glossy)
+   - G = Metallic   (0.0 dielectric .. 1.0 bare metal; active on MatCopper worn seams/edges and MatMetal)
+   - B = Micro-Height / Cavity Relief (0.0 deep mortar/seam .. 0.5 neutral .. 1.0 raised crest; drives micro-AO & normal bump)
+   - A = Puddle / Wetness Accumulation Mask (0.0 convex water-shedding ridge .. 1.0 concave basin pooling rain)
+
+Mip-Bleed & Tiling Strategy:
+- Texture2DArray assigns each of the 16 materials to its own isolated slice with native Repeat wrapping.
+- Cross-material mip bleeding is mathematically 0.0% at every mip level (mip 0..8).
+- All procedural generators use strict integer-periodic domain hashing and wrap-around SDFs (seamless 4x4 tiling).
+- Offline 4x4 padded atlas exports (256px cell + 16px wrap gutter = 288px cell, 1152x1152 total) are provided in the Reference Pack for inspection alongside mip-bleed comparison sheets.
+
+Object-Space Triplanar Mapping & Texel Density (divisors of Atlas.Size = 24):
+- Slice 00 MatDefault : scale 0.50 (2.0m tile, 128 texels/u) - subtle clay micro-grain
+- Slice 01 MatPlaster : scale 0.50 (2.0m tile, 128 texels/u) - hand-troweled lime stucco
+- Slice 02 MatWood    : scale 1.00 (1.0m tile, 256 texels/u) - directional oak/pine planks (respects uv0.zw grain axis)
+- Slice 03 MatTimber  : scale 1.00 (1.0m tile, 256 texels/u) - heavy hewn structural timber beams (respects uv0.zw)
+- Slice 04 MatStone   : scale 0.50 (2.0m tile, 128 texels/u) - coursed ashlar/river masonry with mortar cavity
+- Slice 05 MatTile    : scale 1.00 (1.0m tile, 256 texels/u) - scalloped overlapping terracotta roof tiles
+- Slice 06 MatCopper  : scale 0.50 (2.0m tile, 128 texels/u) - verdigris copper patina vs bright metallic worn seams
+- Slice 07 MatStraw   : scale 1.00 (1.0m tile, 256 texels/u) - directional golden thatch & wheat sheaf fibers
+- Slice 08 MatFabric  : scale 2.00 (0.5m tile, 512 texels/u) - woven linen/wool twill weave & subtle folds
+- Slice 09 MatSoil    : scale 0.50 (2.0m tile, 128 texels/u) - calm organic loam & meadow turf stipple
+- Slice 10 MatCobble  : scale 0.50 (2.0m tile, 128 texels/u) - rounded village cobblestones with puddle channels
+- Slice 11 MatBark    : scale 1.00 (1.0m tile, 256 texels/u) - vertical fibrous tree bark furrows
+- Slice 12 MatFoliage : scale 1.00 (1.0m tile, 256 texels/u) - layered leaf cluster stipple
+- Slice 13 MatSkin    : scale 1.00 (1.0m tile, 256 texels/u) - clean stylized smooth villager skin
+- Slice 14 MatMetal   : scale 1.00 (1.0m tile, 256 texels/u) - hammered iron/brass hardware (high metallic G)
+- Slice 15 MatGlass   : scale 1.00 (1.0m tile, 256 texels/u) - leaded multipane window & lantern glass
+
+Chunk-Seam & Origin-Shift Invariance:
+- Because Atlas.Size = 24 is an exact integer multiple of 1, 2, 4, 6, 8, 12, 24, object-space triplanar coordinates stitch seamlessly across every terrain chunk boundary, stay locked to moving actors/wheels with zero swimming, and never lose float precision at extreme world coordinates.
+- Large-scale puddle variation and water ripples use (worldPos.xz + _WorldOrigin.xz) where _WorldOrigin = origin mod 256.
