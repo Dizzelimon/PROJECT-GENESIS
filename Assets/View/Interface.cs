@@ -213,11 +213,11 @@ namespace Genesis
             Landscape(dioRect.x + 6f, dioRect.y + 6f, dioRect.width - 12f, dioRect.height - 12f);
 
             // Framed Controls & Shortcuts Footer
-            var hintRect = new Rect(left + 4f, y + 422f, leftW - 8f, 108f);
+            var hintRect = new Rect(left + 4f, y + 422f, leftW - 8f, 124f);
             Art03Chrome.DrawFramedPanel(hintRect, false, false, 0.88f);
             Text(hintRect.x + 14f, hintRect.y + 10f, hintRect.width - 28f, 54f, ru["controls"], small, Art03Chrome.Sage);
             Art03Chrome.DrawDivider(hintRect.x + 14f, hintRect.y + 68f, hintRect.width - 28f, 0.45f);
-            Text(hintRect.x + 14f, hintRect.y + 73f, hintRect.width - 28f, 28f, ru["observer"], small, Art03Chrome.Mint);
+            Text(hintRect.x + 14f, hintRect.y + 73f, hintRect.width - 28f, 42f, ru["observer"], small, Art03Chrome.Mint);
 
             // Right Action Card (Brass Double-Framed with Golden Wheat Crest)
             var panelRect = new Rect(cardX, y, cardW, cardH);
