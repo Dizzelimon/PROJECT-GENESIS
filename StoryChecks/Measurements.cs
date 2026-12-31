@@ -12,6 +12,7 @@ static partial class Program
         if (mode == "quick" || mode == "replay")
         {
             Privacy();
+            AdditionalCases();
             Replay(mode == "replay");
         }
         if (mode == "sweep")
@@ -45,7 +46,10 @@ static partial class Program
               !merchant.Recent().Any(p => p.kind == "rumor") &&
               speaker.Thread(r.chain).Any(p => p.kind == "rumor"), "visibility");
         Check(!all.Recent().Any(x => x.cause == r.id), "leaked edge");
-        var decision = w.story03.pages.First(p => p.kind == "choice");
+        Check(merchant.Knowledge().Length == 0 && speaker.Knowledge().Length == 1 &&
+            all.Knowledge().Length == 0 && all.Factions("s/1").Length > 0 &&
+            merchant.Commitments().Any(x => x.links.Contains("c/2")), "personal knowledge");
+        var decision = w.story03.pages.First(p => p.kind == "choice" && p.family == "cargo");
         Check(all.Decisions(decision.id).Length == 3 && all.Borders().Length == 2 &&
             all.Members().Length == 20 && all.Houses().Length > 0 && all.Diplomacy().Length == 1 &&
             all.Pretenders("s/1").Length > 0 && all.Thrones().Length == 2 && all.Peace().Length > 0, "UI rows");
@@ -135,6 +139,11 @@ static partial class Program
             }
         }
         sw.Stop();
+        if (seed == 7841)
+        {
+            Check(reasons.GetValueOrDefault("master") <= years + 1, "mentor flood");
+            Check(reasons.Count >= 5 && printed == 5, "limited narrative variety");
+        }
         samples.Sort();
         int size = Save.Encode(sim.w).Length;
         var s = sim.w.story03;

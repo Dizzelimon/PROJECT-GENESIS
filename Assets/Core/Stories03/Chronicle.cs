@@ -88,9 +88,35 @@ namespace Genesis
             .Select(v => new StoryRow03(world, v.id, world.minute, "person",
                 v.name + (v.epithet == "" ? "" : " «" + v.epithet + "»") + " · " + Status(v.status) +
                 (v.id == viewer ? " · " + Goal(v.ambition) : ""), "fact", v.town, new[] { v.house })).ToArray();
+        public StoryRow03[] Knowledge()
+        {
+            if (viewer == "") return Array.Empty<StoryRow03>();
+            return book.secrets.SelectMany(s => s.know.Where(k => k.who == viewer).Select(k =>
+            {
+                string detail = k.version == s.claim ? s.claim : k.version == "cleared" ? "Обвинение опровергнуто." :
+                    k.version == "frost" ? "Груз погиб от мороза." : k.version == "storm" ? "Груз потерян в бурю." :
+                    k.version == "flood" ? "Груз смыло водой." : "Обстоятельства утраты требуют проверки.";
+                return new StoryRow03(world, "knowledge/" + s.fact + "/" + viewer, k.minute, "evidence",
+                    detail + " Уверенность " + k.confidence + "/100.", k.version == s.claim ? "rumor" : "testimony",
+                    book.pages.FirstOrDefault(x => x.chain == s.fact)?.town ?? "", new[] { k.from, viewer }, s.fact);
+            })).ToArray();
+        }
+        public StoryRow03[] Commitments()
+        {
+            var v = book.voices.Find(x => x.id == viewer);
+            if (v == null) return Array.Empty<StoryRow03>();
+            return v.ties.Select(t => new StoryRow03(world, "tie/" + v.id + "/" + t.with, world.minute, "bond",
+                $"Доверие {t.trust}, страх {t.fear}, обида {t.spite}, долг {t.debt}. " + t.promise,
+                "private", v.town, new[] { v.id, t.with }, cause: PublicEdge(t.reason))).ToArray();
+        }
         public StoryRow03[] Houses() => book.houses.Select(h => new StoryRow03(world, h.id, world.minute, "house",
             $"Дом {h.name} · {Goal(h.interest)} · влияние {h.prestige}, союзы {h.allies}, долги {h.debts}, обиды {h.grudges}",
             "fact", "", new[] { h.founder, h.branchOf }.Concat(h.archives.Select(id => "event/" + id)))).ToArray();
+        public StoryRow03[] Factions(string state) => book.states.Where(s => s.id == state && !s.retired)
+            .SelectMany(s => s.claims.GroupBy(c => c.party).Select(f => new StoryRow03(world,
+                "party/" + s.id + "/" + f.Key, world.minute, "party",
+                Goal(f.Key) + " · суммарная поддержка " + f.Sum(x => x.support), "estimate",
+                s.capital, f.Select(x => x.person)))).ToArray();
         public StoryRow03[] Pretenders(string state) => book.states.Where(s => s.id == state && !s.retired)
             .SelectMany(s => s.claims.Select(c => new StoryRow03(world, "claim/" + s.id + "/" + c.person,
                 world.minute, "claim", Name(c.person) + " · " + Goal(c.party) + " · поддержка " + c.support,

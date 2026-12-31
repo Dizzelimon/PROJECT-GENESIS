@@ -16,6 +16,9 @@ static partial class Program
             foreach (var p in w.people.Where(q => q.home == i)) p.home = h.id;
             w.people[i - 1].id = i;
         }
+        // The second claimant is an ambitious, disgruntled adult in this fixture.
+        w.Citizen(5).mood = 25;
+        w.Citizen(5).bonds.Add(new Bond { id = 1, affinity = -20 });
         return w;
     }
     static Signal03 Fact(World w, string kind, string actor, string town, string key = "", long amount = 0, string target = "")
@@ -101,7 +104,7 @@ static partial class Program
                 Check(secret.know.All(k => k.version != secret.claim), "unrefuted");
             }
             if (end == "relief")
-                Check(b.voices.Find(x => x.id == "p/3").Bond("c/2").debt == 12, "reciprocity");
+                Check(b.relations.Single().debt == 12 && b.voices.Find(x => x.id == "p/3").Bond("c/2").debt == 12, "reciprocity");
             Check(f.loads <= 1 && pages.Count(p => p.kind == "Completed") <= 1, "duplicate");
             if (!f.witness) Check(b.secrets[0].verdict == "unproven", "no evidence");
             if (verbose && resume)

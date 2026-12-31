@@ -48,7 +48,11 @@ namespace Genesis
                 var loss = book.pending.Find(a => a.family == "cargo" && a.town == m.place);
                 if (loss != null)
                 {
-                    Page(loss, "shortage", "В городе " + Name(m.place) + " не хватает продовольствия.", m.id);
+                    if (loss.obstacle != "shortage")
+                    {
+                        loss.obstacle = "shortage";
+                        Page(loss, "shortage", "В городе " + Name(m.place) + " не хватает продовольствия.", m.id).related = m.cause;
+                    }
                     return;
                 }
             }
@@ -86,13 +90,15 @@ namespace Genesis
 
         void Lost(Signal03 m)
         {
-            string lead = Ready(m.actor) ? m.actor : Candidate(m.place);
-            string witness = m.participants.FirstOrDefault(k => k != lead && Ready(k)) ?? "";
+            if (!towns.ContainsKey(m.place)) { Warn("no town for loss " + m.id); return; }
+            string lead = Ready(m.actor) && voices[m.actor].town == m.place ? m.actor : Candidate(m.place);
+            string witness = m.participants.FirstOrDefault(k => k != lead && Ready(k) && voices[k].town == m.place) ?? "";
             var a = new Thread03 { chain = m.chain == 0 ? m.id : m.chain, last = m.cause, start = Now,
                 due = Now + 60, expires = Now + 2880, family = "cargo", town = m.place,
                 lead = lead, witness = witness, quantity = Math.Max(1, m.amount) };
             a.judge = Candidate(m.place, lead, witness);
-            Page(a, "TradeLost", Name(m.place) + " теряет груз в пути. Недостача — " + m.amount + ".", m.id);
+            string loss = rules?.For("TradeLost", 0)?[4] ?? "В пути пропал груз.";
+            Page(a, "TradeLost", Name(m.place) + " · " + loss + " Недостача — " + m.amount + ".", m.id);
             var prior = book.pending.Find(x => x.town == a.town && x.family == "cargo");
             if (prior != null)
             {
@@ -124,7 +130,7 @@ namespace Genesis
         {
             if (!Ready(a.judge)) a.judge = Candidate(a.town, a.lead, a.witness);
             if (a.judge == "") { Finish(a, "vacant", "Разбирательство осталось без судьи."); return; }
-            var s = book.secrets.Find(x => x.fact == a.chain);
+            var s = book.secrets.FindLast(x => x.fact == a.chain);
             if (a.stage == 0)
             {
                 var hearing = Page(a, "hearing", Name(a.judge) + " созывает совет. " +
@@ -159,6 +165,12 @@ namespace Genesis
             if (pick == "help")
             {
                 a.ally = road.Other(a.town);
+                a.route = road.id;
+                if (!CanAsk(a, towns[a.ally], road))
+                {
+                    Finish(a, "refused", Name(a.ally) + " не разрешает выделить припасы. Груз остался на месте.");
+                    return;
+                }
                 long quantity = Math.Min(a.quantity, towns[a.ally].food - towns[a.ally].people);
                 a.expires = Now + 2880 + road.minutes * 2;
                 Send(a, "Transfer", a.ally, a.town, "food", quantity,

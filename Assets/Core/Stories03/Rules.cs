@@ -58,8 +58,11 @@ namespace Genesis
             if (!families.ContainsKey("cargo") || seen.Count != paths.Count || ends.Count != endings.Count)
                 throw new InvalidDataException("Потерянная завязка или недостижимый исход");
         }
-        internal string[] For(string trigger) => families.Values.Where(x => x[2] == trigger)
-            .OrderBy(x => x[1], StringComparer.Ordinal).FirstOrDefault();
+        internal string[] For(string trigger, int turn)
+        {
+            var available = families.Values.Where(x => x[2] == trigger).OrderBy(x => x[1], StringComparer.Ordinal).ToList();
+            return available.Count == 0 ? null : available[turn % available.Count];
+        }
         internal string Edge(string path, int choice) => paths[path][choice + 2];
     }
 

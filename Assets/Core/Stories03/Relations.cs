@@ -212,7 +212,11 @@ namespace Genesis
                 if (d.aim == "trade") Receipt(d, "Tax", a.id, "", "money", 300, "Ставка сбора в 3% передана в казну на проверку.");
             }
             else if (d.aim == "aid")
-                Receipt(d, "Transfer", home.id, target.id, "food", Math.Max(1L, Math.Min(12L, home.food - home.people)), "Отправлен запрос помощи соседям.");
+            {
+                long spare = home.food - home.people;
+                if (spare <= 0) Page(d.arc, "stale", "Резерв исчерпан за время переговоров. Запрос отозван.");
+                else Receipt(d, "Transfer", home.id, target.id, "food", Math.Min(12L, spare), "Отправлен запрос помощи соседям.");
+            }
             else Receipt(d, "Transfer", b.id, a.id, "money", 100, "Запрошено возмещение в одну монету.");
         }
         void Receipt(Relation03 d, string kind, string actor, string target, string key, long amount, string line)

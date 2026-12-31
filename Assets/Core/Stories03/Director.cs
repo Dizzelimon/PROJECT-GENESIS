@@ -129,6 +129,7 @@ namespace Genesis
             if (book.lastHour >= Now) return;
             bus = exchange;
             if (book.lastHour < 0) book.rng = Dice.Hash(world.seed, 303, 719);
+            if (rules == null && book.lastHour < 0) Warn("Chronicles.txt missing. Configure Stories03 before ticking.");
             if (book.lastHour < 0 || world.Hour == 0 || world.people.Count > voices.Count) Residents();
             var facts = new List<Signal03>();
             foreach (var m in bus.results.OrderBy(m => m.minute).ThenBy(m => m.id))
@@ -175,7 +176,8 @@ namespace Genesis
             var page = new Page03 { id = id, chain = a.chain, cause = a.last, minute = Now,
                 family = a.family, kind = kind, line = line, town = a.town, certainty = certainty };
             foreach (string key in new[] { a.lead, a.other, a.judge, a.witness, a.ally })
-                if (key.Length > 0 && !page.actors.Contains(key)) page.actors.Add(key);
+                if (key.Length > 0 && !page.actors.Contains(key) &&
+                    !(a.family == "cargo" && key == a.witness && kind != "witness" && kind != "hearing")) page.actors.Add(key);
             book.pages.Add(page);
             a.last = id;
             return page;
@@ -185,6 +187,7 @@ namespace Genesis
             foreach (var o in options) o.chance = Roll(13) - 6;
             var winner = options.OrderByDescending(o => o.Score).ThenBy(o => o.key, StringComparer.Ordinal).First();
             var page = Page(a, "choice", Name(who) + " — " + winner.label + ".");
+            if (!page.actors.Contains(who)) page.actors.Add(who);
             page.options.AddRange(options);
             return winner;
         }
@@ -195,7 +198,7 @@ namespace Genesis
             foreach (string id in new[] { a.lead, a.other }.Distinct())
             {
                 var person = PersonOf(id);
-                if (person != null && !person.dead) world.Recall03(person, line);
+                if (person != null && !person.dead && voices[id].status != "dead") world.Recall03(person, line);
             }
             Consequence(a, code, p);
         }

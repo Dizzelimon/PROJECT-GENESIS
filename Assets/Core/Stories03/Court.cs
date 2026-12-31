@@ -91,10 +91,12 @@ namespace Genesis
         {
             var candidates = book.voices.Where(v => v.Available && Located(state, v.id)).ToList();
             var families = candidates.GroupBy(v => v.house).ToDictionary(g => g.Key, g => g.Count());
+            var parties = candidates.GroupBy(v => v.ambition).ToDictionary(g => g.Key, g => g.Count());
             state.claims = candidates.Select(v =>
             {
                 int ties = v.ties.Sum(t => t.trust - t.spite) / 30;
-                int votes = families[v.house] * 4 + v.influence + ties + v.esteem / 4;
+                int votes = families[v.house] * 4 + v.influence + ties + v.esteem / 4 +
+                    Math.Min(16, parties[v.ambition] * 2);
                 if (towns[v.town].leaders.Contains(v.id)) votes += 120;
                 return new Claim03 { person = v.id, support = votes, party = v.ambition };
             }).OrderByDescending(x => x.support).ThenBy(x => Number(x.person)).Take(8).ToList();
@@ -119,7 +121,7 @@ namespace Genesis
             bool minor = !absent && voices[s.ruler].age < 16;
             bool needRegent = minor && (!Ready(s.regent) || !Located(s, s.regent));
             bool fullAge = !minor && s.regent != "";
-            bool poll = s.nextPoll <= Now;
+            bool poll = s.nextPoll <= Now || s.claims.Any(c => !Ready(c.person) || !Located(s, c.person));
             if (!poll && !absent && !needRegent && !fullAge) return;
             Candidates(s);
             s.nextPoll = Now + (24 - world.Hour) * 60;
@@ -164,7 +166,7 @@ namespace Genesis
             string regent = chief != "" && voices[chief].age < 16 ? s.claims.FirstOrDefault()?.person ?? "" : "";
             s.heir = s.law == "crown" ? Successor(s, chief) : "";
             if (s.ruler == chief && s.regent == regent &&
-                (book.reigns.FindLast(x => x.state == s.id)?.law ?? s.law) == s.law) return;
+                (chief == "" || (book.reigns.FindLast(x => x.state == s.id)?.law ?? s.law) == s.law)) return;
             EndReign(s);
             s.ruler = chief;
             s.regent = regent;

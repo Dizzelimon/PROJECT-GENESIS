@@ -25,8 +25,15 @@ namespace Genesis
         internal bool Begin(string trigger, string town, string lead, string other, long fact = 0,
             long cause = 0, string witness = "", long linked = 0)
         {
-            var f = rules?.For(trigger);
+            var f = rules?.For(trigger, book.attempted);
             if (f == null || !Ready(lead) || !Ready(other) || lead == other || !towns.ContainsKey(town)) return false;
+            // One lesson is not a new guild dispute. Let less frequent historical
+            // events through even in large settlements with many apprentices.
+            int year = world.daysPerYear * World.TicksPerDay;
+            int quiet = trigger == "Lesson" ? year : trigger == "Triangle" || trigger == "Division" ? year / 2 :
+                trigger == "Work" || trigger == "Build" ? year / 4 : 0;
+            if (quiet > 0 && book.pages.Any(p => p.family == f[1] && p.town == town && p.kind == trigger &&
+                (Now - p.minute < quiet || Now - p.minute < 2 * year && p.actors.Contains(lead) && p.actors.Contains(other)))) return false;
             var v = voices[lead];
             var q = voices[other];
             if (v.town != town || q.town != town || v.cooldown > Now || q.cooldown > Now ||
@@ -37,7 +44,9 @@ namespace Genesis
                 judge = Candidate(town, lead, other, witness) };
             var prior = book.pending.LastOrDefault(x => x.town == town && (x.judge == lead || x.judge == other));
             if (a.related == 0 && prior != null) a.related = prior.last;
-            var start = Page(a, trigger, Name(town) + " · " + Name(lead) + " и " + Name(other) + ". " + f[4], fact);
+            string cast = Name(lead) + " и " + Name(other);
+            if (trigger == "Triangle" && witness != "") cast += ". В браке — " + Name(lead) + " и " + Name(witness);
+            var start = Page(a, trigger, Name(town) + " · " + cast + ". " + f[4], fact);
             start.related = a.related;
             book.attempted++;
             var tie = v.Bond(other);
@@ -60,10 +69,13 @@ namespace Genesis
             if (home.tension >= 30 && Local("Division")) return;
             // Each morning sees the preceding day exactly once. Birth and marriage dates
             // from before founding do not seed fabricated disputes.
-            foreach (var e in world.events.AsEnumerable().Reverse().TakeWhile(e => e.when > Now - 1440))
+            foreach (var e in world.events.AsEnumerable().Reverse().TakeWhile(e => e.when > Now - 1440)
+                .Where(e => e.kind == "Legacy" || e.kind == "Guardian" || e.kind == "Feud" ||
+                    e.kind == "Union" || e.kind == "Opened" || e.kind == "Mentor")
+                .OrderBy(e => e.kind == "Mentor" ? 2 : e.kind == "Union" || e.kind == "Opened" ? 1 : 0))
             {
                 var who = P(e.a);
-                if (e.kind == "Guardian") who = P(e.b);
+                if (e.kind == "Guardian" || e.kind == "Mentor") who = P(e.b);
                 if (!Ready(who)) continue;
                 string other = e.kind == "Guardian" ? "" : P(e.b);
                 string trigger = e.kind switch
@@ -72,9 +84,9 @@ namespace Genesis
                     "Guardian" => "Guardian", "Opened" => "Build", "Mentor" => "Lesson", _ => ""
                 };
                 if (trigger == "" || Roll(4) == 0) continue;
-                if (!Ready(other))
+                if (!Ready(other) || other == who)
                 {
-                    other = Candidate("c/1", who);
+                    other = Counterpart(trigger, PersonOf(who));
                 }
                 if (Begin(trigger, "c/1", who, other)) return;
             }
@@ -124,7 +136,7 @@ namespace Genesis
             if (residents.Length == 0) return false;
             var lead = residents[Roll(residents.Length)];
             string id = P(lead.id);
-            string other = trigger == "Feud" ? P(lead.bonds.First(b => b.affinity < 0).id) : Candidate("c/1", id);
+            string other = trigger == "Feud" ? P(lead.bonds.First(b => b.affinity < 0).id) : Counterpart(trigger, lead);
             return Begin(trigger, "c/1", id, other);
         }
 
@@ -291,7 +303,7 @@ namespace Genesis
                     {
                         tie.promise = effect == "guild" ? "делиться опытом" : effect == "quell" ? "поручительство за стражу" : "защита";
                         tie.expires = Now + 1440 * world.daysPerYear;
-                        if (effect == "guild") side.honours++;
+                        if (effect == "guild") side.esteem = Clamp(side.esteem + 3);
                         if (effect == "quell") tie.fear /= 2;
                     }
                 }

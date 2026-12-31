@@ -188,6 +188,7 @@ namespace Genesis
 
         partial void Consequence(Thread03 a, string code, Page03 page)
         {
+            RememberTrade(a, code, page);
             if (!voices.TryGetValue(a.lead, out var v)) return;
             var house = HouseOf(v);
             FamilyRecord(house, page.id);

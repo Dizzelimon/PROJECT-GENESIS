@@ -80,7 +80,7 @@ namespace Genesis
             {
                 d.phase = "";
                 if (!ok) d.trust = Clamp(d.trust - 5, -100, 100);
-                else if (d.aim == "aid") d.debt = Clamp(d.debt + (int)Math.Min(100, m.amount));
+                else if (d.aim == "aid") d.debt = Clamp(d.debt - (int)Math.Min(100, m.amount), -100, 100);
                 else if (d.aim == "tribute") d.grudge /= 3;
                 return;
             }
