@@ -59,7 +59,7 @@ namespace Genesis
         {
             var next = new Life(world, ru, names);
             next.Stories03.Configure(new StoryRules03(Resources.Load<TextAsset>("Stories03/Chronicles").text));
-            next.Beliefs04.Configure(Resources.Load<TextAsset>("Beliefs04/Traditions").text);
+            next.Beliefs04.Configure(Resources.Load<TextAsset>("Beliefs04/Traditions").text, next.Person03);
             DisposeWorld();
             backdrop.enabled = false;
             clock = new Clock();

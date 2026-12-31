@@ -13,3 +13,5 @@
 *.user
 *.log
 *.ply
+
+!*Checks/*.csproj

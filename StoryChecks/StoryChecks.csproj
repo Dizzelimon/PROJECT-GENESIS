@@ -5,6 +5,6 @@
     <LangVersion>9</LangVersion>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../Assets/Core/**/*.cs" Exclude="../Assets/Core/Frontier03/**/*.cs" />
+    <Compile Include="../Assets/Core/**/*.cs" Exclude="../Assets/Core/Frontier03/**/*.cs;../Assets/Core/Nature04/**/*.cs" />
   </ItemGroup>
 </Project>

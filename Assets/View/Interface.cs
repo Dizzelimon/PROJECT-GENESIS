@@ -611,7 +611,7 @@ namespace Genesis
         // Centered Bottom Dock strictly within OverUI zone y > height - 68 (y = height - 64 .. height - 3)
         void DrawBottomDock()
         {
-            bool hasMark = mark != null;
+            bool hasMark = W.returnPoint04 != null;
             float btnH = 34f;
             float gap = 6f;
             float wTown = 116f, wPeople = 102f, wJournal = 112f, wBack = 88f, wPhoto = 84f;
