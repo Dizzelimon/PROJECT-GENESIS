@@ -12,7 +12,7 @@ foreach ($path in @('Genesis.exe','Genesis_Data\globalgamemanagers','UnityPlayer
 }
 if (!(Select-String -Quiet -Path "$src\Proof\result.txt" -Pattern '^PASS ')) { throw 'Player check failed' }
 foreach ($path in @('Genesis.exe','UnityPlayer.dll')) {
-    $pe = [IO.BinaryReader]::new([IO.File]::OpenRead("$src\$path"))
+    $pe = [IO.BinaryReader]::new([IO.File]::OpenRead((Join-Path $src $path)))
     try {
         if ($pe.ReadUInt16() -ne 0x5a4d) { throw 'Invalid binary' }
         $pe.BaseStream.Position = 60
@@ -34,6 +34,8 @@ function Add-PlayerFiles([string]$sub) {
         $relative = $sub + '\' + $item.Name
         if ($item.PSIsContainer) {
             Add-PlayerFiles $relative
+            # NSIS SetOutPath persists across the recursive call.
+            $script:install += 'SetOutPath "$INSTDIR' + $sub + '"'
             $script:dirs += 'RMDir "$INSTDIR' + $relative + '"'
         } else {
             $script:install += 'File "..\Win64' + $relative + '"'
