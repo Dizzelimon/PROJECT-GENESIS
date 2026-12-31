@@ -46,7 +46,7 @@ namespace Genesis
             {
                 if (!lots.TryGetValue(h.id, out var lot))
                     lots[h.id] = lot = new Lot();
-                var key = (h.kind, h.style, Models.Growth(h), h.progress);
+                var key = (h.kind, h.style, Models.Growth(h)+h.FieldFrame041*16, h.progress);
                 var pos = Position(h.at) - town.transform.position;
                 if (!lot.facade || lot.key != key)
                 {

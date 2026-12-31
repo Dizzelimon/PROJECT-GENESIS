@@ -203,6 +203,7 @@ namespace Genesis
             for (int i = 0; i < Math.Max(3, (count + 13) / 14); i++)
                 Add(Structure.Field).growth = 60 + w.Roll(220);
 
+            Farmland041.LayOut(w,map,clear);
             w.changes.AddRange(clear.Values);
             for (int i = 0; i < count; i++)
             {

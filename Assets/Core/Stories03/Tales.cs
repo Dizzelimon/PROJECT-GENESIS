@@ -220,7 +220,8 @@ namespace Genesis
                 }
                 a.plan = pick.key;
                 a.route = pick.key == "share" ? f[6] : f[8];
-                a.due = Now + (distance + 1) * 60;
+                // Both messengers travel toward a meeting place, so only half of the distance is a delay.
+                a.due = Now + (1 + (distance + 1) / 2) * 60;
                 a.stage = 1;
                 return;
             }

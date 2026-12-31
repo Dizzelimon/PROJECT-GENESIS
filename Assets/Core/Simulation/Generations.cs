@@ -186,6 +186,8 @@ namespace Genesis
                     MoveIn(kid, home, text["Together"]);
             w.Record(text, "Union", p, best);
             w.unions++;
+            if(w.people.FindAll(q=>!q.dead&&q.home==home).Count>4 && !w.village041.applicants.Contains(p.id))
+                w.village041.applicants.Add(p.id);
             var mother = p.female ? p : best;
             mother.nextBirth = Math.Max(mother.nextBirth, w.Day + w.daysPerYear * 3 / 4);
         }

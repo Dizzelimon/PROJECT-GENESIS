@@ -142,13 +142,17 @@ namespace Genesis
                     m.mat = Voxels.MatSoil;
                     BAO(0, 0, .40f, 4.44f, .08f, 3.60f, 0x6b432b, Voxels.FaceNoBottom, 185, 240);
                     int stage = Growth(h);
+                    if(h.parcel041!=0 && h.cut041>=h.cells041)
+                        for(int sheaf=-1;sheaf<=1;sheaf++) B(sheaf,0.12f,1.3f,.45f,.68f,.42f,0xe9b43b);
                     for (int r = -3; r <= 3; r++)
                     {
                         float rx = r * .59f;
                         m.surface = Voxels.Soil;
                         m.mat = Voxels.MatSoil;
                         BAO(rx, .08f, .40f, .42f, .09f, 3.48f, r % 2 == 0 ? 0x875333 : 0x7c4b2d, Voxels.FaceNoBottom, 190, 245);
-                        if (h.growth <= 0) continue;
+                        if (h.parcel041!=0 && h.growth==0 && (r+3)*h.cells041<7*h.tilled041)
+                            B(rx,.175f,.4f,.37f,.04f,3.3f,(r+3)*h.cells041<7*h.seeded041?0xbbaa64:0x493523);
+                        if (h.growth <= 0 || (r+3)*h.cells041 < 7*h.cut041) continue;
 
                         m.surface = Voxels.Crop;
                         m.mat = h.growth < 225 ? Voxels.MatFoliage : Voxels.MatStraw;
@@ -170,6 +174,7 @@ namespace Genesis
                             }
                         }
                     }
+                    if(h.parcel041!=0){m.Reset();return;}
                     // Rustic post-and-double-rail fence along back & partial sides (leaving -Z entry open).
                     m.Reset();
                     m.mat = Voxels.MatTimber;
@@ -194,9 +199,24 @@ namespace Genesis
                     return;
 
                 case Structure.Site:
+                case Structure.MillHouse:
+                case Structure.Bakery:
+                case Structure.Workshop:
+                case Structure.Hall:
+                case Structure.Market:
+                case Structure.Granary:
+                case Structure.Watchtower:
                 case Structure.Depot:
                 case Structure.Home:
                     Cottage(m, h, x, y, z, seed);
+                    if(h.kind==Structure.MillHouse)
+                    {
+                        B(0,0,-1.34f,.18f,4.6f,.2f,oak);
+                        B(0,3,-1.34f,3.8f,.17f,.18f,oak);
+                        for(int d=-1;d<=1;d+=2){B(d*1.22f,3,-1.37f,1.05f,.44f,.13f,0xeccf91); B(0,3+d*1.1f,-1.37f,.44f,1.02f,.13f,0xeccf91);}
+                    }
+                    if(h.kind==Structure.Market)for(int a=-3;a<=3;a++)B(a*.5f,2,-1.46f,.5f,.14f,1,a%2==0?0xc85539:0xffdd9c);
+                    if(h.kind==Structure.Watchtower){B(0,1,0,1.8f,4,1.8f,oak);B(0,5,0,2.8f,.3f,2.8f,0xa54a32);}
                     m.Reset();
                     break;
 

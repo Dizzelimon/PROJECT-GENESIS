@@ -34,7 +34,7 @@ namespace Genesis
             depot = w.Find(Structure.Depot);
             fire = w.Find(Structure.Hearth);
         }
-        public static bool Exclusive(ActionKind a) => a == ActionKind.Mine || a == ActionKind.Chop ||
+        public static bool Exclusive(ActionKind a) => a == ActionKind.Guard || a == ActionKind.Mine || a == ActionKind.Chop ||
             a == ActionKind.Harvest || a == ActionKind.Plant || a == ActionKind.Build || a == ActionKind.Tend || a == ActionKind.Help || a == ActionKind.Care;
 
         public void Tick()
@@ -132,10 +132,11 @@ namespace Genesis
                     p.at = p.path[last];
                     p.path.RemoveAt(last);
                 }
-                else if (--p.remaining <= 0)
+                else
                 {
-                    Finish(p);
-                    Release(p);
+                    p.remaining--;
+                    if(p.goal==ActionKind.Harvest || p.goal==ActionKind.Plant) WorkPlot041(p);
+                    if(p.remaining<=0){Finish(p);Release(p);}
                 }
             }
         }
@@ -217,7 +218,7 @@ namespace Genesis
                     if (relative!=null && !relative.dead && p.nextVisit041<=w.minute && relative.path.Count==0)
                         Offer(ActionKind.Visit, p.social/2+142, relative.at,32,relative.id);
                     if(w.people.FindAll(q=>q.goal==ActionKind.Chat).Count<Math.Max(4,w.Alive/4))
-                        Offer(ActionKind.Chat,p.social/2+(p.trait==Trait.Sociable?148:0),Yard041(p,fire.Door,2),42);
+                        Offer(ActionKind.Chat,p.social/2+(p.trait==Trait.Sociable?148:0),Yard041(p,(w.Find(Structure.Hall)??fire).Door,2),42);
                 }
                 int n = w.Alive;
                 int targetFood = Math.Min(capacity, n * (w.Season == 2 ? 15 : 10));
@@ -227,13 +228,18 @@ namespace Genesis
                 if (Flour >= 6 && w.food + 2 * flourHeld < targetFood)
                     Offer(ActionKind.Bake, Profession(Job.Farmer) + demand + 30, Service041(Structure.Bakery,p,fire).Door, 20);
                 if (Wood >= 2 && Stone >= 2 && w.durability - toolsHeld < 6 && !w.people.Exists(q => q.goal == ActionKind.Forge))
-                    Offer(ActionKind.Forge, Profession(Job.Mason) + 456, Service041(Structure.Workshop,p,depot).Door, 30);
+                    Offer(ActionKind.Forge, Profession(Job.Mason) + 456, Service041(Structure.Workshop,p,depot).Door, w.Find(Structure.Workshop)==null?30:20);
+                if(w.village041.alarmUntil>w.minute && w.food>meals+1 && p.Age(w.Day)>=18)
+                    foreach(var gate in w.village041.wall)
+                        if(gate.gate && gate.condition>0 && gate.guard==0)
+                            Offer(ActionKind.Guard,690,gate.at.Offset(0,gate.at.z>w.center.z?-1:1),90);
                 foreach (var h in w.houses)
                 {
-                    if (h.kind == Structure.Field && (h.growth == 0 && Grain > 0 && w.weather.Plantable || h.growth == 300) && w.food + 2 * (w.grain + w.flour) < targetFood + 3 * n)
+                    if(h.integrity041==0)continue;
+                    if (h.kind == Structure.Field && (h.growth == 0 && Grain > 0 && w.weather.Plantable && w.minute>=h.fallow041 || h.growth == 300 && w.grain<capacity) && w.food + 2 * (w.grain + w.flour) < targetFood + 3 * n)
                         Offer(h.growth == 0 ? ActionKind.Plant : ActionKind.Harvest, Profession(Job.Farmer) + demand, h.Door, 28, h.id);
-                    if (h.kind == Structure.Site && Wood >= 4 && Stone >= 2)
-                        Offer(ActionKind.Build, Profession(Job.Builder) + 360, h.Door, 42, h.id);
+                    if (h.kind == Structure.Site && Wood >= 4 && Stone >= 2 && (w.food>0 || h.planned==Structure.Field))
+                        Offer(ActionKind.Build, Profession(Job.Builder) + 360 + h.priority041, h.Door, 42, h.id);
                 }
                 void Gather(List<Cell> nodes, ActionKind goal, int stock, int bias)
                 {
@@ -315,6 +321,7 @@ namespace Genesis
                     p.nextTask = ActionKind.Decide;
                     break;
             }
+            if(p.goal==ActionKind.Plant)w.HouseById(p.subject).cut041=0;
             Claim(p, 1);
             if (p.Age(w.Day) >= 6)
                 Explain(p);
@@ -425,11 +432,13 @@ namespace Genesis
                     w.grain--;
                     w.ledger.sown++;
                     h.growth = 1;
+                    h.tilled041=h.seeded041=h.cells041;
+                    h.cut041=0;
                     revision++;
                     p.work++;
                     break;
                 case ActionKind.Harvest:
-                    p.grain = w.weather.Yield(p.farming);
+                    p.grain = Reap041(h,p);
                     w.ledger.harvested += p.grain;
                     h.growth = 0;
                     revision++;
@@ -452,10 +461,14 @@ namespace Genesis
                     w.wood -= 4;
                     w.stone -= 2;
                     h.progress++;
+                    h.builder041=p.id;
                     p.work++;
                     revision++;
                     if (h.progress == 4)
                         OpenBuilding(h, p);
+                    break;
+                case ActionKind.Guard:
+                    if(w.food>meals){w.food--;w.ledger.eaten++;p.hunger=0;p.reputation++;}
                     break;
                 case ActionKind.Visit:
                     Meet(p,w.Citizen(p.subject)); p.nextVisit041=w.minute+240;

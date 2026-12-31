@@ -49,6 +49,9 @@ namespace Genesis
                     for (int z = -1; z <= 1; z++)
                         blocked[Index(h.at.Offset(x, z))] = true;
             }
+            foreach(var wall in w.village041.wall)
+                if(wall.condition>0 && (!wall.gate || wall.closed) && Free(wall.at))
+                    blocked[Index(wall.at)]=true;
             Flood(w.Find(Structure.Hearth).Door);
             for (int i = 0; i < back.Length; i++)
                 reachable[i] = back[i] != 0;

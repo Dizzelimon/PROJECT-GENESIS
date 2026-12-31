@@ -194,6 +194,7 @@ namespace Genesis
                 if (t.type == "cart")
                     Freight03(t);
             Snapshot03();
+            LocalHour041();
         }
 
         void Snapshot03()

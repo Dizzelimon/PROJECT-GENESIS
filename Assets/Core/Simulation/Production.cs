@@ -33,7 +33,7 @@ namespace Genesis
     {
         public Ledger ledger = new Ledger();
         public int grain, flour, durability;
-        public int Capacity => houses.FindAll(h => h.kind == Structure.Depot).Count * 360;
+        public int Capacity => houses.FindAll(h => h.kind == Structure.Depot).Count * 360 + houses.FindAll(h=>h.kind==Structure.Granary && h.integrity041>0).Count * 180;
         public int FoodDays => food / Math.Max(1, 4 * Alive);
     }
     public partial class Person
@@ -157,6 +157,8 @@ namespace Genesis
             int rot = Math.Max(0, w.food - meals) / (w.weather.degrees >= 30 ? 24 : w.weather.Cold ? 96 : 48);
             w.food -= rot;
             w.ledger.spoiled += rot;
+            foreach(var field in w.houses)
+                if(field.kind==Structure.Field)field.soil041=Math.Min(100,field.soil041+(field.growth==0?16:6));
             PlanSite(homes);
         }
     }

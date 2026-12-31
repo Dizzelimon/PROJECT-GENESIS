@@ -139,7 +139,7 @@ namespace Genesis
 
         bool Eligible03(City03 c, Person p, bool household = false)
         {
-            if (c.jobs.Exists(j => j.worker == p.id) || p.dead || p.health < 55 || p.Age(w.Day) < 18 || p.Age(w.Day) > 65 ||
+            if (w.Mayor041(c.id)?.elder==p.id || c.jobs.Exists(j => j.worker == p.id) || p.dead || p.health < 55 || p.Age(w.Day) < 18 || p.Age(w.Day) > 65 ||
                 p.wood + p.stone + p.food + p.grain > 0 || p.hasTool || p.waitingUntil != 0 ||
                 p.goal != ActionKind.Rest && p.goal != ActionKind.Decide && p.goal != ActionKind.Chat ||
                 w.exchange03.politics.Exists(x => x.kind == "State" && x.target == P03(p)))

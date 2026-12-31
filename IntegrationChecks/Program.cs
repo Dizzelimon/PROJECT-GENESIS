@@ -94,6 +94,8 @@ partial class Program
     }
     static void Main(string[] args)
     {
+        if(args.Contains("replay")) {Matrix();return;}
+        if(args.Contains("handoff")) {DualHarvest();Mortality();Construction();Console.WriteLine("PASS joint");return;}
         Door();
         if(args.Contains("observe")) foreach(int seed in seeds)foreach(int n in new[]{20,40,100})Observe(seed,n,3);
         if(args.Contains("century")) Observe(7841,20,1200);

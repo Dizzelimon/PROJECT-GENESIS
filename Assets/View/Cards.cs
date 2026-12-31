@@ -504,6 +504,12 @@ namespace Genesis
                     Art03Chrome.DrawProgressBar(new Rect(2f, row, 288f, 12f), pct / 100f, Art03Chrome.EnergyAmber);
                     row += 20f;
                 }
+                if(house.kind==Structure.Field)
+                {
+                    Line($"Поле №{house.parcel041} · полоса №{house.id}");
+                    Line($"Вспахано {house.tilled041} · посев {house.seeded041} · жатва {house.cut041} из {house.cells041}");
+                    Line($"Плодородие {house.soil041}% · качество {house.quality041}%");
+                }
                 if (house.kind == Structure.Site)
                 {
                     int pct = Mathf.Clamp(house.progress * 25, 0, 100);

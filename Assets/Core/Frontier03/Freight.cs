@@ -85,6 +85,7 @@ namespace Genesis
                 order = r?.id ?? 0,
                 chain = r?.chain ?? 0
             };
+            if(a.id=="c/1" && w.Find(Structure.Market)!=null)t.speed++;
             if (Knows03(a, "wheel"))
                 t.speed += 2;
             if (Knows03(a, "axle"))
