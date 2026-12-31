@@ -32,6 +32,7 @@ namespace Genesis
         {
             if (W.returnPoint04 == null) return;
             Select(0);
+            sound041?.Relocate();
             Flight04.Back(W);
         }
         void Travel(float dt)

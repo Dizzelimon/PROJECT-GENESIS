@@ -74,12 +74,38 @@ namespace Genesis
             uiScale = 1;
             if (!proof) yield return Capture("Menu", 1.4f);
             Open(Village.Found(7841));
+#if GENESIS_AUDIO
+            bool checkAudio=Array.IndexOf(Environment.GetCommandLineArgs(), "-genesisAudioCheck")>=0;
+            if(checkAudio)
+            {
+                if(sound041!=null || view.eye.GetComponentInChildren<AudioListener>())
+                { Debug.LogError("Sound active before opt-in");Application.Quit(40);yield break; }
+                enable041=true;
+                OpenSound041();
+                if(sound041?.Running!=true)
+                { Debug.LogError("Sound unavailable");Application.Quit(41);yield break; }
+            }
+#endif
             float until = Time.realtimeSinceStartup + 100;
             speed = 1;
             while (view.grid.Count < 121 && Time.realtimeSinceStartup < until) yield return null;
             if (view.grid.Count < 121) { Application.Quit(3); yield break; }
             yield return Capture("Village", 4);
             var report = $"GPU={SystemInfo.graphicsDeviceName} {FrameWidth}x{FrameHeight} high x1 fps={fps:F1} p50={median:F2} p95={slow:F2}";
+#if GENESIS_AUDIO
+            if(checkAudio)
+            {
+                var voices=view.eye.GetComponentsInChildren<AudioSource>();
+                int playing=Array.FindAll(voices,s=>s.clip && s.isPlaying && s.mute && s.volume>0).Length;
+                report+=$" clips={sound041.Loaded} started={sound041.Started} playing={playing}";
+                if(sound041.Loaded!=45 || playing==0 || sound041.Started==0 ||
+                    UnityEngine.Object.FindObjectsByType<AudioListener>(FindObjectsSortMode.None).Length!=1)
+                { Debug.LogError(report); Application.Quit(42);yield break; }
+                menu=options=audioPage041=true;
+                if(!proof)yield return Capture("AudioSettings",.5f);
+                menu=options=audioPage041=false;
+            }
+#endif
             // The same atlas and jump as the player, with the original settlement fully unloaded.
             paused = true;
             int departure = W.minute;
@@ -279,6 +305,18 @@ namespace Genesis
                     if (preview != -1) { Application.Quit(17); yield break; }
                 }
             }
+#if GENESIS_AUDIO
+            if(checkAudio)
+            {
+                if(sound041?.Running!=true || UnityEngine.Object.FindObjectsByType<AudioListener>(FindObjectsSortMode.None).Length!=1)
+                { Debug.LogError("Listener after reload");Application.Quit(43);yield break; }
+                enable041=false;
+                CloseSound041();
+                if(view.eye.GetComponentInChildren<AudioListener>())
+                { Debug.LogError("Listener after shutdown");Application.Quit(44);yield break; }
+                report+=" audioReload=OK";
+            }
+#endif
             File.WriteAllText(Path.Combine(folder, "result.txt"),
                 $"PASS seed=7841 minute={minute} id={id} chunks={view.grid.Count} memory={Profiler.GetTotalAllocatedMemoryLong()} " + report);
             Application.Quit(0);

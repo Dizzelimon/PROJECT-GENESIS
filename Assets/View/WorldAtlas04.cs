@@ -76,6 +76,7 @@ namespace Genesis
         {
             CloseSurvey();
             Select(0);
+            sound041?.Relocate();
             Flight04.Jump(W, p, 42);
         }
 
