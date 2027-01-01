@@ -1,0 +1,155 @@
+diff --git a/Assets/Core/Stories03/Consequences.cs b/Assets/Core/Stories03/Consequences.cs
+index f88b5be..364cbf7 100644
+--- a/Assets/Core/Stories03/Consequences.cs
++++ b/Assets/Core/Stories03/Consequences.cs
+@@ -7,7 +7,7 @@ namespace Genesis
+     {
+         // Local rows reuse the actual cast. A relative, partner or former apprentice is
+         // selected by the event binder before this fallback is needed.
+-        string Counterpart(string trigger, Person lead)
++        string Counterpart(string trigger, Person lead, out Motive05 motive)
+         {
+             var v = voices[P(lead.id)];
+             var group = world.people.Where(x => x.id != lead.id && !x.dead && Ready(P(x.id)) &&
+@@ -28,6 +28,9 @@ namespace Genesis
+                     default: return rival + q.influence + q.drive / 2 - affinity;
+                 }
+             }
++            motive = null;
++            if ((trigger == "Build" || trigger == "Work") && !DisableSocial05)
++                return Partner05(v, group, Relevance, out motive);
+             return group.OrderByDescending(Relevance).ThenBy(p => p.id).Select(p => P(p.id)).FirstOrDefault() ?? "";
+         }
+ 
+diff --git a/Assets/Core/Stories03/Director.cs b/Assets/Core/Stories03/Director.cs
+index 4caee0f..2ace6f3 100644
+--- a/Assets/Core/Stories03/Director.cs
++++ b/Assets/Core/Stories03/Director.cs
+@@ -181,7 +181,7 @@ namespace Genesis
+                 family = a.family, kind = kind, line = line, town = a.town, certainty = certainty };
+             foreach (string key in new[] { a.lead, a.other, a.judge, a.witness, a.ally })
+                 if (key.Length > 0 && !page.actors.Contains(key) &&
+-                    !(a.family == "cargo" && key == a.witness && kind != "witness" && kind != "hearing")) page.actors.Add(key);
++                    !(a.family == "cargo" && key == a.witness && kind != "witness")) page.actors.Add(key);
+             book.pages.Add(page);
+             switch(kind)
+             {
+diff --git a/Assets/Core/Stories03/Ledger.cs b/Assets/Core/Stories03/Ledger.cs
+index c858df6..f381202 100644
+--- a/Assets/Core/Stories03/Ledger.cs
++++ b/Assets/Core/Stories03/Ledger.cs
+@@ -66,7 +66,7 @@ namespace Genesis
+     }
+ 
+     [Serializable]
+-    public sealed class Page03
++    public sealed partial class Page03
+     {
+         public long id, chain, cause, related;
+         public int minute;
+diff --git a/Assets/Core/Stories03/Pass.cs b/Assets/Core/Stories03/Pass.cs
+index 159cf60..08a2372 100644
+--- a/Assets/Core/Stories03/Pass.cs
++++ b/Assets/Core/Stories03/Pass.cs
+@@ -124,7 +124,9 @@ namespace Genesis
+             if (witness != "")
+             {
+                 secret.know.Add(new Belief03 { who = witness, version = m.key, confidence = 85, minute = Now });
+-                Page(a, "witness", "Свидетель на месте потери — " + Name(witness) + ".", certainty: "private").audience.Add(witness);
++                var seen = Page(a, "witness", "Свидетель на месте потери — " + Name(witness) + ".", certainty: "private");
++                seen.audience.Add(witness);
++                seen.social05 = new SocialNote05(witness, lead, secret.proof);
+             }
+         }
+ 
+diff --git a/Assets/Core/Stories03/Society.cs b/Assets/Core/Stories03/Society.cs
+index 1d5a558..128f7e2 100644
+--- a/Assets/Core/Stories03/Society.cs
++++ b/Assets/Core/Stories03/Society.cs
+@@ -148,7 +148,7 @@ namespace Genesis
+             var tie = Link(listener, v.id);
+             int gain = listener.ambition == "office" ? 18 : 0;
+             int retaliation = listener.Bond(s.suspect)?.fear ?? 0;
+-            int trust = Clamp(teller.confidence - 20 + tie.trust / 4 + gain - retaliation / 3);
++            int trust = Confidence05(teller, tie.trust, gain, retaliation);
+             bool distortion = teller.version == s.claim || Roll(100) < 25 + gain + (100 - v.caution) / 4;
+             string version = distortion ? s.claim : teller.version;
+             s.know.Add(new Belief03 { who = listener.id, from = v.id, version = version, confidence = trust, minute = Now });
+@@ -158,9 +158,12 @@ namespace Genesis
+                 " (" + trust + "/100). Доверие " + tie.trust + ", выгода " + gain + ", страх " + retaliation + ".", certainty: "rumor");
+             rumor.audience.AddRange(new[] { v.id, listener.id });
+             rumor.actors.Add(listener.id);
++            rumor.social05 = new SocialNote05(listener.id, s.suspect, trust);
++            if (distortion && !DisableSocial05) NearbyDoubt05(s, a, teller, v);
+             if (!distortion || trust < 50) return;
+             var distrust = Link(listener, s.suspect);
+             distrust.reason = rumor.id;
++            rumor.social05.addedSpite = Math.Min(12, 100 - distrust.spite);
+             distrust.spite = Clamp(distrust.spite + 12);
+         }
+ 
+@@ -170,13 +173,15 @@ namespace Genesis
+             {
+                 if (!Ready(believer.who) || voices[believer.who].town != a.town) continue;
+                 var tie = voices[believer.who].Bond(s.suspect);
+-                if (tie != null && believer.confidence >= 50) tie.spite = Math.Max(0, tie.spite - 12);
++                if (tie != null && believer.confidence >= 50)
++                    tie.spite = Math.Max(0, tie.spite - AddedSpite05(s, believer));
+                 believer.version = "cleared";
+                 believer.confidence = s.proof;
+                 believer.from = a.judge;
+                 believer.minute = Now;
+                 var correction = Page(a, "correction", Name(believer.who) + " получает опровержение от совета.");
+                 correction.audience.Add(believer.who);
++                correction.social05 = new SocialNote05(believer.who, s.suspect, s.proof);
+             }
+         }
+ 
+diff --git a/Assets/Core/Stories03/Tales.cs b/Assets/Core/Stories03/Tales.cs
+index 03cc51b..788732c 100644
+--- a/Assets/Core/Stories03/Tales.cs
++++ b/Assets/Core/Stories03/Tales.cs
+@@ -86,9 +86,9 @@ namespace Genesis
+                 if (trigger == "" || Roll(4) == 0) continue;
+                 if (!Ready(other) || other == who)
+                 {
+-                    other = Counterpart(trigger, PersonOf(who));
++                    if (BeginPair05(trigger, PersonOf(who))) return;
+                 }
+-                if (Begin(trigger, "c/1", who, other)) return;
++                else if (Begin(trigger, "c/1", who, other)) return;
+             }
+             if (Roll(100) < 52) return;
+             switch (Roll(8))
+@@ -136,8 +136,8 @@ namespace Genesis
+             if (residents.Length == 0) return false;
+             var lead = residents[Roll(residents.Length)];
+             string id = P(lead.id);
+-            string other = trigger == "Feud" ? P(lead.bonds.First(b => b.affinity < 0).id) : Counterpart(trigger, lead);
+-            return Begin(trigger, "c/1", id, other);
++            if (trigger != "Feud") return BeginPair05(trigger, lead);
++            return Begin(trigger, "c/1", id, P(lead.bonds.First(b => b.affinity < 0).id));
+         }
+ 
+         void RequestFire()
+@@ -329,6 +329,8 @@ namespace Genesis
+             if (book.pages.Count < 750) return;
+             var active = new HashSet<long>(book.pending.Select(x => x.chain));
+             KeepActive(active);
++            foreach (var s in book.secrets)
++                if (s.expires > Now && s.know.Exists(k => k.version == s.claim)) active.Add(s.fact);
+             var retired = new HashSet<long>();
+             foreach (var group in book.pages.GroupBy(x => x.chain))
+             {
+diff --git a/StoryChecks/Program.cs b/StoryChecks/Program.cs
+index 2e9cc31..7a37042 100644
+--- a/StoryChecks/Program.cs
++++ b/StoryChecks/Program.cs
+@@ -43,6 +43,7 @@ static partial class Program
+             return;
+         }
+         var mode = args.FirstOrDefault() ?? "quick";
++        if (mode == "quick") Social05Checks();
+         if (mode == "quick") Envelope();
+         if (mode == "quick" || mode == "winter") Winter(mode == "winter");
+         foreach (var version in new[] { 1, 2 })
